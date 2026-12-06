@@ -6,23 +6,55 @@ from optimization.genetic import GeneticConfig
 from simulation.engine import LeakScenario, RecoveryAction
 
 
-class LeakScenarioPayload(BaseModel):
+class LeakPointPayload(BaseModel):
+    leak_id: str = Field(min_length=1)
     pipe_id: str = Field(min_length=1)
-    leak_area: float = Field(gt=0)
+    position_percent: float = Field(ge=0, le=100)
+    area: float = Field(gt=0)
     start_time: int = Field(ge=0)
-    end_time: int = Field(gt=0)
+    repair_time: int = Field(gt=0)
+
+
+class LeakScenarioPayload(BaseModel):
+    pipe_id: str | None = Field(default=None, min_length=1)
+    leak_area: float | None = Field(default=None, gt=0)
+    start_time: int | None = Field(default=None, ge=0)
+    end_time: int | None = Field(default=None, gt=0)
     split_position: float = Field(default=0.5, ge=0.05, le=0.95)
     discharge_coefficient: float = Field(default=0.75, gt=0, le=1)
     pressure_drop_threshold: float = Field(default=2.0, ge=0)
+    duration_seconds: int | None = Field(default=None, gt=0, le=604800)
+    time_step_seconds: int | None = Field(default=None, gt=0, le=86400)
+    detection_time: int | None = Field(default=None, ge=0)
+    closure_time: int | None = Field(default=None, ge=0)
+    repair_time: int | None = Field(default=None, gt=0)
+    leaks: list[LeakPointPayload] | None = Field(default=None, min_length=1, max_length=5)
 
     @model_validator(mode="after")
     def validate_time_range(self) -> "LeakScenarioPayload":
+        if self.leaks is not None:
+            first = self.leaks[0]
+            self.pipe_id = first.pipe_id
+            self.leak_area = first.area
+            self.start_time = min(leak.start_time for leak in self.leaks)
+            self.end_time = max(leak.repair_time for leak in self.leaks)
+            self.repair_time = self.end_time
+            self.split_position = first.position_percent / 100
+        elif self.pipe_id is None or self.leak_area is None or self.start_time is None:
+            raise ValueError("Cần khai báo danh sách leaks hoặc pipe_id, leak_area và start_time")
+        if self.end_time is None:
+            self.end_time = self.repair_time
+        if self.end_time is None:
+            raise ValueError("Cần khai báo end_time hoặc repair_time")
+        if self.repair_time is not None and self.repair_time != self.end_time:
+            raise ValueError("end_time và repair_time phải bằng nhau khi cùng được khai báo")
         if self.end_time <= self.start_time:
             raise ValueError("end_time phải lớn hơn start_time")
+        LeakScenario.from_dict(self.model_dump())
         return self
 
     def to_domain(self) -> LeakScenario:
-        return LeakScenario(**self.model_dump())
+        return LeakScenario.from_dict(self.model_dump())
 
 
 class RecoveryActionPayload(BaseModel):

@@ -44,6 +44,11 @@ class ObjectiveTests(unittest.TestCase):
         self.assertLessEqual(result["score"], 100)
         self.assertEqual(result["components"]["leakage"], 1.0)
 
+    def test_affected_area_uses_union_across_all_steps(self) -> None:
+        recovery = {**FAILURE, "maximum_affected_nodes": 1, "affected_node_ids": ["J1", "J2", "J3"]}
+        result = score_recovery(FAILURE, recovery, 4, 2)
+        self.assertEqual(result["components"]["affected_nodes"], 0.25)
+
 
 if __name__ == "__main__":
     unittest.main()

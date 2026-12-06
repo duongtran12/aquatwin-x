@@ -79,6 +79,20 @@ class GeneticOptimizerTests(unittest.TestCase):
         self.assertEqual(updates[0], (1, 4, "Generation 1 of 4"))
         self.assertEqual(updates[-1], (4, 4, "Generation 4 of 4"))
 
+    def test_stops_new_hydraulic_evaluations_at_budget(self) -> None:
+        evaluated = []
+        optimizer = GeneticOptimizer(
+            gene_count=8,
+            evaluator=lambda chromosome: evaluated.append(chromosome) or {"feasible": True, "score": float(sum(chromosome))},
+            config=GeneticConfig(population_size=12, generations=10, max_actions=3, max_evaluations=5, seed=17),
+        )
+
+        result = optimizer.optimize()
+
+        self.assertEqual(len(evaluated), 5)
+        self.assertTrue(result["evaluation_budget_exhausted"])
+        self.assertEqual(len(result["evaluations"]), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

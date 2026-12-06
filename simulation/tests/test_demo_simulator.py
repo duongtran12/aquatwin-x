@@ -36,6 +36,22 @@ def test_targeted_isolation_reduces_demo_leakage() -> None:
     assert len(result["actions"]) == 2
 
 
+def test_demo_timeline_changes_only_after_closure() -> None:
+    timed = LeakScenario(
+        "P3", 0.0005, 3600, 18000,
+        duration_seconds=28800, time_step_seconds=1800,
+        detection_time=7200, closure_time=10800, repair_time=18000,
+    )
+    actions = [RecoveryAction("V_P3_START", "CLOSED"), RecoveryAction("V_P3_END", "CLOSED")]
+    result = run_demo_manual_recovery(NETWORK, timed, load_valve_registry(VALVES), actions)
+    failure = {step["time_seconds"]: step for step in result["failure"]["time_steps"]}
+    recovery = {step["time_seconds"]: step for step in result["recovery"]["time_steps"]}
+    assert len(recovery) == 17
+    assert recovery[9000]["metrics"]["leak_flowrate"] == failure[9000]["metrics"]["leak_flowrate"]
+    assert recovery[12600]["metrics"]["leak_flowrate"] < failure[12600]["metrics"]["leak_flowrate"]
+    assert recovery[18000]["metrics"]["leak_flowrate"] == 0
+
+
 def test_demo_ga_has_dashboard_compatible_history() -> None:
     registry = load_valve_registry(VALVES)
     progress = []
@@ -49,6 +65,8 @@ def test_demo_ga_has_dashboard_compatible_history() -> None:
         ),
     )
     assert result["best_candidate"]["score"] > 0
+    assert len(result["best_candidate"]["time_steps"]) == 25
+    assert result["best_candidate"]["elements"]["links"]
     assert len(result["history"]) == 8
     assert result["history"][-1]["best_score"] == result["best_candidate"]["score"]
     assert progress[-1] == (8, 8, "Generation 8 of 8")

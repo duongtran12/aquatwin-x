@@ -33,6 +33,8 @@ from simulation.engine.demo import (
     run_demo_manual_recovery,
     run_demo_optimization,
 )
+from simulation.engine.inp_validation import validate_imported_inp
+from simulation.engine.simulator import HydraulicConvergenceError, read_wntr_elements
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 BUILTIN_NETWORK_DIR = PROJECT_ROOT / "simulation" / "networks"
 BUILTIN_VALVE_DIR = PROJECT_ROOT / "simulation" / "valves"
@@ -144,6 +146,8 @@ class AquaTwinService:
             return result
         try:
             result = real_runner()
+        except HydraulicConvergenceError:
+            raise
         except RuntimeError as exc:
             result = demo_runner()
             result["runtime"] = {
@@ -218,8 +222,11 @@ class AquaTwinService:
         token = uuid4().hex
         temporary_network = self.custom_network_dir / f".{network_id}.{token}.inp"
         temporary_valves = self.custom_valve_dir / f".{network_id}.{token}.json"
+        validation_path = self.custom_network_dir / f"{network_id}.validation.json"
+        temporary_validation = self.custom_network_dir / f".{network_id}.{token}.validation.json"
         try:
             temporary_network.write_text(text, encoding="utf-8")
+            validation = validate_imported_inp(temporary_network)
             summary = inspect_inp(temporary_network)
             elements = read_inp_elements(temporary_network)
             node_ids = {str(node["id"]) for node in elements["nodes"]}
@@ -256,13 +263,16 @@ class AquaTwinService:
                 }, indent=2),
                 encoding="utf-8",
             )
+            temporary_validation.write_text(json.dumps(validation, indent=2), encoding="utf-8")
             temporary_network.replace(network_path)
             temporary_valves.replace(valve_path)
+            temporary_validation.replace(validation_path)
         except (IndexError, KeyError) as exc:
             raise ValueError("The INP file structure is invalid") from exc
         finally:
             temporary_network.unlink(missing_ok=True)
             temporary_valves.unlink(missing_ok=True)
+            temporary_validation.unlink(missing_ok=True)
 
         return self.get_network(network_id)
 
@@ -272,6 +282,7 @@ class AquaTwinService:
             raise PermissionError(f"Built-in network '{network_id}' cannot be deleted")
 
         network_path.unlink()
+        (self.custom_network_dir / f"{network_id}.validation.json").unlink(missing_ok=True)
         valve_path = self.custom_valve_dir / f"{network_id}_valves.json"
         valve_path.unlink(missing_ok=True)
         return {"network_id": network_id, "status": "deleted"}
@@ -362,13 +373,17 @@ class AquaTwinService:
 
     def get_network(self, network_id: str) -> dict[str, Any]:
         path = self._network_path(network_id)
+        wntr_available = get_wntr_status()["available"]
         result = {
             "network": inspect_inp(path).to_dict(),
-            "elements": read_inp_elements(path),
+            "elements": read_wntr_elements(path) if wntr_available else read_inp_elements(path),
             "valves": [],
             "valve_source": None,
             "runtime": self.runtime_status(),
         }
+        validation_path = self.custom_network_dir / f"{network_id}.validation.json"
+        if path.parent == self.custom_network_dir and validation_path.is_file():
+            result["validation"] = json.loads(validation_path.read_text(encoding="utf-8"))
         try:
             valve_path = self._valve_path(network_id)
         except FileNotFoundError:

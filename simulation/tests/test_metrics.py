@@ -29,6 +29,15 @@ class FailureMetricsTests(unittest.TestCase):
                     "leak_flowrate": 0.01,
                 },
             },
+            {
+                "time_seconds": 7200,
+                "metrics": {
+                    "service_availability": 1.0,
+                    "pressure_violations": 0,
+                    "affected_nodes": 0,
+                    "leak_flowrate": 0.0,
+                },
+            },
         ]
 
         summary = summarize_failure_steps(steps)
@@ -36,7 +45,7 @@ class FailureMetricsTests(unittest.TestCase):
         self.assertEqual(summary["minimum_service_availability"], 0.75)
         self.assertEqual(summary["maximum_pressure_violations"], 2)
         self.assertEqual(summary["maximum_affected_nodes"], 3)
-        self.assertEqual(summary["total_leakage_volume"], 18.0)
+        self.assertEqual(summary["total_leakage_volume"], 36.0)
 
 
 if __name__ == "__main__":

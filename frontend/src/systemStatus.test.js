@@ -19,4 +19,6 @@ test("system status reports an unavailable API", () => {
 test("system status distinguishes demo and real runtimes", () => {
   assert.equal(resolveSystemStatus({ status: "ok" }, { effective_mode: "demo" }).key, "demo");
   assert.equal(resolveSystemStatus({ status: "ok" }, { effective_mode: "real" }).key, "online");
+  assert.equal(resolveSystemStatus({ status: "unavailable" }, { effective_mode: "unavailable" }).key, "offline");
+  assert.equal(resolveSystemStatus({ status: "ok" }, { effective_mode: "unavailable" }).title, "WNTR unavailable");
 });

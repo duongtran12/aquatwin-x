@@ -9,6 +9,7 @@ from backend.app.api.networks import router as networks_router
 from backend.app.api.recovery import router as recovery_router
 from backend.app.api.simulations import router as simulations_router
 from backend.app.config import get_settings
+from simulation.engine.simulator import HydraulicConvergenceError
 
 
 settings = get_settings()
@@ -56,6 +57,11 @@ def invalid_input_handler(request: Request, exc: ValueError) -> JSONResponse:
 @app.exception_handler(RuntimeError)
 def simulation_runtime_handler(request: Request, exc: RuntimeError) -> JSONResponse:
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(HydraulicConvergenceError)
+def hydraulic_convergence_handler(request: Request, exc: HydraulicConvergenceError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
 @app.get("/")

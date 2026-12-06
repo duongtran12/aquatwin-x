@@ -97,6 +97,8 @@ def validate_actions(
     registry: ValveRegistry,
     actions: list[RecoveryAction],
 ) -> None:
+    if len({action.valve_id for action in actions}) != len(actions):
+        raise ValueError("Một van chỉ được xuất hiện một lần trong danh sách hành động")
     for action in actions:
         registry.get(action.valve_id)
 

@@ -5,18 +5,18 @@ const METRICS = [
   { key: "total_leakage_volume", label: "Leakage volume", format: (value) => `${(value || 0).toFixed(2)} m³`, better: "lower" },
 ];
 
-function MetricComparison({ failure, recovery }) {
-  if (!failure) return <p className="empty-state">Run a failure scenario to view its impact.</p>;
+function MetricComparison({ failure, recovery, t = (value) => value }) {
+  if (!failure) return <p className="empty-state">{t("Run a failure scenario to view its impact.")}</p>;
   return (
     <div className="metric-table">
-      <div className="metric-row metric-row--head"><span>Metric</span><span>Failure</span><span>Recovery</span></div>
+      <div className="metric-row metric-row--head"><span>{t("Metric")}</span><span>{t("Failure")}</span><span>{t("Recovery")}</span></div>
       {METRICS.map((metric) => {
         const before = failure[metric.key];
         const after = recovery?.[metric.key];
         const improved = recovery && (metric.better === "higher" ? after > before : after < before);
         return (
           <div className="metric-row" key={metric.key}>
-            <span>{metric.label}</span><strong>{metric.format(before)}</strong>
+            <span>{t(metric.label)}</span><strong>{metric.format(before)}</strong>
             <strong className={improved ? "metric-good" : ""}>{recovery ? metric.format(after) : "-"}</strong>
           </div>
         );

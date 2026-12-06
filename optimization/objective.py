@@ -55,7 +55,7 @@ def score_recovery(
         ),
         "leakage": leakage_control,
         "affected_nodes": _bounded_compliance(
-            int(recovery_summary["maximum_affected_nodes"]),
+            len(recovery_summary["affected_node_ids"]) if "affected_node_ids" in recovery_summary else int(recovery_summary["maximum_affected_nodes"]),
             node_count,
         ),
         "actions": 1.0 / (1.0 + action_count),

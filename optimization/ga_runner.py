@@ -5,7 +5,7 @@ from typing import Any, Callable
 from optimization.baseline import build_isolation_baseline
 from optimization.genetic import Chromosome, GeneticConfig, GeneticOptimizer
 from optimization.objective import ObjectiveWeights
-from optimization.runner import evaluate_candidate
+from optimization.runner import candidate_with_timeline, evaluate_candidate
 from simulation.engine import LeakScenario, RecoveryEvaluator, ValveRegistry
 from simulation.engine.valves import RecoveryAction
 
@@ -43,7 +43,7 @@ def run_genetic_search(
             objective_weights,
         )
 
-    baseline_actions = build_isolation_baseline(registry, scenario.pipe_id)
+    baseline_actions = build_isolation_baseline(registry, {leak.pipe_id for leak in scenario.leaks})
     baseline_ids = {action.valve_id for action in baseline_actions}
     baseline_chromosome = tuple(
         1 if valve.valve_id in baseline_ids else 0
@@ -53,9 +53,15 @@ def run_genetic_search(
         gene_count=len(valves),
         evaluator=evaluate,
         config=ga_config,
-        seed_chromosomes=[baseline_chromosome],
+        seed_chromosomes=[baseline_chromosome] if len(baseline_actions) <= ga_config.max_actions else [],
     )
     result = optimizer.optimize(progress_callback)
+    baseline = result["evaluations"].get(baseline_chromosome)
+    if baseline is None:
+        baseline = evaluate_candidate(
+            recovery_evaluator, baseline_actions,
+            recovery_evaluator.source.junctions, objective_weights,
+        )
     evaluations = list(result["evaluations"].values())
     feasible = [evaluation for evaluation in evaluations if evaluation["feasible"]]
     feasible.sort(
@@ -65,6 +71,7 @@ def run_genetic_search(
         )
     )
 
+    best_candidate = candidate_with_timeline(recovery_evaluator, result["best_evaluation"])
     return {
         "algorithm": "genetic_algorithm",
         "network": recovery_evaluator.source.to_dict(),
@@ -72,12 +79,15 @@ def run_genetic_search(
         "weights": objective_weights.to_dict(),
         "config": ga_config.to_dict(),
         "unique_evaluated_count": len(evaluations),
+        "evaluation_budget": ga_config.max_evaluations,
+        "evaluation_budget_exhausted": result["evaluation_budget_exhausted"],
         "feasible_count": len(feasible),
         "failed_count": len(evaluations) - len(feasible),
         "computation_time_seconds": perf_counter() - started_at,
         "failure_summary": recovery_evaluator.failure_summary,
-        "isolation_baseline": result["evaluations"].get(baseline_chromosome),
-        "best_candidate": result["best_evaluation"],
+        "isolation_baseline": baseline,
+        "baseline_within_action_limit": len(baseline_actions) <= ga_config.max_actions,
+        "best_candidate": best_candidate,
         "ranking": feasible[:top_k],
         "history": result["history"],
         "failed_candidates": [

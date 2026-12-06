@@ -18,6 +18,7 @@ class GeneticConfig:
     tournament_size: int = 3
     elite_count: int = 2
     max_actions: int = 2
+    max_evaluations: int = 120
     seed: int = 42
 
     def __post_init__(self) -> None:
@@ -35,6 +36,8 @@ class GeneticConfig:
             raise ValueError("elite_count không hợp lệ")
         if self.max_actions < 0:
             raise ValueError("max_actions không được âm")
+        if self.max_evaluations < 1:
+            raise ValueError("max_evaluations phải lớn hơn 0")
 
     def to_dict(self) -> dict[str, int | float]:
         return asdict(self)
@@ -103,6 +106,8 @@ class GeneticOptimizer:
         return self.cache[chromosome]
 
     def _fitness(self, chromosome: Chromosome) -> float:
+        if chromosome not in self.cache and len(self.cache) >= self.config.max_evaluations:
+            return float("-inf")
         evaluation = self._evaluation(chromosome)
         if not evaluation.get("feasible") or evaluation.get("score") is None:
             return float("-inf")
@@ -199,5 +204,6 @@ class GeneticOptimizer:
             ),
             "history": history,
             "evaluations": dict(self.cache),
+            "evaluation_budget_exhausted": len(self.cache) >= self.config.max_evaluations,
         }
 
