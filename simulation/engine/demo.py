@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from simulation.engine.inp_inspector import inspect_inp, read_inp_elements
-from simulation.engine.metrics import summarize_failure_steps
+from simulation.engine.metrics import add_stage_metrics, summarize_failure_steps
 from simulation.engine.scenario import LeakScenario
 from simulation.engine.topology import analyze_connectivity
 from simulation.engine.valves import RecoveryAction, ValveRegistry, validate_actions
@@ -53,12 +53,13 @@ def _build_impact_steps(
     base_demands = {node["id"]: float(node.get("base_demand", 0)) for node in junctions}
     total_baseline_demand = sum(base_demands.values())
     severity = min(2.2, scenario.leak_area / 0.0005)
-    pressure_recovery = 1.0 - 0.78 * recovery_strength
-    leak_multiplier = 1.0 - 0.90 * recovery_strength
     steps = []
 
-    for time_seconds in range(0, 86401, 3600):
-        active = scenario.start_time <= time_seconds <= scenario.end_time
+    for time_seconds in range(0, scenario.duration + 1, scenario.step):
+        active = scenario.start_time <= time_seconds < scenario.repair
+        isolated = active and time_seconds >= scenario.closure
+        current_recovery = recovery_strength if isolated else 0.0
+        current_penalty = service_penalty if isolated else 0.0
         hour_factor = 0.92 + 0.08 * math.sin(time_seconds / 86400 * math.tau)
         node_values = []
         delivered_demand = 0.0
@@ -69,10 +70,10 @@ def _build_impact_steps(
             baseline_pressure = _baseline_pressure(node, index) * hour_factor
             distance_factor = 1.0 / (1.0 + 0.65 * distances.get(node["id"], 3))
             raw_drop = 14.0 * severity * distance_factor if active else 0.0
-            pressure_change = -raw_drop * pressure_recovery
+            pressure_change = -raw_drop * (1.0 - 0.78 * current_recovery)
             state_pressure = max(0.0, baseline_pressure + pressure_change)
             pressure_service = min(1.0, math.sqrt(max(state_pressure, 0.0) / 20.0))
-            service = max(0.0, pressure_service - service_penalty)
+            service = max(0.0, pressure_service - current_penalty)
             demand = base_demands[node["id"]] * service
             delivered_demand += demand
             if state_pressure < 20.0:
@@ -96,7 +97,7 @@ def _build_impact_steps(
                 scenario.discharge_coefficient
                 * scenario.leak_area
                 * math.sqrt(2 * 9.81 * representative_head)
-                * leak_multiplier
+                * (1.0 - 0.90 * current_recovery)
             )
         steps.append(
             {
@@ -159,10 +160,14 @@ def run_demo_baseline(network_path: str | Path) -> dict[str, Any]:
 
 
 def run_demo_failure(network_path: str | Path, scenario: LeakScenario) -> dict[str, Any]:
+    if len(scenario.leaks) > 1 or not 5 <= scenario.leaks[0].position_percent <= 95:
+        raise RuntimeError("Kịch bản đa rò hoặc rò ở đầu/cuối ống cần chế độ WNTR real")
+    scenario.require_single_leak_simulation()
     path = Path(network_path).resolve()
     source = inspect_inp(path)
     elements = read_inp_elements(path)
     steps = _build_impact_steps(elements, scenario)
+    stages = add_stage_metrics(steps, scenario)
     return {
         "scenario": "pipe_leak",
         "configuration": scenario.to_dict(),
@@ -170,6 +175,7 @@ def run_demo_failure(network_path: str | Path, scenario: LeakScenario) -> dict[s
         "leak_node_id": f"{scenario.pipe_id}_DEMO_LEAK_NODE",
         "elements": elements,
         "summary": summarize_failure_steps(steps),
+        "stages": stages,
         "time_steps": steps,
     }
 
@@ -191,6 +197,9 @@ def run_demo_manual_recovery(
     registry: ValveRegistry,
     actions: list[RecoveryAction],
 ) -> dict[str, Any]:
+    if len(scenario.leaks) > 1 or not 5 <= scenario.leaks[0].position_percent <= 95:
+        raise RuntimeError("Phục hồi đa rò hoặc rò ở đầu/cuối ống cần chế độ WNTR real")
+    scenario.require_single_leak_simulation()
     validate_actions(registry, actions)
     path = Path(network_path).resolve()
     source = inspect_inp(path)
@@ -203,16 +212,20 @@ def run_demo_manual_recovery(
     recovery_strength = min(1.0, targeted / 2 + max(0, len(actions) - targeted) * 0.08)
     service_penalty = max(0, len(actions) - targeted) * 0.025
     recovery_steps = _build_impact_steps(elements, scenario, recovery_strength, service_penalty)
+    failure_stages = add_stage_metrics(failure_steps, scenario)
+    recovery_stages = add_stage_metrics(recovery_steps, scenario, bool(actions))
     failure_summary = summarize_failure_steps(failure_steps)
     recovery_summary = summarize_failure_steps(recovery_steps)
     return {
         "scenario": "manual_recovery",
         "configuration": scenario.to_dict(),
         "network": source.to_dict(),
+        "elements": elements,
+        "required_pressure": 20.0,
         "actions": _applied_actions(registry, actions),
         "topology": analyze_connectivity(path, registry, actions),
-        "failure": {"summary": failure_summary, "time_steps": failure_steps},
-        "recovery": {"summary": recovery_summary, "time_steps": recovery_steps},
+        "failure": {"summary": failure_summary, "stages": failure_stages, "time_steps": failure_steps},
+        "recovery": {"summary": recovery_summary, "stages": recovery_stages, "time_steps": recovery_steps},
         "improvement": {
             "service_availability_gain": recovery_summary["minimum_service_availability"] - failure_summary["minimum_service_availability"],
             "pressure_violations_reduced": failure_summary["maximum_pressure_violations"] - recovery_summary["maximum_pressure_violations"],
@@ -244,6 +257,10 @@ def _demo_candidate(
         "actions": [action.to_dict() for action in actions],
         "score": round(score, 6),
         "summary": summary,
+        "stages": result["recovery"]["stages"],
+        "time_steps": result["recovery"]["time_steps"],
+        "elements": result["elements"],
+        "required_pressure": result["required_pressure"],
         "topology": result["topology"],
         "computation_time_seconds": 0.0,
     }

@@ -9,9 +9,9 @@ import {
 } from "recharts";
 
 
-function FitnessChart({ history }) {
+function FitnessChart({ history, t = (value) => value }) {
   if (!history?.length) {
-    return <p className="empty-state">Fitness history appears after AI Recovery finishes.</p>;
+    return <p className="empty-state">{t("Fitness history appears after AI Recovery finishes.")}</p>;
   }
   return (
     <div className="fitness-chart">

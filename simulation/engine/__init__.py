@@ -1,5 +1,5 @@
 from simulation.engine.inp_inspector import inspect_inp, read_inp_elements
-from simulation.engine.scenario import LeakScenario, load_leak_scenario
+from simulation.engine.scenario import LeakPoint, LeakScenario, load_leak_scenario
 from simulation.engine.simulator import (
     RecoveryEvaluator,
     get_wntr_status,
@@ -17,6 +17,7 @@ from simulation.engine.valves import (
 
 __all__ = [
     "LeakScenario",
+    "LeakPoint",
     "RecoveryAction",
     "RecoveryEvaluator",
     "get_wntr_status",

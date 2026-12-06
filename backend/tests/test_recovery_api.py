@@ -83,6 +83,31 @@ def test_submits_and_reads_optimization_result() -> None:
     }
 
 
+def test_accepts_multi_leak_optimization_job() -> None:
+    scenario = {
+        "leaks": [
+            {"leak_id": "A", "pipe_id": "P3", "position_percent": 25, "area": 0.0002, "start_time": 3600, "repair_time": 10800},
+            {"leak_id": "B", "pipe_id": "P4", "position_percent": 75, "area": 0.0003, "start_time": 7200, "repair_time": 14400},
+        ],
+        "duration_seconds": 21600, "time_step_seconds": 3600,
+        "detection_time": 7200, "closure_time": 10800,
+    }
+    response = client.post("/api/recovery/optimize", json={
+        "network_id": "aquatwin_demo", "algorithm": "ga",
+        "population_size": 4, "generations": 1, "max_actions": 2,
+        "scenario": scenario,
+    })
+    assert response.status_code == 202
+    job_id = response.json()["job_id"]
+    for _ in range(100):
+        result = client.get(f"/api/results/{job_id}")
+        if result.status_code == 200:
+            break
+        sleep(0.001)
+    assert result.status_code == 200
+    assert result.json()["algorithm"] == "ga"
+
+
 def test_cancels_running_progress_job_through_api() -> None:
     assert job_manager is not None
     started = Event()

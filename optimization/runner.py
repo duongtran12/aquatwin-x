@@ -29,13 +29,25 @@ def evaluate_candidate(
             len(actions),
             weights,
         )
+        impact = result["impact"]
+        junctions = set(evaluator.baseline_network.junction_name_list)
+        supplied_junctions = junctions.intersection(result["topology"]["reachable_nodes"])
+        safety_violations = []
+        if not supplied_junctions:
+            safety_violations.append("All consumer nodes are disconnected from sources")
+        if impact["minimum_post_closure_service"] is not None and impact["minimum_post_closure_service"] <= 0:
+            safety_violations.append("No demand can be served after valve closure")
         return {
-            "feasible": True,
+            "feasible": not safety_violations,
             "actions": [action.to_dict() for action in actions],
-            "score": objective["score"],
+            "applied_actions": result.get("actions", []),
+            "score": objective["score"] if not safety_violations else None,
             "objective": objective,
             "topology": result["topology"],
+            "impact": impact,
+            "safety_violations": safety_violations,
             "summary": result["recovery"]["summary"],
+            "stages": result["recovery"]["stages"],
             "computation_time_seconds": perf_counter() - started_at,
         }
     except Exception as exc:
@@ -46,6 +58,24 @@ def evaluate_candidate(
             "error": str(exc),
             "computation_time_seconds": perf_counter() - started_at,
         }
+
+
+def candidate_with_timeline(
+    evaluator: RecoveryEvaluator,
+    candidate: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Replay only the selected plan for the network viewer."""
+    if candidate is None:
+        return None
+    actions = [RecoveryAction.from_dict(action) for action in candidate["actions"]]
+    result = evaluator.evaluate(actions, include_time_steps=True)
+    return {
+        **candidate,
+        "elements": result["elements"],
+        "required_pressure": result["required_pressure"],
+        "time_steps": result["recovery"]["time_steps"],
+        "applied_actions": result["actions"],
+    }
 
 
 def run_exhaustive_search(
@@ -80,16 +110,19 @@ def run_exhaustive_search(
         )
     )
 
-    baseline_actions = build_isolation_baseline(registry, scenario.pipe_id)
-    baseline_ids = [action.to_dict() for action in baseline_actions]
+    baseline_actions = build_isolation_baseline(registry, {leak.pipe_id for leak in scenario.leaks})
+    baseline_ids = {action.valve_id for action in baseline_actions}
     baseline = next(
         (
             evaluation
             for evaluation in evaluations
-            if evaluation["actions"] == baseline_ids
+            if {action["valve_id"] for action in evaluation["actions"]} == baseline_ids
         ),
         None,
     )
+    if baseline is None:
+        baseline = evaluate_candidate(evaluator, baseline_actions, evaluator.source.junctions, objective_weights)
+    best_candidate = candidate_with_timeline(evaluator, feasible[0] if feasible else None)
     return {
         "algorithm": "exhaustive_search",
         "network": evaluator.source.to_dict(),
@@ -102,7 +135,8 @@ def run_exhaustive_search(
         "computation_time_seconds": perf_counter() - search_started_at,
         "failure_summary": evaluator.failure_summary,
         "isolation_baseline": baseline,
-        "best_candidate": feasible[0] if feasible else None,
+        "baseline_within_action_limit": len(baseline_actions) <= max_actions,
+        "best_candidate": best_candidate,
         "ranking": feasible[:top_k],
         "failed_candidates": [
             evaluation for evaluation in evaluations if not evaluation["feasible"]

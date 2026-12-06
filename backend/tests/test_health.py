@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from backend.app.config import get_settings
 from backend.app.main import app
 
 
@@ -12,7 +13,7 @@ def test_health_check() -> None:
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
     assert response.json()["version"] == "1.0.0"
-    assert response.json()["build_commit"] == "development"
+    assert response.json()["build_commit"] == get_settings().aquatwin_build_commit
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["referrer-policy"] == "no-referrer"
@@ -49,7 +50,7 @@ def test_root_exposes_release_metadata() -> None:
 
     assert response.status_code == 200
     assert response.json()["version"] == "1.0.0"
-    assert response.json()["build_commit"] == "development"
+    assert response.json()["build_commit"] == get_settings().aquatwin_build_commit
     assert response.json()["docs"] == "/docs"
 
 

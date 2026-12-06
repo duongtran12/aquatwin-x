@@ -5,6 +5,9 @@ export function resolveSystemStatus(health, runtime) {
   if (!health) {
     return { key: "checking", title: "Checking digital twin", detail: "Connecting to API" };
   }
+  if (runtime?.effective_mode === "unavailable") {
+    return { key: "offline", title: "WNTR unavailable", detail: "Check backend runtime" };
+  }
   if (runtime?.effective_mode === "demo") {
     return { key: "demo", title: "Demo twin active", detail: "Synthetic preview data" };
   }
