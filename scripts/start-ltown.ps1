@@ -51,7 +51,7 @@ try {
     catch { $active = $false }
     if (-not $active) {
         Set-Location frontend
-        if (-not (Test-Path node_modules/lucide-react) -or -not (Test-Path node_modules/react-is)) {
+        if (-not (Test-Path node_modules/lucide-react) -or -not (Test-Path node_modules/react-is) -or -not (Test-Path node_modules/pdfmake)) {
             npm ci
             if ($LASTEXITCODE -ne 0) { throw 'Frontend install failed.' }
         }

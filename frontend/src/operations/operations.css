@@ -1,6 +1,36 @@
 * {
   box-sizing: border-box;
 }
+.wrap {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.ops .stages {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.ops .stages > svg {
+  width: 18px;
+}
+.ops .stages span {
+  padding: 4px 8px;
+}
+.ops fieldset.row {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.ops fieldset.row label {
+  min-width: 145px;
+}
+.ops .block {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 740px) {
+  .ops .stages span:not([aria-current]) {
+    display: none;
+  }
+}
 body {
   margin: 0;
   background: #f4f7fc;
@@ -164,6 +194,7 @@ header {
   box-shadow: 0 1px 0 var(--line);
 }
 .head {
+  flex-wrap: wrap;
   background: linear-gradient(108deg, #fff, #edf5ff);
   padding: 13px 23px;
   justify-content: space-between;

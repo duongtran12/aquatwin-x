@@ -39,9 +39,11 @@ def apply_controls(net, case, split):
         if split and link == case["pipe_id"] and action["endpoint"] == "end":
             link += "_LEAK_SEGMENT"
         targets[action["valve_id"]] = link
+    opened = set(case.get("open_links", []))
     for i, link_id in enumerate(sorted(set(targets.values()))):
         link = net.get_link(link_id)
-        for t, status in [(case["planned_start"], wntr.network.LinkStatus.Closed),
+        desired = wntr.network.LinkStatus.Open if link_id in opened else wntr.network.LinkStatus.Closed
+        for t, status in [(case["planned_start"], desired),
                           (case["planned_end"], link.initial_status)]:
             trigger = controls.SimTimeCondition(net, "=", t)
             operation = controls.ControlAction(link, "status", status)
@@ -81,7 +83,7 @@ def frames_for(net, result, nodes, case, leak_node, controls):
         leak = float(result.node["leak_demand"].at[when, leak_node]) if leak_node else 0.
         if controls:
             for key in set(controls.values()):
-                expected_closed = isolated or key in graph.closed
+                expected_closed = key not in case.get("open_links", []) if isolated else key in graph.closed
                 if (key in closed) != expected_closed:
                     raise ValueError(f"Valve control mismatch at {key}, t={t}")
             if isolated and leak_node and (leak_node in connected or abs(leak) > EPS):
@@ -89,7 +91,7 @@ def frames_for(net, result, nodes, case, leak_node, controls):
             if isolated and not leak_node:
                 a, b = graph.links[case["pipe_id"]]
                 by_end = {a["endpoint"] for a in case["isolation"]["actions"]
-                          if a["link_id"] == case["pipe_id"]}
+                          if a["link_id"] == case["pipe_id"] and a["status"] == "CLOSED"}
                 if ("start" not in by_end and a in connected) or (
                         "end" not in by_end and b in connected and case["pipe_id"] not in graph.directed):
                     raise ValueError(f"Pipe remains supplied at t={t}")
@@ -127,16 +129,23 @@ def intervals(frames, baseline):
     return dict(periods)
 
 
+def initial_network(case):
+    net = network(case["duration"])
+    for pipe in case.get("standby_links", []):
+        net.get_link(pipe).initial_status = "CLOSED"
+    return net
+
+
 def calculate(case):
     started = perf_counter()
-    base = network(case["duration"])
+    base = initial_network(case)
     geometry = _network_elements(base)
     nodes = dict(base.junctions())
     base_results = solve(base)
     reference = frames_for(base, base_results, nodes, case, None, {})
     phases = {"baseline": reference}
     leak_node = None
-    active = network(case["duration"])
+    active = initial_network(case)
     if case["type"] == "leak":
         untreated, leak_node = add_leak(active, case)
         failure = solve(untreated)
@@ -155,7 +164,8 @@ def calculate(case):
                             if v["status"] != normal["nodes"][n]["status"]]
     check = current[case["planned_start"] // STEP]
     expected = set(case["isolation"]["disconnected"])
-    observed = {n for n, v in check["nodes"].items() if not v["connected"]}
+    observed = {n for n, v in check["nodes"].items()
+                if not v["connected"] and reference[case["planned_start"] // STEP]["nodes"][n]["connected"]}
     warnings = [] if expected == observed else ["connectivity_mismatch"]
     comparison = {}
     for name, frames in phases.items():

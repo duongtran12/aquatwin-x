@@ -1,14 +1,20 @@
 from fastapi import APIRouter, Depends, HTTPException, Response
 import json
 import zlib
+from threading import BoundedSemaphore
+from functools import lru_cache
 from uuid import uuid4
 
 from backend.app.dependencies import get_aquatwin_service, get_history_store
-from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick
+from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay
-from simulation.engine.isolation import SupplyGraph, find_isolation
+from backend.app.services import workflow
+from backend.app.services import field
+from backend.app.services import reports
+from backend.app.access import require_role
+from fastapi.responses import StreamingResponse
+from simulation.ltown.options import isolate_case, rank, search
 from simulation.ltown.config import NETWORK
-from simulation.ltown.hydraulics import network
 from backend.app.services.operations import Operations, encode, now
 from simulation.ltown.impact import calculate
 
@@ -50,7 +56,7 @@ def edit_case(key: str, body: CaseEdit, store=Depends(operations)):
 def list_cases(store=Depends(operations)):
     with store.transaction() as db:
         return [store.get(db, row["id"]) for row in db.execute(
-            "SELECT id FROM operation_cases ORDER BY rowid DESC LIMIT 100")]
+            "SELECT id FROM operation_cases ORDER BY rowid DESC")]
 
 
 @router.get("/cases/{key}")
@@ -69,17 +75,11 @@ def isolate(key: str, body: Revision, store=Depends(operations)):
     with store.transaction() as db:
         case = store.get(db, key)
     store.check(case, body.revision)
-    net = network(case["duration"])
-    registry = store.service._valve_registry(NETWORK)
-    states = {valve: "stuck_open" for valve in case["unavailable"]}
-    result = find_isolation(SupplyGraph.from_network(net), registry, [case["pipe_id"]], states)
-    for action in result["actions"]:
-        action.update(close_at=case["planned_start"], reopen_at=case["planned_end"])
+    result = isolate_case(case, store.service._valve_registry(NETWORK))
     with store.transaction(True) as db:
-        case = store.get(db, key)
-        store.check(case, body.revision)
-        case.update(isolation=result, state="isolated_plan" if result["feasible"] else "blocked",
-                    plan_id=None)
+        store.check(store.get(db, key), body.revision)
+        case.update(state="isolated_plan" if result["feasible"] else "blocked",
+                    plan_id=None, options=[], rejected=[])
         return store.save(db, case)
 
 
@@ -90,6 +90,28 @@ def simulate(key: str, body: Revision, store=Depends(operations)):
     store.check(case, body.revision)
     if case["state"] != "isolated_plan" or not case["isolation"]["feasible"]:
         raise HTTPException(409, "Check isolation first")
+    summary, rows = compute(store, case)
+    case.update(plan_id=summary["run_id"], state="simulated", options=[rank(summary, case)])
+    with store.transaction(True) as db:
+        store.check(store.get(db, key), body.revision)
+        archive(db, case, summary, rows)
+        return store.save(db, case)
+
+
+slots = BoundedSemaphore(2)
+
+
+def compute(store, case):
+    if not slots.acquire(blocking=False):
+        raise HTTPException(429, "Đang tính hai ca. Hãy thử lại sau.")
+    try:
+        return compute_once(store, case)
+    finally:
+        slots.release()
+
+
+def compute_once(store, case):
+    key = case["id"]
     runtime = store.service.runtime_status()
     if runtime["effective_mode"] != "real" or not runtime["wntr_available"] or runtime["synthetic_data"]:
         raise HTTPException(503, "Real WNTR required")
@@ -104,29 +126,136 @@ def simulate(key: str, body: Revision, store=Depends(operations)):
     rows = [(run_id, name, f["time_seconds"], zlib.compress(encode(f).encode(), 2))
             for name, frames in phases.items() for f in frames]
     rows.append((run_id, "geometry", 0, zlib.compress(encode(geometry).encode())))
+    rows.append((run_id, "inputs", 0, zlib.compress(encode(reports.inputs(store, case)).encode())))
     summary["archive_bytes"] = sum(len(row[3]) for row in rows)
+    return summary, rows
+
+
+def archive(db, case, summary, rows):
+    db.executemany("INSERT INTO operation_frames VALUES(?,?,?,?)", rows)
+    db.execute("""INSERT INTO run_history
+        (run_id,run_type,network_id,pipe_id,runtime_mode,created_at,summary_json,result_json)
+        VALUES(?,?,?,?,?,?,?,?)""", (summary["run_id"], "operation", NETWORK, case["pipe_id"], "real", now(),
+        encode({"action_count":len(summary["actions"])}), encode(summary)))
+
+
+def select_option(case, plan_id):
+    option = next((o for o in case["options"] if o["plan_id"] == plan_id), None)
+    if not option or option["reason"]:
+        raise HTTPException(409, "Phương án bị loại hoặc đã thay đổi")
+    for field in ("plan_id", "planned_start", "planned_end", "isolation", "open_links"):
+        case[field] = option[field]
+
+
+@router.post("/cases/{key}/choice")
+def choose(key: str, body: Choice, store=Depends(operations)):
+    with store.transaction(True) as db:
+        case = store.get(db, key)
+        store.check(case, body.revision)
+        if case["state"] != "simulated":
+            raise HTTPException(409, "Cần mô phỏng lại")
+        select_option(case, body.plan_id)
+        return store.save(db, case)
+
+
+@router.post("/cases/{key}/compare")
+def compare(key: str, body: Compare, store=Depends(operations)):
+    with store.transaction() as db:
+        case = store.get(db, key)
+    store.check(case, body.revision)
+    if case["state"] != "simulated" or not case.get("options"):
+        raise HTTPException(409, "Cần mô phỏng lại")
+    registry = store.service._valve_registry(NETWORK)
+    pending = []
+    case["rejected"] = []
+    base = case["options"][0]
+    start = case.get("original_start", base["planned_start"])
+    case["original_start"] = start
+    duration = case["planned_end"] - case["planned_start"]
+
+    def evaluate(at, opened, manual=None):
+        row = dict(case, planned_start=at, planned_end=at + duration)
+        try:
+            iso = isolate_case(row, registry, opened, manual)
+            if not iso["feasible"]:
+                case["rejected"].append({"reason":"path", "path":iso["remaining_path"]})
+                return None
+            for prior in case["options"]:
+                if prior["isolation"]["actions"] == iso["actions"]:
+                    return prior["score"] if not prior["reason"] else None
+            summary, rows = compute(store, row)
+        except (ValueError, RuntimeError) as exc:
+            case["rejected"].append({"reason":"invalid", "detail":str(exc)})
+            return None
+        option = rank(summary, row)
+        case["options"].append(option)
+        pending.append((summary, rows))
+        return option["score"] if not option["reason"] else None
+
+    if body.manual is not None:
+        evaluate(case["planned_start"], body.opened, body.manual)
+    else:
+        case["search"] = search(dict(case, planned_start=start, planned_end=start+duration),
+                                body.alternate_start, evaluate)
     with store.transaction(True) as db:
         store.check(store.get(db, key), body.revision)
-        db.executemany("INSERT INTO operation_frames VALUES(?,?,?,?)", rows)
-        db.execute("""INSERT INTO run_history
-            (run_id,run_type,network_id,pipe_id,runtime_mode,created_at,summary_json,result_json)
-            VALUES(?,?,?,?,?,?,?,?)""", (run_id, "operation", NETWORK, case["pipe_id"], "real", now(),
-            encode({"action_count":len(summary["actions"])}), encode(summary)))
-        case.update(plan_id=run_id, state="simulated")
+        for summary, rows in pending:
+            archive(db, case, summary, rows)
         return store.save(db, case)
+
+
+@router.post("/cases/{key}/field")
+def observe(key: str, body: field.Observation, store=Depends(operations)):
+    require_role("lead" if body.action == "close" else "field")
+    return field.record(store, key, body)
+
+
+@router.post("/cases/{key}/decision")
+def decision(key: str, body: workflow.Decision, store=Depends(operations)):
+    require_role("engineer" if body.action == "submit" else "lead")
+    return workflow.decide(store, key, body)
+
+
+@router.get("/cases/{key}/documents/{kind}")
+def document(key: str, kind: str, store=Depends(operations)):
+    if kind not in ("work", "notice"):
+        raise HTTPException(404)
+    with store.transaction() as db:
+        case = store.get(db, key)
+    return Response(workflow.document(case, kind), media_type="text/plain",
+                    headers={"Content-Disposition": f'attachment; filename="{kind}-{key}.txt"'})
+
+
+@router.get("/cases/{key}/report")
+def export_report(key: str, revision: int, format: str="json", store=Depends(operations)):
+    report = reports.report(store, key, revision)
+    if format == "csv":
+        return StreamingResponse(reports.node_csv(store, report), media_type="text/csv")
+    return report
+
+
+@lru_cache(maxsize=64)
+def cached_frame(database, key, phase, seconds):
+    # Each immutable plan has its own UUID, including after edits to the same case.
+    import sqlite3
+    from contextlib import closing
+    with closing(sqlite3.connect(database)) as db:
+        row = db.execute("SELECT frame FROM operation_frames WHERE run_id=? AND phase=? AND seconds=?",
+                         (key, phase, seconds)).fetchone()
+    if not row:
+        raise HTTPException(404, "No observation for this timestamp")
+    return zlib.decompress(row[0])
 
 
 @router.get("/plans/{key}/impact")
 def impact(key: str, phase: str = "plan", seconds: int | None = None, store=Depends(operations)):
+    if seconds is not None:
+        if phase not in ("baseline","failure","plan","geometry"):
+            raise HTTPException(404, "Unknown phase")
+        return Response(cached_frame(store.path,key,phase,seconds), media_type="application/json")
     with store.transaction() as db:
-        if seconds is None:
-            row = db.execute("SELECT result_json FROM run_history WHERE run_id=? AND run_type='operation'",
-                             (key,)).fetchone()
-            if not row:
-                raise HTTPException(404, "Plan not found")
-            return json.loads(row[0])
-        frame = db.execute("SELECT frame FROM operation_frames WHERE run_id=? AND phase=? AND seconds=?",
-                           (key, phase, seconds)).fetchone()
-        if not frame:
-            raise HTTPException(404, "No observation for this timestamp")
-        return Response(zlib.decompress(frame[0]), media_type="application/json")
+        row = db.execute("SELECT result_json FROM run_history WHERE run_id=? AND run_type='operation'",
+                         (key,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Plan not found")
+        return json.loads(row[0])

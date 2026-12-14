@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Play, Pause, RotateCcw, RadioTower, ShieldCheck, Activity, TriangleAlert } from "lucide-react";
 import { send, clock } from "./common";
 import { PipeField } from "./Ticket";
+import NetworkDiagram from "./NetworkDiagram";
 import { request } from "../api/client";
 
 function Trace({ samples, channel, count, threshold, title, unit, scale = 1 }) {
@@ -28,7 +29,9 @@ function Trace({ samples, channel, count, threshold, title, unit, scale = 1 }) {
         {[11, 47, 83].map((v) => (
           <path key={v} d={"M6 " + v + "h448"} stroke="#d4e0eb" />
         ))}
-        {threshold && <path d={"M6 " + y(threshold) + "h448"} stroke="#b14200" strokeDasharray="5 4" />}
+        {(threshold != null || valid.length > 0) && (
+          <path d={"M6 " + y(threshold ?? valid[0]) + "h448"} stroke="#b14200" strokeDasharray="5 4" />
+        )}
         <path d={d} fill="none" stroke={threshold ? "#075edc" : "#098281"} strokeWidth="2.5" />
         {current != null && (
           <circle
@@ -217,6 +220,22 @@ export default function Replay({ geo, t, open, manual, resume }) {
               />
               <Trace
                 samples={r.samples}
+                channel={channel < 33 ? 33 : 0}
+                count={r.count}
+                title={
+                  channel < 33 ? t("Lưu lượng", "Flow") + " · p227" : t("Áp lực", "Pressure") + " · n1"
+                }
+                unit={channel < 33 ? "L/s" : "m"}
+                scale={channel < 33 ? 1000 : 1}
+              />
+              <small>
+                {t(
+                  "Nét đứt trên số đo là giá trị đầu tiên.",
+                  "Dashed sensor line marks the initial reading.",
+                )}
+              </small>
+              <Trace
+                samples={r.samples}
                 count={r.count}
                 title={
                   t("Điểm nghi rò", "Leak score") + " · " + t("Ngưỡng", "Threshold") + " " + r.threshold
@@ -326,6 +345,9 @@ export default function Replay({ geo, t, open, manual, resume }) {
           {manual}
         </div>
       </div>
+      {alerted && !closed && decision === "confirmed" && (
+        <NetworkDiagram geo={geo} t={t} pipe={pipe} onPipe={choose} />
+      )}
     </div>
   );
 }

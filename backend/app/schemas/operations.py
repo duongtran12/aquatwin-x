@@ -24,6 +24,8 @@ class CaseInput(Payload):
     verified_by: str = Field(default="", max_length=100)
     notes: str = Field(default="", max_length=500)
     unavailable: list[str] = Field(default_factory=list, max_length=64)
+    standby: list[str] = Field(default_factory=list, max_length=6)
+    priority: list[str] = Field(default_factory=list, max_length=12)
 
     @model_validator(mode="after")
     def check_schedule(self):
@@ -31,6 +33,8 @@ class CaseInput(Payload):
         if not 0 < self.planned_start < self.planned_end < self.duration <= 86400:
             raise ValueError("Cần có mốc trước khi đóng và sau khi mở lại van")
         if self.type == "leak":
+            if self.standby:
+                raise ValueError("Chỉ đặt liên thông dự phòng khi bảo trì")
             if not self.verified_by or not self.notes:
                 raise ValueError("Thiếu xác nhận của kỹ sư")
             if self.area is None or self.position_percent is None or self.start_time is None:
@@ -51,6 +55,16 @@ class CaseEdit(CaseInput):
 
 class Revision(Payload):
     revision: int = Field(ge=1)
+
+
+class Compare(Revision):
+    alternate_start: int | None = None
+    manual: list[str] | None = Field(default=None, max_length=12)
+    opened: list[str] = Field(default_factory=list, max_length=6)
+
+
+class Choice(Revision):
+    plan_id: str
 
 
 class ReplayInput(Payload):

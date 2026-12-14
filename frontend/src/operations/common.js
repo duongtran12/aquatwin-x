@@ -17,6 +17,11 @@ export const labels = (t) => ({
   draft: t("Bản nháp", "Draft"),
   isolated_plan: t("Đã chọn van", "Valves selected"),
   simulated: t("Đã mô phỏng", "Simulated"),
+  pending: t("Chờ duyệt", "Pending"),
+  active: t("Hiện trường", "Field work"),
+  closed: t("Đã chốt", "Closed"),
+  approved: t("Đã duyệt diễn tập", "Exercise approved"),
+  returned: t("Đã trả lại", "Returned"),
   blocked: t("Chưa cô lập", "Blocked"),
   baseline: t("Bình thường", "Baseline"),
   plan: t("Theo lịch van", "Valve schedule"),
@@ -58,6 +63,8 @@ export function formData(c) {
     verified_by,
     notes,
     unavailable,
+    standby: c.standby || [],
+    priority: c.priority || [],
     ...(type === "leak" ? { start_time, area, position_percent } : {}),
   };
 }

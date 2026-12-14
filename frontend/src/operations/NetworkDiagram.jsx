@@ -122,6 +122,19 @@ export default function NetworkDiagram({
         />
         {arrow(flow, split == null ? 0.5 : 0.27)}
         {arrow(split, 0.74)}
+        {frame && Math.hypot(X - x, Y - y) > 42 && (blocked || Math.abs(flow) <= 1e-9) && (
+          <text
+            transform={point(0.5)}
+            textAnchor="middle"
+            fill="#263f60"
+            stroke="white"
+            strokeWidth="3"
+            paintOrder="stroke"
+            fontWeight="bold"
+          >
+            {blocked ? "×" : "≈0"}
+          </text>
+        )}
         {actions
           .filter((a) => a.link_id === l.id)
           .map((a) => (

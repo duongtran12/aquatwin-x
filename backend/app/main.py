@@ -1,4 +1,5 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Depends
+from backend.app.access import identify, current
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -15,6 +16,7 @@ from simulation.engine.simulator import HydraulicConvergenceError
 
 settings = get_settings()
 app = FastAPI(
+    dependencies=[Depends(identify)],
     title="AquaTwin-X API",
     description="API mô phỏng và hỗ trợ phục hồi mạng lưới cấp nước",
     version=settings.aquatwin_version,
@@ -25,7 +27,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Accept"],
+    allow_headers=["Content-Type", "Accept", "Authorization"],
 )
 
 app.include_router(health_router, prefix="/api")
@@ -35,6 +37,11 @@ app.include_router(history_router, prefix="/api")
 app.include_router(networks_router, prefix="/api")
 app.include_router(simulations_router, prefix="/api")
 app.include_router(recovery_router, prefix="/api")
+
+
+@app.get("/api/session")
+def session():
+    return {"role": current.get()}
 
 
 @app.middleware("http")

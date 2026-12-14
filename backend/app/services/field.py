@@ -1,0 +1,96 @@
+"""Field observations stay separate from hydraulic forecasts."""
+from typing import Literal
+from fastapi import HTTPException
+from pydantic import Field
+
+from backend.app.schemas.operations import Revision
+from .operations import now
+
+
+class Observation(Revision):
+    event_id: str = Field(min_length=1, max_length=80)
+    checksum: str
+    action: Literal["isolate", "stuck", "extend", "repair", "restore", "reading", "replan", "close"]
+    operator: str = Field(min_length=1, max_length=80)
+    minute: int = Field(ge=0, le=2880)
+    note: str = Field(min_length=1, max_length=500)
+    asset: str = ""
+    pressure_m: float | None = Field(default=None, ge=0, le=1000)
+    supplied: bool | None = None
+    owner: str = Field(default="", max_length=80)
+    expected_end: int | None = Field(default=None, ge=1, le=2880)
+
+
+def require(condition, message):
+    if not condition:
+        raise HTTPException(409, message)
+
+
+def progress(case):
+    work = case["work"]
+    events = [e for e in case.get("field", []) if e["checksum"] == work["checksum"]]
+    valves = {a["valve_id"] for a in work["actions"]}
+    moved = {e["asset"] for e in events if e["action"] == "isolate"}
+    restored = {e["asset"] for e in events if e["action"] == "restore"}
+    readings = {e["asset"]: e for e in events if e["action"] == "reading"}
+    pending = {}
+    for node in work["points"]:
+        reading = readings.get(node)
+        if not reading or not reading["supplied"] or reading["pressure_m"] < work["required_m"]:
+            pending[node] = reading["owner"] if reading else ""
+    return dict(isolate=sorted(valves-moved), restore=sorted(moved-restored), pending=pending,
+                repaired=any(e["action"]=="repair" for e in events),
+                stuck=any(e["action"]=="stuck" for e in events),
+                last=events[-1]["minute"] if events else 0)
+
+
+def record(store, key, body):
+    with store.transaction(True) as db:
+        case = store.get(db, key)
+        entry = body.model_dump()
+        for event in case.get("field", []):
+            if event["event_id"] == body.event_id:
+                require(all(event[k] == v for k,v in entry.items()), "Trùng mã ghi nhận")
+                return case
+        store.check(case, body.revision, workflow=True)
+        work = case.get("work")
+        require(work and body.checksum == work["checksum"] and case["state"] in ("approved","active"),
+                "Cần bản đã duyệt còn hiệu lực")
+        state = progress(case)
+        op, asset = body.action, body.asset
+        require(body.minute >= state["last"], "Thời gian trước ghi nhận gần nhất")
+        require(not state["stuck"] or op=="replan", "Van kẹt, cần lập lại phương án")
+        if op in ("isolate", "restore", "stuck"):
+            allowed = state["restore"] if state["repaired"] else state["isolate"]
+            require(asset in allowed, "Sai van hoặc đã ghi nhận")
+            if op != "stuck":
+                require(state["repaired"] == (op=="restore"), "Sai giai đoạn")
+                action = next(a for a in work["actions"] if a["valve_id"] == asset)
+                entry["actual_status"] = action["status" if op == "isolate" else "before"]
+        elif op == "extend":
+            last_end = max([work["end"]//60] + [e["expected_end"] for e in case.get("field", [])
+                           if e["checksum"] == body.checksum and e["action"] == "extend"])
+            require(not state["repaired"] and body.expected_end and body.expected_end>max(body.minute,last_end),
+                    "Cần giờ hoàn tất muộn hơn")
+        elif op == "repair":
+            require(not state["isolate"] and not state["repaired"], "Kiểm tra cô lập trước khi ghi sửa xong")
+        elif op in ("reading","close"):
+            require(state["repaired"] and not state["restore"], "Cần xác nhận khôi phục van")
+            if op == "reading":
+                require(asset in work["points"] and body.pressure_m is not None and body.supplied is not None,
+                        "Thiếu điểm đo, áp lực hoặc trạng thái cấp")
+                if not body.supplied or body.pressure_m < work["required_m"]:
+                    require(body.owner, "Cần người xử lý điểm chưa phục hồi")
+            else:
+                require(not state["pending"], "Còn điểm chưa xác nhận đủ nước")
+        case.setdefault("field", []).append(dict(entry, at=now()))
+        case.update(state="closed" if op=="close" else "active", progress=progress(case))
+        if op == "replan":
+            case.setdefault("superseded", []).append(work)
+            for e in case["field"]:
+                if e["checksum"]==body.checksum and e["action"]=="stuck" and e["asset"] not in case["unavailable"]:
+                    case["unavailable"].append(e["asset"])
+            case.update(state="draft", work=None, progress=None, plan_id=None, options=[], rejected=[], isolation=None)
+            case.pop("original_start", None)
+            case.pop("search", None)
+        return store.save(db, case)

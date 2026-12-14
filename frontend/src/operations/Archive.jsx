@@ -1,0 +1,94 @@
+import React, { useState } from "react";
+import { labels, caseCode, clock } from "./common";
+import { request } from "../api/client";
+import { download } from "./Handover";
+
+export function Archive({ items, open, t, Records }) {
+  const [query, filter] = useState("");
+  const [status, setStatus] = useState("");
+  const [source, setSource] = useState("");
+  const names = labels(t);
+  const rows = items.filter((c) => {
+    const origin = c.alert ? "AI" : c.type === "maintenance" ? "maintenance" : "manual";
+    const text = [
+      caseCode(c),
+      c.id,
+      c.pipe_id,
+      clock(c.planned_start),
+      clock(c.planned_end),
+      c.created_at,
+    ]
+      .join(" ")
+      .toLowerCase();
+    return (
+      (!status || status === c.state) &&
+      (!source || source === origin) &&
+      text.includes(query.toLowerCase().trim())
+    );
+  });
+  return (
+    <>
+      <div className="row wrap panel block">
+        <label>
+          {t("Mã ca, ống hoặc giờ", "Case, pipe or time")}
+          <input value={query} onChange={(e) => filter(e.target.value)} />
+        </label>
+        <label>
+          {t("Nguồn", "Source")}
+          <select value={source} onChange={(e) => setSource(e.target.value)}>
+            <option value="">{t("Tất cả", "All")}</option>
+            <option>AI</option>
+            <option value="maintenance">{names.maintenance}</option>
+            <option value="manual">{t("Thủ công", "Manual")}</option>
+          </select>
+        </label>
+        <label>
+          {t("Trạng thái", "Status")}
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("Tất cả", "All")}</option>
+            {[...new Set(items.map((c) => c.state))].map((id) => (
+              <option key={id} value={id}>
+                {names[id] || id}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {rows.length ? (
+        <Records items={rows} open={open} t={t} />
+      ) : (
+        <p>{t("Không có hồ sơ phù hợp", "No matching cases")}</p>
+      )}
+    </>
+  );
+}
+export function Exports({ record: c, run, t }) {
+  const url = "/api/cases/" + c.id + "/report?revision=" + c.revision;
+  const [history, show] = useState([]);
+  async function exportFile(type) {
+    if (type !== "pdf") return download(url + "&format=" + type, caseCode(c) + "." + type);
+    const { pdf } = await import("./report");
+    pdf(await request(url));
+  }
+  return (
+    <section className="panel block">
+      <div className="row wrap">
+        <button
+          onClick={() => run(async () => show(history.length ? [] : (await request(url)).history))}
+        >
+          {t("Lịch sử phiên bản", "Revision history")}
+        </button>
+        {["pdf", "csv", "json"].map((type) => (
+          <button key={type} onClick={() => run(() => exportFile(type))}>
+            {type.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      {history.map((h) => (
+        <div className="line" key={h.revision}>
+          v{h.revision} · {labels(t)[h.state]} · {h.actor} · {h.updated_at} <small>{h.plan_id}</small>
+        </div>
+      ))}
+    </section>
+  );
+}

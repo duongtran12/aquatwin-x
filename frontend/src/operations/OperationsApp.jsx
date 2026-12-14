@@ -21,6 +21,11 @@ import NetworkDiagram from "./NetworkDiagram";
 import { labels, draft, formData, caseCode, clock } from "./common";
 import Ticket from "./Ticket";
 import Impact from "./Impact";
+import Comparison from "./Comparison";
+import Handover from "./Handover";
+import { Field } from "./Field";
+import { Archive, Exports } from "./Archive";
+import { Role, SignOut } from "./Access";
 import Replay from "./Replay";
 
 function Records({ items, t, open }) {
@@ -57,6 +62,8 @@ function Records({ items, t, open }) {
 }
 
 export default function OperationsApp() {
+  const role = React.useContext(Role);
+  const engineer = ["local", "engineer"].includes(role);
   const [lang, language] = useState(() => localStorage.getItem("aquatwin_language") || "vi");
   const t = (vi, en) => (lang === "vi" ? vi : en || translate(lang, vi));
   const [page, route] = useState(location.search.includes("alert=") ? "alerts" : "home"),
@@ -107,7 +114,10 @@ export default function OperationsApp() {
     wait("load");
     fail("");
     Promise.all([
-      getNetwork("l-town-24h"),
+      getNetwork("l-town-24h").catch((err) => {
+        if (!id) throw err;
+        return { elements: null };
+      }),
       request("/api/cases"),
       id ? request("/api/cases/" + encodeURIComponent(id)) : null,
     ])
@@ -144,7 +154,20 @@ export default function OperationsApp() {
       : page === "home"
         ? t("Tổng quan vận hành", "Operations overview")
         : modes[page];
-  const stage = page === "alerts" ? 0 : editing ? 1 : record?.plan_id ? 3 : record?.isolation ? 2 : 1;
+  const stage =
+    page === "alerts"
+      ? 0
+      : editing
+        ? 1
+        : record?.work
+          ? 5
+          : record?.state === "pending"
+            ? 4
+            : record?.plan_id
+              ? 3
+              : record?.isolation
+                ? 2
+                : 1;
   const manual = (
     <button onClick={() => start("leak")} disabled={!!busy}>
       {t("Đã xác minh rò · Lập phiếu", "Verified leak · Create case")}
@@ -180,7 +203,7 @@ export default function OperationsApp() {
             [History, "history"],
           ].map(([Icon, key]) => (
             <button
-              disabled={!!busy}
+              disabled={!!busy || (!engineer && ["ticket", "alerts"].includes(key))}
               key={key}
               aria-current={key === page ? "page" : undefined}
               onClick={() => (key === "ticket" ? !current && start("maintenance") : nav(key))}
@@ -189,10 +212,12 @@ export default function OperationsApp() {
               {modes[key]}
             </button>
           ))}
-          <a href="?tools">
-            <FlaskConical />
-            {t("Công cụ", "Tools")}
-          </a>
+          {engineer && (
+            <a href="?tools">
+              <FlaskConical />
+              {t("Công cụ", "Tools")}
+            </a>
+          )}
         </nav>
         <div className="aside-end">
           <Network /> L-Town
@@ -207,6 +232,8 @@ export default function OperationsApp() {
               <h1>{title}</h1>
               <span>
                 <MapPin /> L-Town · {t("Dữ liệu mô phỏng", "Simulated data")}
+                {" · " + t("Van giả định", "Virtual valves")}
+                {record?.versions?.inp_hash && " · " + record.versions.inp_hash.slice(0, 8)}
                 {record && " · " + names[record.state] + " · v" + record.revision}
               </span>
             </div>
@@ -221,6 +248,7 @@ export default function OperationsApp() {
                 </option>
               ))}
             </select>
+            <SignOut t={t} />
           </div>
           {(current || page === "alerts") && (
             <div className="stages">
@@ -229,6 +257,8 @@ export default function OperationsApp() {
                 t("Lập phiếu", "Case"),
                 t("Cô lập", "Isolation"),
                 t("Tác động", "Impact"),
+                t("Duyệt", "Review"),
+                t("Tái cấp", "Restore"),
               ].map((s, i) =>
                 i === 0 && current && !record?.alert ? null : (
                   <React.Fragment key={i}>
@@ -239,7 +269,7 @@ export default function OperationsApp() {
                       <b>{stage > i ? <Check /> : i + (current && !record?.alert ? 0 : 1)}</b>
                       {s}
                     </span>
-                    {i < 3 && <ArrowRight />}
+                    {i < 5 && <ArrowRight />}
                   </React.Fragment>
                 ),
               )}
@@ -270,32 +300,38 @@ export default function OperationsApp() {
           )}
           {geo && page === "home" && (
             <>
-              <div className="starters">
-                <button onClick={() => nav("alerts")}>
-                  <RadioTower />
-                  <div>
-                    <b>{t("Kiểm tra nghi rò", "Investigate a possible leak")}</b>
-                    {t(
-                      "Phát dữ liệu cảm biến và xác minh cảnh báo",
-                      "Replay readings and verify alerts",
-                    )}
-                  </div>
-                  <ChevronRight />
-                </button>
-                <button onClick={() => start("maintenance")}>
-                  <Wrench />
-                  <div>
-                    <b>{t("Lên lịch bảo trì", "Schedule maintenance")}</b>
-                    {t(
-                      "Chọn ống, thử đóng van và xem nơi thiếu nước",
-                      "Pick a pipe and check service impact",
-                    )}
-                  </div>
-                  <ChevronRight />
-                </button>
-              </div>
+              {engineer && (
+                <div className="starters">
+                  <button onClick={() => nav("alerts")}>
+                    <RadioTower />
+                    <div>
+                      <b>{t("Kiểm tra nghi rò", "Investigate a possible leak")}</b>
+                      {t(
+                        "Phát dữ liệu cảm biến và xác minh cảnh báo",
+                        "Replay readings and verify alerts",
+                      )}
+                    </div>
+                    <ChevronRight />
+                  </button>
+                  <button onClick={() => start("maintenance")}>
+                    <Wrench />
+                    <div>
+                      <b>{t("Lên lịch bảo trì", "Schedule maintenance")}</b>
+                      {t(
+                        "Chọn ống, thử đóng van và xem nơi thiếu nước",
+                        "Pick a pipe and check service impact",
+                      )}
+                    </div>
+                    <ChevronRight />
+                  </button>
+                </div>
+              )}
               <div className="cols home">
-                <NetworkDiagram t={t} geo={geo} onPipe={(id) => start("maintenance", id)} />
+                <NetworkDiagram
+                  t={t}
+                  geo={geo}
+                  onPipe={engineer ? (id) => start("maintenance", id) : null}
+                />
                 <div className="stack">
                   <section className="panel">
                     <h2>
@@ -319,6 +355,15 @@ export default function OperationsApp() {
                         </div>
                       ))}
                     </div>
+                    <div className="line">
+                      <span>
+                        {t("Chờ duyệt", "Pending")} · {items.filter((c) => c.state === "pending").length}
+                      </span>
+                      <span>
+                        {t("Đang thực hiện", "In progress")} ·{" "}
+                        {items.filter((c) => c.state === "active").length}
+                      </span>
+                    </div>
                     <p className="block">
                       {t(
                         "Chọn ống trên sơ đồ để lập phiếu. Xem nơi có thể mất nước, nước yếu và thời gian bị ảnh hưởng trước khi sửa.",
@@ -326,19 +371,29 @@ export default function OperationsApp() {
                       )}
                     </p>
                   </section>
-                  {manual}
+                  {engineer && manual}
                 </div>
               </div>
               <Records items={items.slice(0, 4)} open={open} t={t} />
             </>
           )}
-          {page === "history" && <Records items={items} open={open} t={t} />}
-          {geo && page === "alerts" && (
+          {page === "history" && <Archive {...{ items, open, t, Records }} />}
+          {geo && engineer && page === "alerts" && (
             <Replay {...{ geo, t, open, manual }} resume={location.search.includes("alert=")} />
           )}
           {current &&
             (record?.plan_id && !editing ? (
-              <Impact key={record.plan_id} record={record} edit={() => edit(true)} t={t} />
+              <React.Fragment key={record.plan_id}>
+                {engineer && <Comparison {...{ record, t, run, open, busy }} />}
+                <Impact record={record} edit={engineer && geo ? () => edit(true) : null} t={t} />
+                <Handover {...{ record, t, run, open, busy }} />
+                {record.work && <Field key={record.revision} {...{ record, t, run, open, busy }} />}
+                <Exports {...{ record, run, t }} />
+              </React.Fragment>
+            ) : !geo ? (
+              <p>{t("Không tải được mạng", "Network unavailable")}</p>
+            ) : !engineer ? (
+              <p>{t("Đang chờ kỹ sư lập phương án", "Awaiting engineer")}</p>
             ) : (
               <Ticket
                 key={initial.request_id + "-" + record?.revision + editing}

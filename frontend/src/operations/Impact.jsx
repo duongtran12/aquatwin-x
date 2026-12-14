@@ -296,10 +296,12 @@ export default function Impact({ record: c, t, edit }) {
                 ))}
               </div>
             </section>
-            <button onClick={edit}>
-              <FilePenLine />
-              {t("Chỉnh sửa và thử lại", "Edit and retry")}
-            </button>
+            {edit && ["simulated", "returned"].includes(c.state) && (
+              <button onClick={edit}>
+                <FilePenLine />
+                {t("Chỉnh sửa và thử lại", "Edit and retry")}
+              </button>
+            )}
           </div>
         </div>
       )}

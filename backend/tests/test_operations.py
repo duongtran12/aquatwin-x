@@ -29,6 +29,34 @@ def api(tmp_path):
         app.dependency_overrides.pop(operations)
 
 
+def test_role_enforcement(api, monkeypatch, tmp_path):
+    from backend.app.access import ROLES
+
+    client, _ = api
+    keys = tmp_path / "keys.json"
+    write(keys, {r: "token-" + r for r in ROLES})
+    monkeypatch.setenv("AQUATWIN_ACCESS_FILE", str(keys))
+    assert client.get("/api/cases").status_code == 401
+    assert client.get("/api/health").status_code == 200
+    data = dict(MAINTENANCE, request_id="role")
+    for role in ROLES:
+        client.headers["Authorization"] = "Bearer token-" + role
+        assert client.get("/api/session").json() == dict(role=role)
+        response = client.post("/api/cases", json=data)
+        if role == "engineer":
+            assert response.raise_for_status().json()["actor"] == role
+        else:
+            assert response.status_code == 403
+        if role != "lead":
+            decision = dict(action="approve", revision=1, operator="lead", plan_id="fake", reason="test")
+            assert client.post("/api/cases/missing/decision", json=decision).status_code == 403
+        if role != "field":
+            observation = dict(action="repair", revision=1, operator="field", minute=1,
+                               note="test", event_id="1", checksum="test")
+            assert client.post("/api/cases/missing/field", json=observation).status_code == 403
+    assert len(client.get("/api/cases").json()) == 1
+
+
 def test_maintenance_and_revision(api):
     client, _ = api
     data = dict(MAINTENANCE, request_id="schedule")

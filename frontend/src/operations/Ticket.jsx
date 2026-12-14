@@ -208,6 +208,41 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
                 })}
               </details>
             )}
+            <details>
+              <summary>{t("Điểm ưu tiên và liên thông", "Priority nodes and bypasses")}</summary>
+              <label>
+                {t("Nút bắt buộc đủ nước", "Must supply nodes")}
+                <input
+                  defaultValue={form.priority.join(", ")}
+                  placeholder="n1, n350"
+                  onChange={(e) =>
+                    update({
+                      priority: e.target.value
+                        .split(",")
+                        .map((v) => v.trim())
+                        .filter(Boolean),
+                    })
+                  }
+                />
+              </label>
+              {!leak && (
+                <label>
+                  {t("Van dự phòng đang đóng (giả định)", "Standby valves initially closed (assumed)")}
+                  <input
+                    defaultValue={form.standby.join(", ")}
+                    placeholder="V_p84_START, V_p570_START"
+                    onChange={(e) =>
+                      update({
+                        standby: e.target.value
+                          .split(",")
+                          .map((v) => v.trim())
+                          .filter(Boolean),
+                      })
+                    }
+                  />
+                </label>
+              )}
+            </details>
             <button disabled={!link} value="draft">
               <Save />
               {t("Lưu nháp", "Save draft")}

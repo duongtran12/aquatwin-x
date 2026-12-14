@@ -168,39 +168,49 @@ Tính thời lượng bằng tổng các khoảng từ mốc đầu đến mốc
 
 **Phụ thuộc** — LT09. **FR-05, FR-07.**
 
-- [ ] So sánh cô lập gần nhất, vùng rộng hơn khi thiếu van, mở liên thông có sẵn và đổi lịch với bảo trì. Chỉ sinh phương án từ van có trong danh mục và khả dụng. Đường cấp vòng đang mở vẫn để mở. Mở thêm van phải kiểm tra lại đường cấp vào đoạn sửa.
-- [ ] Lọc theo khả năng cô lập, ràng buộc điểm ưu tiên, thời điểm, tình trạng van và hội tụ trước khi xếp hạng. So cùng khung quan sát và nhu cầu. Với đổi lịch, giữ cùng đường nhu cầu toàn ngày để phản ánh đúng giờ khác nhau. Ưu tiên thời lượng mất cấp, thiếu áp, thất thoát và số thao tác theo tiêu chí công khai.
-- [ ] Dùng duyệt hết cho tập nhỏ, GA khi có nhiều lựa chọn. Muốn tìm lệnh mở, mở rộng biểu diễn theo trạng thái gốc và tập thao tác cho phép. Đối chiếu với phương án cơ bản trên cùng dữ liệu, seed và ngân sách. Gọi kết quả GA là tốt nhất tìm được trong lượt chạy.
-- [ ] **Bàn giao** màn so sánh liên động bản đồ, một ca chỉ có một lựa chọn, một ca có đánh đổi và một ca bị loại vì làm mất cô lập. Giữ đường xem xét thủ công.
+- [x] So sánh cô lập gần nhất, vùng rộng hơn khi thiếu van, mở liên thông có sẵn và đổi lịch với bảo trì. Chỉ sinh phương án từ van có trong danh mục và khả dụng. Đường cấp vòng đang mở vẫn để mở. Mở thêm van phải kiểm tra lại đường cấp vào đoạn sửa.
+- [x] Lọc theo khả năng cô lập, ràng buộc điểm ưu tiên, thời điểm, tình trạng van và hội tụ trước khi xếp hạng. So cùng khung quan sát và nhu cầu. Với đổi lịch, giữ cùng đường nhu cầu toàn ngày để phản ánh đúng giờ khác nhau. Ưu tiên thời lượng mất cấp, thiếu áp, thất thoát và số thao tác theo tiêu chí công khai.
+- [x] Dùng duyệt hết cho tập nhỏ, GA khi có nhiều lựa chọn. Muốn tìm lệnh mở, mở rộng biểu diễn theo trạng thái gốc và tập thao tác cho phép. Đối chiếu với phương án cơ bản trên cùng dữ liệu, seed và ngân sách. Gọi kết quả GA là tốt nhất tìm được trong lượt chạy.
+- [x] **Bàn giao** màn so sánh liên động bản đồ, một ca chỉ có một lựa chọn, một ca có đánh đổi và một ca bị loại vì làm mất cô lập. Giữ đường xem xét thủ công.
+
+[Bàn giao LT10](lt10-handoff.md)
 
 ### LT11 · Duyệt, phiếu công việc và nháp thông báo
 
 **Phụ thuộc** — LT10. **FR-07, FR-08.**
 
-- [ ] Theo [mẫu bàn giao](../docs/mockups/bao-tri-cap-nuoc/03-duyet-va-ban-giao.png), hiển thị các giả định, danh mục van, tác động còn lại, điểm ưu tiên và giải trình. Duyệt hoặc trả lại kèm lý do, khóa phiên bản đã duyệt. Dữ liệu giả định chỉ được duyệt diễn tập.
-- [ ] **Bàn giao** tải phiếu công việc, nháp thông báo theo cụm và lịch dự kiến. Kiểm tra đổi van, đổi giờ, sửa dữ liệu sau khi duyệt, bấm duyệt hai lần và duyệt từ hai tab. Không phát lệnh ngoài hiện trường.
+- [x] Theo [mẫu bàn giao](../docs/mockups/bao-tri-cap-nuoc/03-duyet-va-ban-giao.png), hiển thị các giả định, danh mục van, tác động còn lại, điểm ưu tiên và giải trình. Duyệt hoặc trả lại kèm lý do, khóa phiên bản đã duyệt. Dữ liệu giả định chỉ được duyệt diễn tập.
+- [x] **Bàn giao** tải phiếu công việc, nháp thông báo theo cụm và lịch dự kiến. Kiểm tra đổi van, đổi giờ, sửa dữ liệu sau khi duyệt, bấm duyệt hai lần và duyệt từ hai tab. Không phát lệnh ngoài hiện trường.
+
+[Bàn giao LT11](lt11-handoff.md)
 
 ### LT12 · Nhật ký hiện trường và xác nhận cấp lại
 
 **Phụ thuộc** — LT11. **FR-08, FR-09.**
 
-- [ ] Theo [mẫu tái cấp](../docs/mockups/bao-tri-cap-nuoc/04-xac-nhan-tai-cap.png), ghi mốc dự kiến và ghi nhận thực hiện riêng. Cho phép ghi van không thao tác được, quay lại chọn phương án, lịch sửa kéo dài, kết quả kiểm tra áp lực, trạng thái cấp và lý do ngoại lệ.
-- [ ] **Bàn giao** xác nhận đủ mới chốt. Khi điểm ưu tiên chưa phục hồi, hiện mục tồn đọng và người xử lý. Lưu tiến độ khi mất kết nối rồi gửi lại an toàn. Thử một ca đúng lịch và một ca phát sinh.
+- [x] Theo [mẫu tái cấp](../docs/mockups/bao-tri-cap-nuoc/04-xac-nhan-tai-cap.png), ghi mốc dự kiến và ghi nhận thực hiện riêng. Cho phép ghi van không thao tác được, quay lại chọn phương án, lịch sửa kéo dài, kết quả kiểm tra áp lực, trạng thái cấp và lý do ngoại lệ.
+- [x] **Bàn giao** xác nhận đủ mới chốt. Khi điểm ưu tiên chưa phục hồi, hiện mục tồn đọng và người xử lý. Lưu tiến độ khi mất kết nối rồi gửi lại an toàn. Thử một ca đúng lịch và một ca phát sinh.
+
+[Bàn giao LT12](lt12-handoff.md)
 
 ### LT13 · Lịch sử và báo cáo đầu cuối
 
 **Phụ thuộc** — LT12. **FR-09, FR-10.**
 
-- [ ] Tra cứu theo ca, giờ, nguồn, tuyến và trạng thái. Liên kết cảnh báo, xác minh, phương án, lượt chạy, người duyệt và ghi nhận. Xuất báo cáo PDF tiếng Việt, CSV theo nút và JSON tái lập. Ghi đơn vị, phương pháp, giả định và khoảng chưa có dữ liệu.
-- [ ] **Bàn giao** xem lại hồ sơ đã chốt sau khi thay phiên bản mạng, đối chiếu số liệu trên UI và tệp xuất. Đọc được lượt chạy lịch sử thiếu trường mới. Kiểm bản in nhiều trang và dấu tiếng Việt.
+- [x] Tra cứu theo ca, giờ, nguồn, tuyến và trạng thái. Liên kết cảnh báo, xác minh, phương án, lượt chạy, người duyệt và ghi nhận. Xuất báo cáo PDF tiếng Việt, CSV theo nút và JSON tái lập. Ghi đơn vị, phương pháp, giả định và khoảng chưa có dữ liệu.
+- [x] **Bàn giao** xem lại hồ sơ đã chốt sau khi thay phiên bản mạng, đối chiếu số liệu trên UI và tệp xuất. Đọc được lượt chạy lịch sử thiếu trường mới. Kiểm bản in nhiều trang và dấu tiếng Việt.
+
+[Bàn giao LT13](lt13-handoff.md)
 
 ### LT14 · Kiểm định model và khả năng mở rộng
 
 **Phụ thuộc** — LT09, sau đó đối chiếu LT13. **FR-02, FR-10.**
 
-- [ ] Tăng số ca độc lập, đánh giá theo kích thước rò, giờ, vị trí mới, nhiễu và mất cảm biến. Thử thêm mô hình cây khi có sai số cần xử lý, giữ cùng tập đánh giá. Dùng CSV 2019 cho thử nghiệm rò phát sinh trên nền có nhiều điểm rò, với định nghĩa nhãn riêng.
-- [ ] Chỉ bổ sung khoanh vùng khi có đủ ca và đánh giá được tỷ lệ vùng đúng trong danh sách gợi ý. Ước lượng lưu lượng rò là bài toán riêng đo sai số L/s. Mỗi bước giữ đường xác minh của kỹ sư.
-- [ ] **Bàn giao** báo cáo giới hạn sử dụng, độ trễ, tỷ lệ cảnh báo sai, tài nguyên và thời gian chạy trên L-Town. Tối ưu lấy khung theo mốc, cache theo phiên bản và giới hạn hàng đợi. Kiểm tra hai ca chạy đồng thời không lẫn kết quả.
+- [x] Tăng số ca độc lập, đánh giá theo kích thước rò, giờ, vị trí mới, nhiễu và mất cảm biến. Thử thêm mô hình cây khi có sai số cần xử lý, giữ cùng tập đánh giá. Dùng CSV 2019 cho thử nghiệm rò phát sinh trên nền có nhiều điểm rò, với định nghĩa nhãn riêng.
+- [x] Chỉ bổ sung khoanh vùng khi có đủ ca và đánh giá được tỷ lệ vùng đúng trong danh sách gợi ý. Ước lượng lưu lượng rò là bài toán riêng đo sai số L/s. Mỗi bước giữ đường xác minh của kỹ sư.
+- [x] **Bàn giao** báo cáo giới hạn sử dụng, độ trễ, tỷ lệ cảnh báo sai, tài nguyên và thời gian chạy trên L-Town. Tối ưu lấy khung theo mốc, cache theo phiên bản và giới hạn hàng đợi. Kiểm tra hai ca chạy đồng thời không lẫn kết quả.
+
+[Bàn giao LT14](lt14-handoff.md)
 
 ### LT15 · Bàn giao và chuẩn bị thí điểm
 

@@ -21,6 +21,7 @@ Thumbs.db
 
 # Generated project data
 data/*.db
+data/ltown-keys.json
 data/*.db-shm
 data/*.db-wal
 simulation/outputs/*

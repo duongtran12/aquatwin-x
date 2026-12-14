@@ -6,6 +6,7 @@ import sqlite3
 from uuid import uuid4
 
 from fastapi import HTTPException
+from backend.app.access import current
 
 from backend.app.schemas.operations import CaseInput
 from simulation.ltown.config import LEAK, NETWORK, digest, versions
@@ -49,19 +50,29 @@ class Operations:
 
     def validate(self, body):
         registry = self.service._valve_registry(NETWORK)
-        if any(valve not in {v.valve_id for v in registry.valves} for valve in body.unavailable):
+        if not set(body.unavailable + body.standby) <= {v.valve_id for v in registry.valves}:
             raise HTTPException(422, "Unknown valve")
         from simulation.engine.inp_inspector import read_inp_elements
-        links = read_inp_elements(self.service._network_path(NETWORK))["links"]
+        geo = read_inp_elements(self.service._network_path(NETWORK))
+        links = geo["links"]
+        if not set(body.priority) <= {n["id"] for n in geo["nodes"] if n["type"] == "junction"}:
+            raise HTTPException(422, "Mã nút ưu tiên không hợp lệ")
+        standby = [registry.get(v).link_id for v in body.standby]
+        if (len(set(standby)) != len(standby) or body.pipe_id in standby
+                or set(body.standby).intersection(body.unavailable)):
+            raise HTTPException(422, "Kiểm tra van liên thông")
         if not any(l["id"] == body.pipe_id and l["type"] == "pipe" for l in links):
             raise HTTPException(422, "Unknown pipe")
         return self.current_versions()
 
-    def check(self, case, revision):
+    def check(self, case, revision, workflow=False):
+        if not workflow and case["state"] not in ("draft", "blocked", "isolated_plan", "simulated", "returned"):
+            raise HTTPException(409, "Phiên bản đang khóa")
         if case["revision"] != revision or case["versions"] != self.current_versions():
             raise HTTPException(409, "Case, network or valves changed. Reload before continuing.")
 
     def save(self, db, case):
+        case["actor"] = current.get()
         case["revision"] += 1
         case["updated_at"] = now()
         snapshot = encode(case)
@@ -98,7 +109,9 @@ class Operations:
                 raise HTTPException(422, "Không thể đóng van trước cảnh báo")
             self.validate(body)
             case.update(body.model_dump(exclude={"revision"}))
-            case.update(state="draft", isolation=None, plan_id=None)
+            case.update(state="draft", isolation=None, plan_id=None, options=[], rejected=[])
+            case.pop("search", None)
+            case.pop("original_start", None)
             return self.save(db, case)
 
     @staticmethod
