@@ -13,7 +13,7 @@ Mỗi mã LT là một phiên Codex. Các phiên dưới đây là công việc 
 | Dữ liệu thống nhất | LT01 | Một bản mạng, danh mục van, cảm biến và định nghĩa ca dùng chung |
 | Bản demo liên thông | LT02–LT09 | Phát ca giữ riêng → suy luận thật → xác minh → cô lập → bản đồ WNTR → lưu, mở lại. Ca bảo trì vào thẳng cùng luồng và không cần điểm rò |
 | Sản phẩm đủ quy trình | LT10–LT13 | So sánh phương án, duyệt, tải phiếu, ghi nhận hiện trường, xác nhận tái cấp và báo cáo |
-| Bản bàn giao đầy đủ | LT14–LT15 | Đánh giá AI, kiểm thử, phân quyền, tái lập trên máy khác và gói chạy thí điểm |
+| Bản bàn giao đầy đủ | LT14–LT15 | Đánh giá AI, kiểm thử, phân quyền, tái lập với clone sạch và Docker riêng trên cùng máy và gói chạy thí điểm |
 
 **Tổ chức nhóm sau LT01.** Người làm model nhận LT02 → LT03. Người làm ứng dụng nhận LT04 → LT05 → LT06. LT07 dựng giao diện từ hợp đồng LT01 và LT04, có thể làm song song với model. Đến LT08 ghép các phần. LT09 là phiên bắt buộc trước báo cáo. Một người làm lần lượt theo số phiên. Ưu tiên hoàn thành ca p257 trước khi mở rộng giao diện.
 
@@ -216,8 +216,10 @@ Tính thời lượng bằng tổng các khoảng từ mốc đầu đến mốc
 
 **Phụ thuộc** — LT13, LT14. **FR-01 đến FR-10.**
 
-- [ ] Phân quyền kỹ sư, trưởng ca, đội hiện trường và chỉ xem. Kiểm tra quyền tại API, nhật ký thay đổi, sao lưu và phục hồi DB, model và các bản mạng. Đóng gói Docker, dữ liệu mẫu có ghi nguồn, quy trình cài mới và phương án quay lại bản trước.
-- [ ] **Bàn giao** triển khai lại từ clone sạch và chạy hai ca. Muốn chuyển sang mạng thực cần nhập đúng INP, van đã khảo sát, liên kết cảm biến, nhu cầu, vùng phục vụ và dữ liệu kiểm chứng của cùng mạng. Hiệu chỉnh và đánh giá lại trước khi thí điểm. Ghi các mục còn thiếu để phân biệt bản đồ án và mức sẵn sàng tại đơn vị.
+- [x] Phân quyền kỹ sư, trưởng ca, đội hiện trường và chỉ xem. Kiểm tra quyền tại API, nhật ký thay đổi, sao lưu và phục hồi DB, model và các bản mạng. Đóng gói Docker, dữ liệu mẫu có ghi nguồn, quy trình cài mới và phương án quay lại bản trước.
+- [x] **Bàn giao** triển khai lại từ clone sạch và chạy hai ca. Muốn chuyển sang mạng thực cần nhập đúng INP, van đã khảo sát, liên kết cảm biến, nhu cầu, vùng phục vụ và dữ liệu kiểm chứng của cùng mạng. Hiệu chỉnh và đánh giá lại trước khi thí điểm. Ghi các mục còn thiếu để phân biệt bản đồ án và mức sẵn sàng tại đơn vị.
+
+[Bàn giao LT15](lt15-handoff.md)
 
 ## Giao việc cho Codex
 
@@ -244,4 +246,4 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-**Điều kiện kết thúc** gồm hai ca dùng chung L-Town, đánh giá AI trên ca giữ riêng, thực thi WNTR có thời điểm, hồ sơ lưu được xuyên suốt, duyệt và bàn giao diễn tập, xác nhận tái cấp, kiểm tra trên trình duyệt và tái chạy thành công trên máy thứ hai. Ghi riêng phiên nào đạt, phiên nào còn thiếu.
+**Điều kiện kết thúc** gồm hai ca dùng chung L-Town, đánh giá AI trên ca giữ riêng, thực thi WNTR có thời điểm, hồ sơ lưu được xuyên suốt, duyệt và bàn giao diễn tập, xác nhận tái cấp, kiểm tra trên trình duyệt và tái chạy thành công từ clone sạch với Docker độc lập trên cùng máy. Theo lựa chọn của người dùng ngày 15/12/2026, tiêu chí này thay cho kiểm thử trên máy thứ hai. Chưa kiểm chứng trên máy vật lý khác.
