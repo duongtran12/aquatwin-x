@@ -7,7 +7,8 @@ function order(a, b) {
   }
   return 0;
 }
-export default function Comparison({ record: c, t, run, open, busy }) {
+export default function Comparison({ record: c, t, run, open, busy, engineer }) {
+  const editable = engineer && c.state === "simulated";
   const [start, setStart] = useState("");
   const [manual, setManual] = useState(false);
   const [closed, setClosed] = useState(
@@ -29,7 +30,7 @@ export default function Comparison({ record: c, t, run, open, busy }) {
     uncertain: t("Thiếu dữ liệu tin cậy", "Uncertain result"),
     invalid: t("Lỗi kiểm tra", "Validation failed"),
   };
-  if (!c.options?.length || c.state !== "simulated") return null;
+  if (!c.options?.length || (!editable && c.options.length < 2 && !c.rejected?.length)) return null;
   return (
     <section className="panel block">
       {(valid.length > 1 || (valid.length === 1 && valid[0].plan_id !== c.plan_id)) && (
@@ -49,13 +50,14 @@ export default function Comparison({ record: c, t, run, open, busy }) {
           {valid.map((v, i) => (
             <button
               key={v.plan_id}
-              className="line"
-              disabled={busy}
+              className="line option"
+              disabled={busy || !editable}
               aria-pressed={v.plan_id === c.plan_id}
               onClick={() => submit("choice", { plan_id: v.plan_id })}
             >
               <span>
-                #{i + 1} · {clock(v.planned_start)}–{clock(v.planned_end)} ·{" "}
+                {v.plan_id === c.plan_id ? t("Đang chọn · ", "Selected · ") : ""}#{i + 1} ·{" "}
+                {clock(v.planned_start)}–{clock(v.planned_end)} ·{" "}
                 {v.score.map((x) => +x.toFixed(2)).join(" / ")}
               </span>
               <span>
@@ -77,65 +79,72 @@ export default function Comparison({ record: c, t, run, open, busy }) {
             {reasons[v.reason]} · {v.path?.join(" → ") || v.detail || v.affected?.join(", ")}
           </div>
         ))}
-      <details>
-        <summary>{t("Thử phương án khác", "Try alternatives")}</summary>
-        <fieldset disabled={busy} className="block">
-          <label className="row">
-            <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
-            {t("Chọn van thủ công", "Manual valves")}
-          </label>
-          {manual ? (
-            <>
-              <label>
-                {t("Van cần đóng, cách nhau bằng dấu phẩy", "Valves to close, comma separated")}
-                <input value={closed} onChange={(e) => setClosed(e.target.value)} />
-              </label>
-              {c.standby?.map((v) => (
-                <label className="row" key={v}>
-                  <input
-                    type="checkbox"
-                    checked={opened.includes(v)}
-                    onChange={(e) =>
-                      setOpened(e.target.checked ? [...opened, v] : opened.filter((x) => x !== v))
-                    }
-                  />
-                  {t("Mở", "Open")} {v}
+      {editable && (
+        <details>
+          <summary>{t("Thử phương án khác", "Try alternatives")}</summary>
+          <fieldset disabled={busy} className="block">
+            <label className="row">
+              <input type="checkbox" checked={manual} onChange={(e) => setManual(e.target.checked)} />
+              {t("Chọn van thủ công", "Manual valves")}
+            </label>
+            {manual ? (
+              <>
+                <label>
+                  {t("Van cần đóng, cách nhau bằng dấu phẩy", "Valves to close, comma separated")}
+                  <input value={closed} onChange={(e) => setClosed(e.target.value)} />
                 </label>
-              ))}
-            </>
-          ) : (
-            c.type === "maintenance" && (
-              <label>
-                {t("Thử thêm giờ dừng", "Additional start time")}
-                <input type="time" step="300" value={start} onChange={(e) => setStart(e.target.value)} />
-              </label>
-            )
-          )}
-          <button
-            onClick={() =>
-              submit(
-                "compare",
-                manual
-                  ? {
-                      manual: closed
-                        .split(",")
-                        .map((v) => v.trim())
-                        .filter(Boolean),
-                      opened,
-                    }
-                  : { alternate_start: start ? seconds(start) : null },
+                {c.standby?.map((v) => (
+                  <label className="row" key={v}>
+                    <input
+                      type="checkbox"
+                      checked={opened.includes(v)}
+                      onChange={(e) =>
+                        setOpened(e.target.checked ? [...opened, v] : opened.filter((x) => x !== v))
+                      }
+                    />
+                    {t("Mở", "Open")} {v}
+                  </label>
+                ))}
+              </>
+            ) : (
+              c.type === "maintenance" && (
+                <label>
+                  {t("Thử thêm giờ dừng", "Additional start time")}
+                  <input
+                    type="time"
+                    step="300"
+                    value={start}
+                    onChange={(e) => setStart(e.target.value)}
+                  />
+                </label>
               )
-            }
-          >
-            {t("Kiểm tra phương án", "Check alternatives")}
-          </button>
-          {c.search && (
-            <small>
-              {c.search.method} · {c.search.evaluated}/{c.search.space} · seed {c.search.seed}
-            </small>
-          )}
-        </fieldset>
-      </details>
+            )}
+            <button
+              onClick={() =>
+                submit(
+                  "compare",
+                  manual
+                    ? {
+                        manual: closed
+                          .split(",")
+                          .map((v) => v.trim())
+                          .filter(Boolean),
+                        opened,
+                      }
+                    : { alternate_start: start ? seconds(start) : null },
+                )
+              }
+            >
+              {t("Kiểm tra phương án", "Check alternatives")}
+            </button>
+            {c.search && (
+              <small>
+                {c.search.method} · {c.search.evaluated}/{c.search.space} · seed {c.search.seed}
+              </small>
+            )}
+          </fieldset>
+        </details>
+      )}
     </section>
   );
 }

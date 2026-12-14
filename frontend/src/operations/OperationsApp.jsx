@@ -298,6 +298,15 @@ export default function OperationsApp() {
                 : t("Đang tải…", "Loading…")}
             </div>
           )}
+          {!geo && !busy && !error && page !== "history" && (
+            <div role="alert">
+              {t(
+                "Mạng hiện tại chưa tải được. Có thể tra cứu hồ sơ đã lưu.",
+                "Network unavailable. Saved cases remain accessible.",
+              )}
+              <button onClick={() => retry(reload + 1)}>{t("Thử lại", "Retry")}</button>
+            </div>
+          )}
           {geo && page === "home" && (
             <>
               {engineer && (
@@ -384,7 +393,7 @@ export default function OperationsApp() {
           {current &&
             (record?.plan_id && !editing ? (
               <React.Fragment key={record.plan_id}>
-                {engineer && <Comparison {...{ record, t, run, open, busy }} />}
+                <Comparison {...{ record, t, run, open, busy, engineer }} />
                 <Impact record={record} edit={engineer && geo ? () => edit(true) : null} t={t} />
                 <Handover {...{ record, t, run, open, busy }} />
                 {record.work && <Field key={record.revision} {...{ record, t, run, open, busy }} />}

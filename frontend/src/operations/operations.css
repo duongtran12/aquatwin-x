@@ -95,6 +95,15 @@ button:disabled {
   opacity: 0.52;
   cursor: not-allowed;
 }
+.ops button.option:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.ops button.option[aria-pressed="true"] {
+  color: #084d8c;
+  border-color: #79b4ed;
+  background: #eaf5ff;
+}
 :focus-visible {
   outline: 3px solid #ac5500;
   outline-offset: 2px;

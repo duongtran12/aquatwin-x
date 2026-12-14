@@ -245,6 +245,12 @@ export default function Replay({ geo, t, open, manual, resume }) {
               <small>
                 Logistic Regression · {r.model_version.slice(0, 10)} · {r.window} {t("mẫu", "samples")}
               </small>
+              <small>
+                {t(
+                  "Model thử nghiệm. Kỹ sư cần xác minh vị trí rò.",
+                  "Experimental model. An engineer must verify the leak location.",
+                )}
+              </small>
             </div>
           ) : (
             <div className="block">

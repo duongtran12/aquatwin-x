@@ -86,7 +86,10 @@ export function pdf(report) {
     heading("Thao tác dự kiến"),
     table(
       ["Van", "Trước", "Trong", "Sau"],
-      s.actions.map((a) => [a.valve_id, a.before, a.status, a.before]),
+      s.actions.map((a) => [
+        a.valve_id,
+        ...[a.before, a.status, a.before].map((state) => (state === "OPEN" ? "Mở" : "Đóng")),
+      ]),
       ["*", "auto", "auto", "auto"],
     ),
     heading("Phạm vi ảnh hưởng theo lịch van"),

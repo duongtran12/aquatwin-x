@@ -33,7 +33,7 @@ export function Field({ record: c, t, run, open, busy }) {
   const storage = "field:" + c.id;
   const [saved, save] = useState(() => JSON.parse(localStorage.getItem(storage) || "null"));
   const [op, select] = useState(steps[0]);
-  const [operator, setOperator] = useState(log.at(-1)?.operator || "");
+  const [operator, setOperator] = useState(role === "lead" ? "" : log.at(-1)?.operator || "");
   function sync(payload) {
     run(async () => {
       const result = await send("cases/" + c.id + "/field", payload);
@@ -88,7 +88,7 @@ export function Field({ record: c, t, run, open, busy }) {
             {t("Còn kiểm tra", "Pending")} · {pending.map((n) => n + " " + state.pending[n]).join(", ")}
           </div>
         )}
-        {saved && ["local",saved.action==="close"?"lead":"field"].includes(role) && (
+        {saved && ["local", saved.action === "close" ? "lead" : "field"].includes(role) && (
           <div className="note wrap">
             {t("Đã lưu trên máy", "Saved locally")} · {actions[saved.action]} {saved.asset} ·{" "}
             {saved.note}

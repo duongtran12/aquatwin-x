@@ -78,7 +78,8 @@ export default function Handover({ record: c, t, run, open, busy }) {
           ))}
         </div>
         <div>
-          {t("Điểm ưu tiên", "Priority nodes")} · {c.priority?.join(", ") || "—"}　
+          {t("Điểm ưu tiên", "Priority nodes")} · {c.priority?.join(", ") || "—"}
+          {" | "}
           {t("Nút ảnh hưởng", "Affected nodes")} · {selected?.affected.join(", ") || "—"}
         </div>
         {c.decisions?.map(({ request: r, at }) => (
