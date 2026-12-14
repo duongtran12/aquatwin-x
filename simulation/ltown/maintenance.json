@@ -1,0 +1,4 @@
+{
+  "type": "maintenance", "pipe_id": "p123", "leaks": [],
+  "planned_start": 7200, "planned_end": 14400, "duration": 21600
+}

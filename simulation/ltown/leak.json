@@ -1,0 +1,5 @@
+{
+  "type": "leak", "pipe_id": "p257", "start_time": 3600,
+  "area": 0.00035, "position_percent": 50,
+  "planned_start": 7200, "planned_end": 14400, "duration": 21600
+}

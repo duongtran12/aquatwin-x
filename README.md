@@ -1,5 +1,7 @@
 # AquaTwin-X
 
+**Diễn tập L-Town · LT01–LT09** — Xem [cách khởi động và trình diễn](tasks/lt09-handoff.md). Trên Windows có Docker Desktop và Node 22+, chạy `./scripts/start-ltown.ps1` từ gốc dự án, mở [bảng vận hành](http://127.0.0.1:5181/). Mục Công cụ mở các thí nghiệm, GA, nhập mạng và lịch sử cũ. Trên bản cài sạch, chạy bước chuẩn bị L-Town trước khi dùng giao diện mới.
+
 [![AquaTwin-X CI](https://github.com/duongtran12/aquatwin-x/actions/workflows/ci.yml/badge.svg)](https://github.com/duongtran12/aquatwin-x/actions/workflows/ci.yml)
 
 Phiên bản sản phẩm hoàn chỉnh: **1.0.0**. Xem các mốc đã hoàn thành trong [CHANGELOG.md](CHANGELOG.md).

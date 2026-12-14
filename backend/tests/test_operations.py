@@ -1,0 +1,117 @@
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.api.operations import operations
+from backend.app.main import app
+from backend.app.services.aquatwin_service import AquaTwinService
+from backend.app.services.history import RunHistoryStore
+from backend.app.services.operations import Operations, encode
+from simulation.ltown.config import LEAK, MAINTENANCE, NETWORK, ROOT, write
+
+
+@pytest.fixture()
+def api(tmp_path):
+    history = RunHistoryStore(tmp_path / "old.db")
+    history.save("failure", "aquatwin_demo", "P3", "real", {}, {"old": True})
+    service = AquaTwinService("real", history, tmp_path, tmp_path)
+    raw = (ROOT / "L-TOWN.inp").read_bytes().replace(b"168:00", b"24:00")
+    (tmp_path / f"{NETWORK}.inp").write_bytes(raw)
+    write(tmp_path / f"{NETWORK}_valves.json", {"network": NETWORK, "valves": []})
+    store = Operations(history, service)
+    assert len(history.list()) == 1
+    app.dependency_overrides[operations] = lambda: store
+    try:
+        with TestClient(app) as client:
+            yield client, store
+    finally:
+        app.dependency_overrides.pop(operations)
+
+
+def test_maintenance_and_revision(api):
+    client, _ = api
+    data = dict(MAINTENANCE, request_id="schedule")
+    case = client.post("/api/cases", json=data).raise_for_status().json()
+    assert client.post("/api/cases", json=data).json() == case
+    url = "/api/cases/" + case["id"]
+    assert client.get(url).json() == case
+    for change in (dict(network_id="elsewhere"), dict(planned_end=3600), dict(pipe_id="invalid")):
+        assert client.post("/api/cases", json={**data, **change, "request_id":"bad"}).status_code == 422
+    change = dict(data, revision=1, planned_end=15000)
+    with ThreadPoolExecutor(2) as pool:
+        results = list(pool.map(lambda _: client.patch(url, json=change).status_code, range(2)))
+    assert sorted(results) == [200, 409]
+    assert client.get(url).json()["revision"] == 2
+    leak = dict(LEAK, request_id="manual", verified_by="Lan", notes="Diễn tập")
+    assert client.post("/api/cases", json=leak).json()["pipe_id"] == "p257"
+
+
+def test_verification_is_atomic(api):
+    client, store = api
+    with store.transaction(True) as db:
+        for key in ("x", "y"):
+            alert = dict(id=key, versions=store.current_versions(), status="new", detected_at=3600,
+                         score=.95, threshold=.9, model_version="test")
+            db.execute("INSERT INTO operation_replays VALUES(?,?)", (key, encode(alert)))
+    url = "/api/alerts/x/verification"
+    decision = dict(decision="monitoring", operator="Lan", note="Check")
+    assert client.post(url, json=decision).json()["status"] == "monitoring"
+    confirmed = dict(decision, decision="confirmed", pipe_id="p257")
+    assert client.post(url, json=dict(confirmed, pipe_id="missing")).status_code == 422
+    with ThreadPoolExecutor(2) as pool:
+        ids = list(pool.map(lambda _: client.post(url, json=confirmed).json()["id"], range(2)))
+    assert ids[0] == ids[1]
+    assert client.post(url, json=decision).status_code == 409
+    rejected = dict(decision, decision="false_alarm")
+    assert client.post("/api/alerts/y/verification", json=rejected).json()["status"] == "false_alarm"
+    assert len(client.get("/api/cases").json()) == 1
+
+
+def test_replay_order_and_missing_data(api, monkeypatch):
+    import numpy as np
+    from backend.app.services import replay
+
+    client, _ = api
+    samples = np.ones((24, 36))
+    samples[0, 2] = np.nan
+    model = dict(threshold=.9, consecutive=2, model_version="v1")
+    monkeypatch.setattr(replay, "inputs", lambda mode: (model, samples, "input"))
+    monkeypatch.setattr(replay, "score", lambda m, x: .97)
+    stream = client.post("/api/replays", json={"mode":"exercise"}).raise_for_status().json()
+    url = "/api/replays/" + stream["id"]
+    def tick(i):
+        return client.post(url + "/tick", json={"index":i})
+    assert tick(2).status_code == 409
+    assert tick(0).json()["samples"][0]["state"] == "missing"
+    assert len(tick(0).json()["samples"]) == 1
+    for i in range(1, 8):
+        assert tick(i).json()["detected_at"] is None
+    for i in range(8, 11):
+        assert tick(i).json()["detected_at"] == 2400
+    assert "pipe_id" not in client.get(url).text
+    model["model_version"] = "v2"
+    assert tick(11).status_code == 409
+
+
+def test_broken_model_does_not_block_maintenance(api, monkeypatch):
+    from backend.app.services import replay
+    client, _ = api
+    def broken():
+        raise ValueError("Bad checksum")
+    monkeypatch.setattr(replay, "load_model", broken)
+    assert client.post("/api/replays", json={"mode":"normal"}).status_code == 503
+    assert client.post("/api/cases", json=dict(MAINTENANCE, request_id="ok")).status_code == 200
+
+
+def test_replay_disagreement():
+    import numpy as np
+    from unittest.mock import patch
+    from backend.app.services.replay import compare_replay
+    event = dict(mode="exercise", checksum="reference")
+    ref = np.ones((24, 36))
+    with patch("backend.app.services.replay.source", return_value=(ref, "reference")):
+        assert compare_replay(event, LEAK, ref)["matched"]
+        with pytest.raises(ValueError):
+            compare_replay(event, LEAK, ref + .1)
+        assert not compare_replay(event, dict(LEAK, pipe_id="p1"), ref)["matched"]
