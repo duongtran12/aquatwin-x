@@ -150,3 +150,46 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  demo:
+    name: Verify L-Town Docker demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LT_TAG: ${{ github.sha }}
+      LT_DATA: ${{ runner.temp }}/ltown
+      COMPOSE_FILE: compose.ltown.yml
+      COMPOSE_PROJECT_NAME: aquatwin-ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build release images
+        run: docker compose build setup web
+      - name: Initialize isolated data and verify the model
+        run: |
+          mkdir -p "$LT_DATA"
+          docker compose run --rm --no-deps setup
+      - name: Verify web, real WNTR, role keys and case list
+        run: |
+          docker compose up -d --wait --wait-timeout 120 --no-build --no-deps api web
+          python3 scripts/demo_smoke.py "$LT_TAG"
+      - name: Package the tested images for local CD
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker save "aquatwin-ltown-runtime:$LT_TAG" "aquatwin-ltown-web:$LT_TAG" | gzip -1 > "$RUNNER_TEMP/images.tar.gz"
+          cd "$RUNNER_TEMP"
+          sha256sum images.tar.gz > images.sha256
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: demo-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/images.tar.gz
+            ${{ runner.temp }}/images.sha256
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop CI services
+        if: always()
+        run: docker compose down

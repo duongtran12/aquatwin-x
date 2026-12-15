@@ -5,7 +5,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend ./
 ARG VITE_API_URL
-RUN npm run build
+ARG LT_REVISION=local
+RUN npm run build && printf '%s\n' "$LT_REVISION" > dist/revision.txt
 
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf

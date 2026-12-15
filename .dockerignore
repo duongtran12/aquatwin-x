@@ -14,3 +14,9 @@ data/valves
 data/benchmark/api
 simulation/outputs
 optimization/outputs
+**/.env*
+**/*.pem
+**/ltown-keys.json
+**/*.db*
+**/node_modules
+**/.venv
