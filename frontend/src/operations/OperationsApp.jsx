@@ -317,7 +317,7 @@ export default function OperationsApp() {
               </button>
             ),
           )}
-          {engineer && (
+            {engineer && import.meta.env.VITE_INVITE_PILOT !== "1" && (
             <a href="?tools">
               <FlaskConical />
               {t("Công cụ", "Tools")}

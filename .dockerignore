@@ -16,6 +16,7 @@ simulation/outputs
 optimization/outputs
 **/.env*
 **/geminikey.txt
+**/private.json
 **/*.pem
 **/ltown-keys.json
 **/*.db*

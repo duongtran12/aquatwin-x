@@ -5,7 +5,7 @@ import App from "./App";
 import OperationsApp from "./operations/OperationsApp";
 import { Access } from "./operations/Access";
 
-const tools = new URLSearchParams(location.search).has("tools");
+const tools = import.meta.env.VITE_INVITE_PILOT !== "1" && new URLSearchParams(location.search).has("tools");
 if (tools) import("./styles.css");
 else import("./operations/operations.css");
 

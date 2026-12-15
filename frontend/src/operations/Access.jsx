@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { request } from "../api/client";
+const pilot = import.meta.env.VITE_INVITE_PILOT === "1";
 export const Role = React.createContext("local");
 export function Access({ children }) {
   const [role, setRole] = useState("");
@@ -51,7 +52,7 @@ export function Access({ children }) {
         <h1>AquaTwin-X</h1>
         <b>{en ? "L-Town water operations" : "Vận hành mạng cấp nước L-Town"}</b>
         <p>
-          {en
+          {pilot ? (en ? "Private L-Town exercise. Enter the invitation code assigned to you." : "Diễn tập L-Town dành cho thành viên được mời. Dùng mã riêng đã cấp cho bạn.") : en
             ? "Use the access key for your shift role."
             : "Dùng mã được cấp cho vai trò của bạn trong ca trực."}
         </p>
@@ -61,7 +62,7 @@ export function Access({ children }) {
           </p>
         )}
         <label>
-          {en ? "Role access key" : "Mã truy cập theo vai trò"}
+          {pilot ? (en ? "Personal access code" : "Mã truy cập cá nhân") : en ? "Role access key" : "Mã truy cập theo vai trò"}
           <input
             required
             pattern=".*\S.*"
@@ -76,8 +77,8 @@ export function Access({ children }) {
         {!busy && sessionStorage.getItem("lt-access") && (
           <div role="alert">
             {en
-              ? "Invalid key. Check your role key and try again."
-              : "Mã chưa đúng. Kiểm tra mã theo vai trò rồi thử lại."}
+              ? "Invalid or expired code. Please check and try again."
+              : "Mã chưa đúng hoặc đã hết hạn. Kiểm tra mã rồi thử lại."}
           </div>
         )}
       </form>

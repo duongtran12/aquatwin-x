@@ -12,6 +12,7 @@ dist/
 # Environment
 .env
 geminikey.txt
+/deploy/pilot/private.json
 !.env.example
 
 # IDE and operating system
