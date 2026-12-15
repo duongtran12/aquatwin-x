@@ -133,3 +133,7 @@ Bổ sung vào phạm vi PL04–PL14, giữ nguyên các mốc PL00–03. Ưu ti
 ### Rà soát luồng cũ
 
 Overview phụ thuộc hồ sơ có plan_id nên máy mới chỉ có đường nối. Handover xuất TXT rời rạc. Field, Replay, Coordination và Handover nhập lại tên người thao tác. Hộp tin theo vai làm hai người cùng đội cùng thấy nhiệm vụ. Thay bằng dữ liệu nền độc lập, một thư viện tài liệu theo ca, nhận diện từ phiên, kiểm soát quyền theo người và hành động tiếp theo trên phiếu. Duy trì chế độ mô phỏng tách biệt với điều khiển thật.
+
+## 7. Đối chiếu ngày 15/12/2026
+
+[Phiên bản 770dd28 và hướng dẫn sử dụng](../docs/ca-truc/bao-cao-pilot-pl14.md) · [Bằng chứng kỹ thuật](../docs/ca-truc/kiem-chung-pl14.md). Các tiêu chí về nghiệm thu người thật, thiết bị thật và thí điểm vẫn giữ nguyên. Bản đang chạy giới hạn cho diễn tập L-Town. Thông báo gián đoạn chỉ là bản dự thảo, chưa phát hành tới hộ dân.

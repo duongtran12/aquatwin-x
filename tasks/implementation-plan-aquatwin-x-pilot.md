@@ -46,7 +46,7 @@
 4. Giữ trang báo cáo ổn định. Triển khai bằng thư mục phát hành mới, sao lưu bản cũ, kiểm tra Nginx trước reload và thử cả hai website sau đổi. Hỏng thì quay lại site và container trước, không xóa DB. Không tự động cập nhật máy EC2 từ nhánh chưa nghiệm thu.
 5. Trước hết hạn, kiểm tra lại tài khoản, số dư và CPU credit. Hết thời hạn thử thì từ chối mã hết hạn. Chỉ tắt phần AquaTwin-X nếu cần, không dừng EC2 dùng chung.
 
-**Prompt phiên kế tiếp**
+**Prompt cũ trước khi thực hiện PL04 · lưu để đối chiếu**
 
 > Đọc tasks/prd-aquatwin-x-pilot.md, tasks/implementation-plan-aquatwin-x-pilot.md và docs/ca-truc/bao-cao-pilot.md. Thực hiện PL04 trên bản thử cô lập, kiểm tra vai, trạng thái lỗi và dự phòng, sau đó ghi bằng chứng. Giữ MajorMatch và bản báo cáo hiện tại nguyên vẹn. Không bật hạ tầng trả phí, không gửi dữ liệu riêng ra ngoài.
 
@@ -56,19 +56,28 @@ Giữ các mã ban đầu. PL14 luôn đứng cuối. Cập nhật dòng của t
 
 | Phiên | Phụ thuộc và công việc | Kiểm chứng | Tiến độ |
 |---|---|---|---|
-| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Đã thử admin WNTR 1.5.0, kỹ sư 403. Còn thử lỗi mạng và tải |
-| PL04A | PL04 · nền WNTR độc lập, cache và bản đồ FR23–24 | DB mới, lỗi, đúng khung, local và EC2 | DB trống đã có 289 mốc WNTR, 782 nút, dòng có dấu và lần đọc lại cùng khóa. Chờ kiểm tra EC2 |
-| PL05 | PL02 · tài khoản, mời, thu hồi | Phiên riêng, phân quyền, di trú | Di trú bổ sung bảng phiên, mã mời và đội. Đăng nhập thử 6 tài khoản riêng |
+| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Đã kiểm tra quyền, lỗi 503 và cache trên EC2. Chờ thử lỗi kết nối kéo dài |
+| PL04A | PL04 · nền WNTR độc lập, cache và bản đồ FR23–24 | DB mới, lỗi, đúng khung, local và EC2 | Đạt trên DB trống và EC2. 289 mốc WNTR, 782 nút, lưu lượng có dấu, cache và xử lý lỗi |
+| PL05 | PL02 · tài khoản, mời, thu hồi | Phiên riêng, phân quyền, di trú | Đạt đăng nhập 5 mã cũ và quản trị, mời một lần, thu hồi riêng. Có chức năng cấp lại lời mời |
 | PL06 | PL05 · giao theo danh tính | A nhận, B bị chặn, đổi người | p123 giao lan rồi chuyển bao, kiểm tra API quyền và hộp tin cả hai chiều đạt |
-| PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | p123 hoàn tất v16 qua thao tác van, sửa, đo và chốt. Chờ thử ảnh và nghiệm thu người dùng |
+| PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | p123 v19 trên DB thử đã ghi ảnh, trả đo lại và chốt. Chờ thử nghiệp vụ với người mới |
 | PL07 | PL06 · inbox và outbox | Cách ly người đọc, chống lặp | Thông báo và biên nhận theo tài khoản. Đã thử chuyển người trong ca p123 |
-| PL08 | PL07 · đồng bộ trạng thái | Nhiều cửa sổ, mạng rớt, xung đột | SSE có con trỏ và thăm dò dự phòng. Chờ đo 5 máy khách |
-| PL09 | PL03, PL07 · PWA và push | Đăng ký thiết bị, thu hồi, ngoại tuyến | Đã thêm đăng ký Web Push và xử lý 410, chờ kiểm chứng thiết bị thật |
-| PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | p123 có 25 bản theo sự kiện. SHA, tải lại và quyền người bị thay đạt. Tạo byte PDF khi truy cập lần đầu |
+| PL08 | PL07 · đồng bộ trạng thái | Nhiều cửa sổ, mạng rớt, xung đột | 30 thay đổi với 5 phiên Edge trên cùng máy, p95 nhận tín hiệu 1,529 giây. Chờ thiết bị và mạng yếu |
+| PL09 | PL03, PL07 · PWA và push | Đăng ký thiết bị, thu hồi, ngoại tuyến | Đã cấu hình VAPID và thử hủy đăng ký lỗi 410 bằng mô phỏng. Chờ push Android và iOS thực |
+| PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | p123 thử có 30 bản. EC2 5/5 tài liệu có PDF và SHA. Kiểm tra đúng QR, quyền, tải lại và giữ nguyên qua phát hành |
 | PL09B | PL09A · 5 mẫu A4 FR19 | Dữ liệu thật từ ca, sơ đồ và ảnh, đọc QR | Đọc ngược QR trên đủ DX CV TB NT KC, kiểm tra A4 và XLSX qua bản sao thử |
-| PL09C | PL09B · thư viện PDF, in và xuất FR25–26 | Loại TXT, đọc CSV/XLSX/JSON và xem di động | Đã thử QR mở đúng PDF trên Edge 1440 và 390. Chờ in thiết bị thực |
+| PL09C | PL09B · thư viện PDF, in và xuất FR25–26 | Loại TXT, đọc CSV/XLSX/JSON và xem di động | Đạt xem và đổi phiên bản PDF trên HTTPS ở 1440 và 390 px. Chờ in giấy |
 | PL10 | PL05 · trợ lý hướng dẫn | Mở xuyên màn hình, chỉ dẫn theo vai | Trợ lý VI và EN từ thanh công cụ. Đã thử 11 chủ đề |
 | PL11 | PL10 · phân tích ca | Cặp kế hoạch và căn cứ đúng mốc | Giữ giải thích theo ca và hạn mức lưu SQLite. Thử ca p123 và từ chối bản cũ |
-| PL12 | PL11 · lịch sử | Đối soát tổng kết, giới hạn dữ liệu | Đã kiểm tra 10 truy vấn mã ống, p257 có 600 phút-nút và 5/6 điểm đạt lần đầu. Còn so dự báo với đo theo kỳ |
+| PL12 | PL11 · lịch sử | Đối soát tổng kết, giới hạn dữ liệu | 10 truy vấn theo ống. p257 khớp 600 phút-nút và 5/6 điểm đạt lần đầu. Đã thêm ghép mốc đo và so kỳ, chờ kiểm thử đủ tổ hợp |
 | PL13 | PL04 · chỉ bật worker riêng khi có bằng chứng nghẽn | Đo thực tế và quyết định | Không kích hoạt. Chưa thấy nghẽn phải chuyển WNTR sang laptop |
-| PL14 | Tất cả phiên trên · kiểm thử, khôi phục, phát hành và báo cáo | Ghi riêng nghiệm thu kỹ thuật và thử người thật | Bản sao chạy ca p123 v19 có ảnh, đo lại và 30 bản hồ sơ. 129 kiểm thử Python, 33 frontend. Chờ đối chiếu phát hành và thử người thật |
+| PL14 | Tất cả phiên trên · kiểm thử, khôi phục, phát hành và báo cáo | Ghi riêng nghiệm thu kỹ thuật và thử người thật | Đã triển khai 770dd28, kiểm tra dữ liệu và MajorMatch. 129 Python, 33 frontend đạt. Chờ CT14, MH16 và thiết bị thật |
+
+
+## Bàn giao ngày 15/12/2026
+
+- [x] Đã chuyển bản 770dd28 lên EC2. [Báo cáo và hướng dẫn](../docs/ca-truc/bao-cao-pilot-pl14.md) · [Lệnh và bằng chứng](../docs/ca-truc/kiem-chung-pl14.md).
+- [x] Đã thử thao tác trọn ca trên dữ liệu cách ly và kiểm tra chỉ đọc trên website. Giữ dữ liệu cũ, bản sao và phương án quay lui. PL13 chưa cần kích hoạt.
+- [ ] Đo thao tác của 5 người mới và một lượt phối hợp ba vai. Ghi CT14 và MH16 riêng. Chưa có biên bản người thật.
+- [ ] Kiểm tra cài đặt và push trên Android, iOS, camera, quét QR, in A4, mạng không ổn định và tình huống mất máy chủ. Bổ sung ma trận câu hỏi và đối chiếu theo kỳ.
+- [ ] Kiểm tra lại tài khoản, tín dụng và hạn pilot trước khi quyết định gia hạn. Giữ nguyên MajorMatch.
