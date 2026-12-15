@@ -170,6 +170,8 @@ jobs:
         run: |
           mkdir -p "$LT_DATA"
           docker compose run --rm --no-deps setup
+          # Setup runs as container root. Preserve 0600 and give this job's user read access.
+          sudo chown "$(id -u):$(id -g)" "$LT_DATA/ltown-keys.json"
       - name: Verify web, real WNTR, role keys and case list
         run: |
           docker compose up -d --wait --wait-timeout 120 --no-build --no-deps api web
