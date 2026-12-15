@@ -1,3 +1,4 @@
+import { Identity } from "./Access";
 import { stamp } from "./time.js";
 import React, { useState } from "react";
 import { ClipboardCheck, Download } from "lucide-react";
@@ -15,7 +16,7 @@ export async function download(path, name) {
 }
 
 export default function Handover({ record: c, t, run, open, busy }) {
-  const [operator, setOperator] = useState("");
+  const user=React.useContext(Identity); const [operator, setOperator] = useState(user);
   const [reason, setReason] = useState("");
   const pending = c.state === "pending",
     work = c.work;
@@ -104,7 +105,7 @@ export default function Handover({ record: c, t, run, open, busy }) {
                 <input
                   required
                   maxLength="80"
-                  value={operator}
+                  readOnly={!!user} value={operator}
                   onChange={(e) => setOperator(e.target.value)}
                 />
               </label>

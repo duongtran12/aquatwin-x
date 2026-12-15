@@ -6,7 +6,7 @@ import sqlite3
 from uuid import uuid4
 
 from fastapi import HTTPException
-from backend.app.access import current
+from backend.app.access import current, person, visible
 from backend.app.services import evidence
 
 from backend.app.schemas.operations import CaseInput
@@ -79,6 +79,9 @@ class Operations:
 
     def save(self, db, case):
         case["actor"] = current.get()
+        if person.get():
+            case.setdefault("author", person.get())
+            case["updated_by"] = person.get()
         case["revision"] += 1
         case["updated_at"] = now()
         snapshot = encode(case)
@@ -130,7 +133,12 @@ class Operations:
         row = db.execute(f"SELECT payload FROM {table} WHERE id=?", (key,)).fetchone()
         if not row:
             raise HTTPException(404, "Record not found")
-        return json.loads(row["payload"])
+        result = json.loads(row["payload"])
+        if not replay and not visible(result):
+            source = db.execute("PRAGMA database_list").fetchone()[2]
+            if not source.endswith("ltown-examples.db"):
+                raise HTTPException(403, "Phiếu chưa được giao cho bạn")
+        return result
 
     def verify(self, key, body):
         with self.transaction(True) as db:

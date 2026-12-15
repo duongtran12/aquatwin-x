@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { request } from "../api/client";
 const pilot = import.meta.env.VITE_INVITE_PILOT === "1";
+export const Identity=React.createContext("");
 export const Role = React.createContext("local");
 export function Access({ children }) {
+  const [username,setUsername]=useState("");
   const [role, setRole] = useState("");
   const [error, fail] = useState("");
   const [busy, wait] = useState(false);
@@ -11,6 +13,8 @@ export function Access({ children }) {
     wait(true);
     try {
       const session = await request("/api/session");
+      setUsername(session.username||"");
+      if(session.username)sessionStorage.removeItem("lt-access");
       setRole(session.role);
     } catch (e) {
       fail(e);
@@ -28,7 +32,7 @@ export function Access({ children }) {
     authenticate();
     return () => window.removeEventListener("lt-session-expired", expired);
   }, []);
-  if (role) return <Role.Provider value={role}>{children}</Role.Provider>;
+  if (role) return <Role.Provider value={role}><Identity.Provider value={username}>{children}</Identity.Provider></Role.Provider>;
   if (!error) return <div role="status">{en ? "Loading…" : "Đang tải…"}</div>;
   if (error.status !== 401)
     return (
@@ -87,7 +91,9 @@ export function Access({ children }) {
 }
 export function SignOut({ t }) {
   const role = React.useContext(Role);
+  const user=React.useContext(Identity);
   const names = {
+    admin:t("Quản trị","Admin"),
     lead: t("Trưởng ca", "Shift lead"),
     engineer: t("Kỹ sư", "Engineer"),
     field: t("Hiện trường", "Field team"),
@@ -108,10 +114,11 @@ export function SignOut({ t }) {
           return;
         if (dirty) dirty.dataset.dirty = "false";
         sessionStorage.removeItem("lt-access");
-        location.reload();
+        if (user) request("/api/session",{method:"DELETE"}).then(()=>location.reload()).catch(()=>alert(t("Không thể đăng xuất. Kiểm tra mạng.","Could not sign out. Check connection.")));
+        else location.reload();
       }}
     >
-      {names[role]} · {t("Đăng xuất", "Sign out")}
+      {user} {names[role]} · {t("Đăng xuất", "Sign out")}
     </button>
   );
 }

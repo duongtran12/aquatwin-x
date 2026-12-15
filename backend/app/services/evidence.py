@@ -9,13 +9,15 @@ from uuid import uuid4
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
-from backend.app.access import current, require_role
+from backend.app.access import current, require_role, person, visible, directory
 
 LIMIT = 5 * 1024 * 1024
 
 
 def initialize(db):
     db.executescript("""
+        CREATE TABLE IF NOT EXISTS recipients(message TEXT, username TEXT, sent TEXT DEFAULT 'queued', PRIMARY KEY(message,username));
+        CREATE TABLE IF NOT EXISTS receipts(message TEXT,username TEXT,seen TEXT,PRIMARY KEY(message,username));
         CREATE TABLE IF NOT EXISTS field_images(
             id TEXT PRIMARY KEY, case_id TEXT NOT NULL, event_id TEXT NOT NULL,
             checksum TEXT NOT NULL, asset TEXT NOT NULL, kind TEXT NOT NULL,
@@ -133,6 +135,14 @@ def notify(db, case, role, task, created):
         "INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,?,?,NULL)",
         (message, case["id"], case["revision"], role, task, created),
     )
+    if inserted.rowcount and directory.get():
+        for username, target in directory.get().items():
+            if target!=role:
+                continue
+            route = case.get("handoff") if task=="receive" else case.get("dispatch") if role=="field" else None
+            if route and route.get("assignee_id")!=username:
+                continue
+            db.execute("INSERT OR IGNORE INTO recipients(message,username) VALUES(?,?)",(message,username))
     if inserted.rowcount and task in ("accept", "low"):
         enqueue(db, "sns", message)
 
@@ -174,6 +184,13 @@ def inbox(store):
                 and datetime.fromisoformat(assignment["due"]) <= now
             ):
                 notify(db, case, "lead", "late", now.isoformat())
+        if person.get():
+            rows=db.execute("""SELECT i.id,i.case_id,i.revision,i.role,i.task,i.created,r.seen,c.revision latest,
+               json_extract(c.payload,'$.pipe_id') pipe,json_extract(c.payload,'$.type') type,p.sent delivery,c.payload
+               FROM recipients p JOIN inbox i ON i.id=p.message JOIN operation_cases c ON c.id=i.case_id
+               LEFT JOIN receipts r ON r.message=p.message AND r.username=p.username
+               WHERE p.username=? AND i.role=? ORDER BY i.created DESC LIMIT 100""",(person.get(),role))
+            return [{k:r[k] for k in r.keys() if k!="payload"} for r in rows if visible(json.loads(r["payload"]))]
         rows = db.execute(
             """
             SELECT i.*, c.revision AS latest, json_extract(c.payload,'$.pipe_id') AS pipe,
@@ -189,6 +206,13 @@ def inbox(store):
 def mark_read(store, message):
     role = current.get()
     with store.transaction(True) as db:
+        if person.get():
+            row=db.execute("SELECT case_id FROM inbox JOIN recipients ON id=message WHERE id=? AND username=? AND role=?",(message,person.get(),role)).fetchone()
+            if not row:
+                raise HTTPException(404,"Message")
+            store.get(db,row[0])
+            db.execute("INSERT OR IGNORE INTO receipts VALUES(?,?,?)",(message,person.get(),datetime.now(timezone.utc).isoformat()))
+            return {"read":True}
         updated = db.execute(
             """UPDATE inbox SET seen=COALESCE(seen,?)
             WHERE id=? AND (role=? OR ?='local')""",

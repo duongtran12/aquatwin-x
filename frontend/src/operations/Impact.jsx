@@ -172,7 +172,7 @@ export default function Impact({ record: c, t, edit }) {
               <h2>
                 <Clock3 />
                 {t("Trạng thái van", "Valve state")}
-                <small>{names[data.phase]}</small>
+                <small>{names[data.phase]} · {data.phase==="baseline"?t("Bình thường","Normal"):data.phase==="failure"?t("Sự cố","Incident"):time<c.planned_start?(c.type==="leak" && time>=c.start_time?t("Sự cố","Incident"):t("Bình thường","Normal")):time===c.planned_start?t("Cô lập","Isolation"):time<c.planned_end?t("Sửa chữa","Repair"):t("Phục hồi","Recovery")}</small>
               </h2>
               {summary.actions.map((a) => (
                 <div className="line" key={a.valve_id}>

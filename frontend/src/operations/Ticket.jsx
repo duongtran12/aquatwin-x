@@ -1,4 +1,5 @@
 import { stamp, inputTime, localISO, elapsed } from "./time";
+import {Identity} from "./Access";
 import React, { useState } from "react";
 import { ClipboardList, Save, Waypoints, Play, FilePenLine, ShieldCheck } from "lucide-react";
 import { formData, clock, seconds, send } from "./common";
@@ -35,7 +36,8 @@ export function PipeField({ geo, value, change, t, locked }) {
 }
 
 export default function Ticket({ initial, record: c, geo, t, open, run, busy, editing, edit }) {
-  const [form, set] = useState(initial);
+  const user=React.useContext(Identity);
+  const [form, set] = useState(user && initial.type==="leak"?{...initial,verified_by:user}:initial);
   const [dirty, mark] = useState(false);
   const update = (changes) => {
     mark(true);
@@ -219,7 +221,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
                   {t("Người xác minh", "Verified by")}
                   <input
                     required
-                    value={form.verified_by}
+                    readOnly={!!user} value={form.verified_by}
                     onChange={(e) => update({ verified_by: e.target.value })}
                   />
                 </label>

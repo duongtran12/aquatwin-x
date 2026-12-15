@@ -25,6 +25,9 @@ def summarize(
     results = []
     for row in db.execute("SELECT payload FROM operation_cases ORDER BY rowid DESC"):
         case = json.loads(row[0])
+        from backend.app.access import visible
+        if not examples and not visible(case):
+            continue
         origin = "example" if examples else case.get("source", "legacy")
         if (
             (source and source != origin)

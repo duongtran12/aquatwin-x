@@ -25,6 +25,7 @@ import { Archive } from "./Archive";
 import { Role, SignOut } from "./Access";
 import Replay from "./Replay";
 import { Examples } from "./Guide";
+import {Live,Tools} from "./Pilot";
 import Inbox from "./Inbox";
 
 function Records({ items, t, open, title }) {
@@ -353,6 +354,7 @@ export default function OperationsApp() {
                 {t("Tin khẩn", "Emergency")}
               </button>
             )}
+            <Live record={record} t={t} refresh={update}/><Tools t={t} record={record}/>
             <Inbox {...{t,role,open}} revision={record?.revision}/>
             <SignOut t={t} />
           </div>

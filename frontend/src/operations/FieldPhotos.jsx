@@ -115,7 +115,7 @@ export default function FieldPhotos({ record, event, editable, photos, reload, t
               </select>
               <input
                 aria-label={t("Ảnh tối đa 5 MB", "Photo up to 5 MB")}
-                type="file"
+                type="file" capture="environment"
                 required
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => select(e.target.files?.[0])}

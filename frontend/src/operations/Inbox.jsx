@@ -31,12 +31,14 @@ export default function Inbox({ t, role, open, revision }) {
       } catch (e) {
         if (!ctrl.signal.aborted) fail(e.message);
       } finally {
-        if (!ctrl.signal.aborted) timer = setTimeout(read, 7500);
+        if (!ctrl.signal.aborted) timer = setTimeout(read, 3000);
       }
     }
     read();
+    const live=()=>{clearTimeout(timer);read()};
+    window.addEventListener("at-refresh",live);
     return () => {
-      ctrl.abort();
+      window.removeEventListener("at-refresh",live);ctrl.abort();
       clearTimeout(timer);
     };
   }, [role, revision, refresh]);

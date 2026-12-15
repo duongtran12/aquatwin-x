@@ -68,6 +68,18 @@ def gemini_select(subject, facts):
             _daily.update(day=day, uses=0)
         if _daily["uses"] >= 20:
             return None
+        from backend.app.access import person
+        if person.get():
+            from contextlib import closing
+            import sqlite3
+            from backend.app.dependencies import get_history_store
+            with closing(sqlite3.connect(get_history_store().database_path)) as db,db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("CREATE TABLE IF NOT EXISTS assistant_usage(day TEXT,username TEXT)")
+                total,mine=db.execute("SELECT count(*),sum(username=?) FROM assistant_usage WHERE day=?",(person.get(),day.isoformat())).fetchone()
+                if total>=20 or (mine or 0)>=8:
+                    return None
+                db.execute("INSERT INTO assistant_usage VALUES(?,?)",(day.isoformat(),person.get()))
         _daily["uses"] += 1
     try:
         key = Path(key_file).read_text(encoding="utf-8-sig").strip()

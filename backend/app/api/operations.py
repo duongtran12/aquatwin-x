@@ -13,7 +13,7 @@ from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift
 from backend.app.services import reports
-from backend.app.access import require_role
+from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
 from simulation.ltown.options import isolate_case, rank, search
 from simulation.ltown.config import NETWORK
@@ -39,17 +39,21 @@ def work_items(bucket: Literal["mine","waiting","done"]="mine", query: str="", k
 
 @router.post("/cases/{key}/coordination")
 def coordinate_shift(key: str, body: shift.Coordination, store=Depends(operations)):
+    body = attributed(body)
     return shift.coordinate(store,key,body)
 
 
 @router.post("/emergencies")
 def forward_emergency(body: shift.Emergency, store=Depends(operations)):
+    body = attributed(body)
     return shift.urgent(store,body)
 
 
 @router.post("/cases")
 def create_case(body: CaseInput, store=Depends(operations)):
     with store.transaction(True) as db:
+        if person.get() and body.type=="leak":
+            body=body.model_copy(update={"verified_by":person.get()})
         return store.create(db, body)
 
 
@@ -71,14 +75,15 @@ def next_sample(key: str, body: Tick, store=Depends(operations)):
 
 @router.patch("/cases/{key}")
 def edit_case(key: str, body: CaseEdit, store=Depends(operations)):
+    if person.get() and body.type=="leak":
+        body=body.model_copy(update={"verified_by":person.get()})
     return store.edit(key, body)
 
 
 @router.get("/cases")
 def list_cases(store=Depends(operations)):
     with store.transaction() as db:
-        return [store.get(db, row["id"]) for row in db.execute(
-            "SELECT id FROM operation_cases ORDER BY rowid DESC")]
+        return [c for (raw,) in db.execute("SELECT payload FROM operation_cases ORDER BY rowid DESC") if visible(c := json.loads(raw))]
 
 
 @router.get("/cases/{key}")
@@ -89,6 +94,7 @@ def read_case(key: str, store=Depends(operations)):
 
 @router.post("/alerts/{key}/verification")
 def verify(key: str, body: Verification, store=Depends(operations)):
+    body = attributed(body)
     return store.verify(key, body)
 
 
@@ -232,6 +238,7 @@ def compare(key: str, body: Compare, store=Depends(operations)):
 
 @router.post("/cases/{key}/field")
 def observe(key: str, body: field.Observation, store=Depends(operations)):
+    body = attributed(body)
     require_role("lead" if body.action == "close" else "field")
     return field.record(store, key, body)
 
@@ -267,6 +274,7 @@ def get_photo(key: str, image_id: str, thumbnail: bool=False, store=Depends(oper
 
 @router.post("/cases/{key}/decision")
 def decision(key: str, body: workflow.Decision, store=Depends(operations)):
+    body = attributed(body)
     require_role("engineer" if body.action == "submit" else "lead")
     return workflow.decide(store, key, body)
 
@@ -362,6 +370,9 @@ def cached_frame(database, key, phase, seconds):
 
 @router.get("/plans/{key}/impact")
 def impact(key: str, phase: str = "plan", seconds: int | None = None, store=Depends(operations)):
+    if person.get() and current.get()=="field":
+        if not any(key==c.get("plan_id") or any(o["plan_id"]==key for o in c.get("options",[])) for c in list_cases(store)):
+            raise HTTPException(403,"Private plan")
     if seconds is not None:
         if phase not in ("baseline","failure","plan","geometry"):
             raise HTTPException(404, "Unknown phase")

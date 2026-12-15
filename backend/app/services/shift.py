@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import Field, AwareDatetime
 
-from backend.app.access import current, require_role
+from backend.app.access import current, require_role, directory, visible
 from backend.app.schemas.operations import Payload, Revision
 from .operations import encode, now
 from .field import progress, require
@@ -112,6 +112,10 @@ def coordinate(store, key, body):
         if handoff:
             require(action == "receive" and body.reference == handoff["event_id"], "Đang chờ nhận ca")
         if action in ("assign", "transfer"):
+            if directory.get() is not None:
+                target = directory.get().get(body.recipient)
+                require(target == ("field" if action=="assign" else owner), "Người nhận không còn thuộc vai này")
+                entry["assignee_id"] = body.recipient
             if not body.recipient or not body.due or body.due <= datetime.now(timezone.utc):
                 raise HTTPException(422, "Cần người nhận và hạn nhận trong tương lai")
         entry.update(at=now(), role=role, plan_id=case.get("plan_id"))
@@ -137,6 +141,8 @@ def coordinate(store, key, body):
             require(handoff and body.operator.casefold() == handoff["recipient"].casefold(),
                     "Kiểm tra người nhận và lượt bàn giao")
             case.pop("handoff")
+            if role == "field" and handoff.get("assignee_id"):
+                case["dispatch"].update(recipient=body.operator,assignee_id=body.operator,accepted_by=body.operator)
             case["shift_holder"] = {"operator": body.operator, "role":role, "at":entry["at"]}
         elif action == "notice":
             require(work and body.channel, "Cần bản duyệt và kênh thông báo")
@@ -199,6 +205,8 @@ def queue(store, bucket, query, kind, day, cursor, limit):
         db.execute("BEGIN")
         for row in db.execute("SELECT payload FROM operation_cases"):
             c = json.loads(row[0])
+            if not visible(c):
+                continue
             owner, task = stage(c)
             shift = c.get("handoff")
             dispatch = c.get("dispatch") or {}

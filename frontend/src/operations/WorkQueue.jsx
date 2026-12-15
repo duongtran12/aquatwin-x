@@ -1,3 +1,4 @@
+import {Identity} from "./Access";
 import React, { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -53,6 +54,7 @@ export function taskNames(t) {
 }
 
 export function Emergency({ t, onClose }) {
+ const user=React.useContext(Identity);
   const [id] = useState(() => crypto.randomUUID()),
     [saving, wait] = useState(false),
     [error, fail] = useState(""),
@@ -113,7 +115,7 @@ export function Emergency({ t, onClose }) {
             <label key={k}>
               {l}
               <input
-                name={k}
+                name={k} defaultValue={k==="operator"?user:undefined} readOnly={k==="operator"&&!!user}
                 type={k === "occurred" ? "datetime-local" : "text"}
                 required
                 maxLength={k === "note" ? 500 : 80}

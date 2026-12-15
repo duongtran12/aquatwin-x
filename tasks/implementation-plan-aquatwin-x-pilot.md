@@ -56,13 +56,13 @@ Giữ các mã ban đầu. PL14 luôn đứng cuối. Cập nhật dòng của t
 
 | Phiên | Phụ thuộc và công việc | Kiểm chứng | Tiến độ |
 |---|---|---|---|
-| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Đã thêm đo runtime, giao diện quản trị ghép cùng PL05. Chờ thử tích hợp |
+| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Đã thử admin WNTR 1.5.0, kỹ sư 403. Còn thử lỗi mạng và tải |
 | PL04A | PL04 · nền WNTR độc lập, cache và bản đồ FR23–24 | DB mới, lỗi, đúng khung, local và EC2 | DB trống đã có 289 mốc WNTR, 782 nút, dòng có dấu và lần đọc lại cùng khóa. Chờ kiểm tra EC2 |
-| PL05 | PL02 · tài khoản, mời, thu hồi | Phiên riêng, phân quyền, di trú | Chờ |
-| PL06 | PL05 · giao theo danh tính | A nhận, B bị chặn, đổi người | Chờ |
-| PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | Chờ |
-| PL07 | PL06 · inbox và outbox | Cách ly người đọc, chống lặp | Chờ |
-| PL08 | PL07 · đồng bộ trạng thái | Nhiều cửa sổ, mạng rớt, xung đột | Chờ |
+| PL05 | PL02 · tài khoản, mời, thu hồi | Phiên riêng, phân quyền, di trú | Di trú bổ sung bảng phiên, mã mời và đội. Đăng nhập thử 6 tài khoản riêng |
+| PL06 | PL05 · giao theo danh tính | A nhận, B bị chặn, đổi người | p123 giao lan rồi chuyển bao, kiểm tra API quyền và hộp tin cả hai chiều đạt |
+| PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | p123 hoàn tất v16 qua thao tác van, sửa, đo và chốt. Chờ thử ảnh và nghiệm thu người dùng |
+| PL07 | PL06 · inbox và outbox | Cách ly người đọc, chống lặp | Thông báo và biên nhận theo tài khoản. Đã thử chuyển người trong ca p123 |
+| PL08 | PL07 · đồng bộ trạng thái | Nhiều cửa sổ, mạng rớt, xung đột | SSE có con trỏ và thăm dò dự phòng. Chờ đo 5 máy khách |
 | PL09 | PL03, PL07 · PWA và push | Đăng ký thiết bị, thu hồi, ngoại tuyến | Chờ |
 | PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | Chờ |
 | PL09B | PL09A · 5 mẫu A4 FR19 | Dữ liệu thật từ ca, sơ đồ và ảnh, đọc QR | Chờ |

@@ -1,3 +1,4 @@
+import { Identity } from "./Access";
 import { localISO, dateText } from "./time";
 import React, { useState, useEffect } from "react";
 import { Play, Pause, RotateCcw, RadioTower, ShieldCheck, Activity, TriangleAlert } from "lucide-react";
@@ -63,7 +64,7 @@ export default function Replay({ geo, t, open, manual, resume }) {
   const [error, fail] = useState(""),
     [channel, watch] = useState(0);
   const [decision, decide] = useState("confirmed"),
-    [operator, who] = useState(""),
+    user=React.useContext(Identity), [operator, who] = useState(user),
     [note, reason] = useState(""),
     [pipe, choose] = useState("");
   const last = r?.samples.at(-1);
@@ -355,7 +356,7 @@ export default function Replay({ geo, t, open, manual, resume }) {
                   <input
                     required
                     maxLength={100}
-                    value={operator}
+                    readOnly={!!user} value={operator}
                     onChange={(e) => who(e.target.value)}
                   />
                 </label>

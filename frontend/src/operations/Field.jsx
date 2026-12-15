@@ -1,3 +1,4 @@
+import { Identity } from "./Access";
 import { stamp, inputTime, elapsed, dateText } from "./time";
 import React, { useState } from "react";
 import { clock, send } from "./common";
@@ -55,7 +56,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     }
   }, [saved, log, storage]);
   const [op, select] = useState(steps[0]);
-  const [operator, setOperator] = useState(role === "lead" ? "" : log.at(-1)?.operator || "");
+  const user=React.useContext(Identity); const [operator, setOperator] = useState(user || (role === "lead" ? "" : log.at(-1)?.operator || ""));
   function sync(payload) {
     run(async () => {
       const result = await send("cases/" + c.id + "/field", payload);
@@ -277,7 +278,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 {t("Người ghi", "Recorder")}
                 <input
                   name="operator"
-                  value={operator}
+                  readOnly={!!user} value={operator}
                   onChange={(e) => setOperator(e.target.value)}
                   required
                 />

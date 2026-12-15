@@ -15,7 +15,7 @@ export async function request(path, options = {}) {
   if (options.blob && response.ok) return response.blob();
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 401 && token && path !== "/api/session" &&
+    if (response.status === 401 && (token || import.meta.env?.VITE_INVITE_PILOT==="1") && path !== "/api/session" &&
         token === globalThis.sessionStorage?.getItem("lt-access")) {
       globalThis.dispatchEvent?.(new Event("lt-session-expired"));
     }

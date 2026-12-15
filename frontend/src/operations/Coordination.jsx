@@ -1,9 +1,14 @@
+import { Identity, Role } from "./Access";
+import {request} from "../api/client";
 import React, { useState } from "react";
 import { ClipboardCheck, ArrowRight } from "lucide-react";
 import { dateText, localISO, stamp } from "./time";
 import { send } from "./common";
 
 export function Coordination({ record: c, kind, t, run, open, busy }) {
+  const user=React.useContext(Identity), role=React.useContext(Role);
+  const [people,setPeople]=useState([]), [chosen,pick]=useState("");
+  React.useEffect(()=>{if(user)request("/api/me/team").then(setPeople).catch(()=>setPeople([]))},[user]);
   const shift = c.handoff,
     issued = c.dispatch;
   const receive = kind === "receive",
@@ -47,7 +52,9 @@ export function Coordination({ record: c, kind, t, run, open, busy }) {
       ),
     );
   };
-  const input = (name, title, limit = 80, type = "text") => (
+  const input = (name, title, limit = 80, type = "text") => user && name==="operator" ? <input type="hidden" name="operator" value={user}/> : user && name==="recipient" ? <label>{title}<select name="recipient" value={chosen} required onChange={e=>pick(e.target.value)}>
+  <option value="">{t("Chọn thành viên","Choose member")}</option>
+  {people.filter(p=>p.role===(assign?"field":role)&&p.username!==user).map(p=><option key={p.username} value={p.username}>{p.username} · {p.team}</option>)}</select></label> : (
     <label>
       {title}
       <input name={name} type={type} maxLength={limit} required />
@@ -116,7 +123,8 @@ export function Coordination({ record: c, kind, t, run, open, busy }) {
               ? t("Tên người nhận theo phiếu", "Recipient name as assigned")
               : t("Người ghi nhận", "Recorded by"),
           )}
-          {assign && (
+          {assign && user && <input type="hidden" name="team" value={people.find(p=>p.username===chosen)?.team||""}/>}
+          {assign && !user && (
             <label>
               {t("Đội diễn tập", "Exercise team")}
               <select name="team">
