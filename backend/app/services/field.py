@@ -10,7 +10,7 @@ from .operations import now
 class Observation(Revision):
     event_id: str = Field(min_length=1, max_length=80)
     checksum: str
-    action: Literal["isolate", "stuck", "extend", "repair", "restore", "reading", "replan", "close"]
+    action: Literal["isolate", "stuck", "extend", "repair", "restore", "reading", "replan", "close", "recheck"]
     operator: str = Field(min_length=1, max_length=80)
     minute: int = Field(ge=0, le=2880)
     note: str = Field(min_length=1, max_length=500)
@@ -33,6 +33,9 @@ def progress(case):
     moved = {e["asset"] for e in events if e["action"] == "isolate"}
     restored = {e["asset"] for e in events if e["action"] == "restore"}
     readings = {e["asset"]: e for e in events if e["action"] == "reading"}
+    for i,e in enumerate(events):
+        if e["action"]=="recheck" and not any(n["asset"]==e["asset"] and n["action"]=="reading" for n in events[i+1:]):
+            readings.pop(e["asset"],None)
     pending = {}
     for node in work["points"]:
         reading = readings.get(node)
@@ -79,6 +82,8 @@ def record(store, key, body):
                     "Cần giờ hoàn tất muộn hơn")
         elif op == "repair":
             require(not state["isolate"] and not state["repaired"], "Kiểm tra cô lập trước khi ghi sửa xong")
+        elif op=="recheck":
+            require(state["repaired"] and not state["restore"] and not state["pending"] and asset in work["points"], "Chọn điểm cần đo lại khi chờ nghiệm thu")
         elif op in ("reading","close"):
             require(state["repaired"] and not state["restore"], "Cần xác nhận khôi phục van")
             if op == "reading":

@@ -131,23 +131,6 @@ export default function Handover({ record: c, t, run, open, busy }) {
               {t("Phiếu đã khóa", "Locked work order")} · {work.checksum.slice(0, 12)} ·{" "}
               {t("Kiểm tra", "Check")} {work.points.join(", ")}
             </small>
-            <div className="row wrap">
-              {["work", "notice"].map((kind) => (
-                <button
-                  key={kind}
-                  onClick={() =>
-                    run(() =>
-                      download("/api/" + path + "documents/" + kind, kind + "-" + c.pipe_id + ".txt"),
-                    )
-                  }
-                >
-                  <Download />
-                  {kind === "work"
-                    ? t("Tải phiếu công việc", "Download work order")
-                    : t("Nháp thông báo", "Notice draft")}
-                </button>
-              ))}
-            </div>
           </>
         )}
       </div>

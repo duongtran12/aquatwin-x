@@ -12,7 +12,7 @@ from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verifi
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift
-from backend.app.services import reports
+from backend.app.services import reports, documents
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
 from simulation.ltown.options import isolate_case, rank, search
@@ -239,10 +239,11 @@ def compare(key: str, body: Compare, store=Depends(operations)):
 @router.post("/cases/{key}/field")
 def observe(key: str, body: field.Observation, store=Depends(operations)):
     body = attributed(body)
-    require_role("lead" if body.action == "close" else "field")
+    require_role("lead" if body.action in ("close","recheck") else "field")
     return field.record(store, key, body)
 
 
+@router.get("/me/inbox")
 @router.get("/inbox")
 def inbox(store=Depends(operations)):
     return evidence.inbox(store)
@@ -292,6 +293,7 @@ def document(key: str, kind: str, store=Depends(operations)):
 @router.get("/cases/{key}/report")
 def export_report(key: str, revision: int, format: str="json", store=Depends(operations)):
     report = reports.report(store, key, revision)
+    if format=="xlsx":return documents.workbook(report)
     if format == "csv":
         return StreamingResponse(reports.node_csv(store, report), media_type="text/csv")
     return report
@@ -383,3 +385,12 @@ def impact(key: str, phase: str = "plan", seconds: int | None = None, store=Depe
         if not row:
             raise HTTPException(404, "Plan not found")
         return json.loads(row[0])
+
+
+@router.get("/cases/{key}/documents")
+def catalog(key:str,store=Depends(operations)):
+    return documents.catalog(store,key)
+
+@router.get("/documents/{identifier}")
+def document_pdf(identifier:str,metadata:bool=False,store=Depends(operations)):
+    return documents.read(store,identifier,metadata)

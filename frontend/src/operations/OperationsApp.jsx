@@ -170,6 +170,7 @@ export default function OperationsApp() {
   }, [lang]);
   useEffect(() => {
     let alive = true;
+    const qr = new URLSearchParams(location.search).get("document");
     const id = new URLSearchParams(location.search).get("case");
     wait("load");
     fail("");
@@ -178,13 +179,13 @@ export default function OperationsApp() {
         if (!id) throw err;
         return { elements: null };
       }),
-      id ? request("/api/cases/" + encodeURIComponent(id)) : null,
+      qr ? request("/api/documents/"+encodeURIComponent(qr)+"?metadata=true").then(d=>request("/api/cases/"+d.case_id)):id ? request("/api/cases/" + encodeURIComponent(id)) : null,
     ])
       .then(([net, c]) => {
         if (alive) {
           network(net.elements);
 
-          if (c) open(c);
+          if (c){open(c); if(qr)history.replaceState({document:qr},"","?document="+encodeURIComponent(qr))}
         }
       })
       .catch((err) => {

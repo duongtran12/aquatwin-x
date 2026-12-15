@@ -63,10 +63,10 @@ Giữ các mã ban đầu. PL14 luôn đứng cuối. Cập nhật dòng của t
 | PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | p123 hoàn tất v16 qua thao tác van, sửa, đo và chốt. Chờ thử ảnh và nghiệm thu người dùng |
 | PL07 | PL06 · inbox và outbox | Cách ly người đọc, chống lặp | Thông báo và biên nhận theo tài khoản. Đã thử chuyển người trong ca p123 |
 | PL08 | PL07 · đồng bộ trạng thái | Nhiều cửa sổ, mạng rớt, xung đột | SSE có con trỏ và thăm dò dự phòng. Chờ đo 5 máy khách |
-| PL09 | PL03, PL07 · PWA và push | Đăng ký thiết bị, thu hồi, ngoại tuyến | Chờ |
-| PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | Chờ |
-| PL09B | PL09A · 5 mẫu A4 FR19 | Dữ liệu thật từ ca, sơ đồ và ảnh, đọc QR | Chờ |
-| PL09C | PL09B · thư viện PDF, in và xuất FR25–26 | Loại TXT, đọc CSV/XLSX/JSON và xem di động | Chờ |
+| PL09 | PL03, PL07 · PWA và push | Đăng ký thiết bị, thu hồi, ngoại tuyến | Đã thêm đăng ký Web Push và xử lý 410, chờ kiểm chứng thiết bị thật |
+| PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | p123 có 25 bản theo sự kiện. SHA, tải lại và quyền người bị thay đạt. Tạo byte PDF khi truy cập lần đầu |
+| PL09B | PL09A · 5 mẫu A4 FR19 | Dữ liệu thật từ ca, sơ đồ và ảnh, đọc QR | Đọc ngược QR trên đủ DX CV TB NT KC, kiểm tra A4 và XLSX qua bản sao thử |
+| PL09C | PL09B · thư viện PDF, in và xuất FR25–26 | Loại TXT, đọc CSV/XLSX/JSON và xem di động | Đã thử QR mở đúng PDF trên Edge 1440 và 390. Chờ in thiết bị thực |
 | PL10 | PL05 · trợ lý hướng dẫn | Mở xuyên màn hình, chỉ dẫn theo vai | Chờ |
 | PL11 | PL10 · phân tích ca | Cặp kế hoạch và căn cứ đúng mốc | Chờ |
 | PL12 | PL11 · lịch sử | Đối soát tổng kết, giới hạn dữ liệu | Chờ |

@@ -90,6 +90,8 @@ class Operations:
         db.execute("INSERT INTO operation_events VALUES(?,?,?)", (case["id"], case["revision"], snapshot))
         if self.path.name != "ltown-examples.db":
             evidence.changed(db,case)
+            from .documents import capture
+            capture(db,case)
         return case
 
     def create(self, db, body, alert=None):

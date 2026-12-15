@@ -1,3 +1,6 @@
+import {request} from "../api/client";
+import Documents from "./Documents";
+import {Identity} from "./Access";
 import React, { useState, useEffect } from "react";
 import { ArrowRight, ChevronLeft } from "lucide-react";
 import Comparison from "./Comparison";
@@ -44,7 +47,8 @@ export default function WorkCase(props) {
   const work = c.work,
     locked = !!c.handoff,
     closed = c.state === "closed";
-  const unsent = !!localStorage.getItem("field:" + c.id);
+  const user=React.useContext(Identity);
+  const unsent = !!localStorage.getItem("field:" + (user?user+":":"") + c.id);
   const canTransfer = mine && !closed && !locked && task !== "accept" && !unsent;
   const change = (k) => {
     if (
@@ -85,6 +89,13 @@ export default function WorkCase(props) {
     latest = c.field?.at(-1);
   return (
     <>
+      <Documents {...{c,t,task}}/>
+      {task==="close"&&isLead&&!locked&&<details className="at-docs"><summary>{t("Trả phiếu để đo lại","Return for another reading")}</summary>
+      <form className="at-line" onSubmit={e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));props.run(async()=>props.open(await request("/api/cases/"+c.id+"/field",{method:"POST",body:JSON.stringify({...data,operator:user||data.operator,revision:c.revision,minute:c.progress.last,event_id:crypto.randomUUID(),checksum:work.checksum,action:"recheck"})})))}}>
+      <select name="asset">{work.points.map(n=><option key={n}>{n}</option>)}</select>
+      {!user&&<input name="operator" required placeholder={t("Trưởng ca","Lead")}/>}
+      <input name="note" required maxLength={500} placeholder={t("Lý do trả lại","Reason")}/>
+      <button disabled={!!busy}>{t("Yêu cầu đo lại","Request recheck")}</button></form></details>}
       <div className="case-next">
         <button onClick={back} disabled={!!busy}>
           <ChevronLeft />

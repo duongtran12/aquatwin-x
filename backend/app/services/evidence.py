@@ -152,6 +152,8 @@ def changed(db, case):
 
     role, task = stage(case)
     stamp = case["updated_at"]
+    if task=="reading" and (case.get("field") or [{}])[-1].get("action")=="recheck":
+        notify(db,case,"field","low",stamp)
     if task in {"review", "returned", "accept", "close", "replan", "assign"}:
         notify(db, case, role, task, stamp)
     if case.get("handoff"):

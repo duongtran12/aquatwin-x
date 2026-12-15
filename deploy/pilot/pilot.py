@@ -175,3 +175,74 @@ async def events(request:Request):
                 yield ": keepalive\n\n"
             await asyncio.sleep(1.5)
     return StreamingResponse(stream(),media_type="text/event-stream",headers={"X-Accel-Buffering":"no"})
+
+# Web Push is opt-in. No external service is contacted before subscription.
+import json
+import re
+from urllib.parse import urlparse
+
+@app.get("/api/me/devices")
+def devices():
+    return {"public_key":os.environ.get("VAPID_PUBLIC","") if os.path.isfile(os.getenv("VAPID_FILE","")) else ""}
+
+@app.post("/api/me/devices")
+def subscribe(request:Request, body:dict):
+    from pywebpush import WebPusher
+    endpoint=body.get("endpoint","")
+    if not isinstance(endpoint,str) or not re.fullmatch(r"https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)/[A-Za-z0-9:._~/?%=&+-]{10,3072}",endpoint):
+        raise HTTPException(422,"Unsupported endpoint")
+    try:
+        sub={"endpoint":endpoint,"keys":{k:body["keys"][k] for k in ("p256dh","auth")}}
+        if len(json.dumps(sub["keys"]))>400:raise ValueError()
+        WebPusher(sub)
+    except Exception as exc:
+        raise HTTPException(422,"Invalid subscription") from exc
+    with accounts() as db:
+        if not lookup(db,request.state.session):raise HTTPException(401,"Session")
+        db.execute("INSERT OR REPLACE INTO devices VALUES(?,?,?,?)",(endpoint,person.get(),request.state.session,json.dumps(sub)))
+    return {"ok":True}
+
+
+def deliver():
+    from pywebpush import webpush,WebPushException
+    from contextlib import closing
+    path=get_history_store().database_path
+    with closing(sqlite3.connect(path,timeout=5)) as db, db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE name='recipients'").fetchone():return
+        jobs=db.execute("""SELECT r.message,r.username,i.case_id,i.role,c.payload FROM recipients r
+            JOIN inbox i ON i.id=r.message JOIN operation_cases c ON c.id=i.case_id WHERE r.sent='queued' LIMIT 10""").fetchall()
+        for message,name,key,role,payload in jobs:
+            case=json.loads(payload)
+            target=case.get("handoff") or case.get("dispatch") or {}
+            if role=="field" and target.get("assignee_id")!=name:
+                result="superseded"
+            else:
+                result="inbox"
+                with accounts() as users:
+                    for url,session,sub in users.execute("SELECT endpoint,session,subscription FROM devices WHERE username=?",(name,)).fetchall():
+                        if not lookup(users,session):
+                            users.execute("DELETE FROM devices WHERE session=?",(session,))
+                            continue
+                        try:
+                            webpush(subscription_info=json.loads(sub),data=json.dumps({"case":key,"id":digest(message)}),
+                                vapid_private_key=os.environ["VAPID_FILE"],vapid_claims={"sub":ORIGIN},timeout=5,ttl=600)
+                            result="sent"
+                        except WebPushException as e:
+                            if getattr(e.response,"status_code",0) in (404,410):users.execute("DELETE FROM devices WHERE endpoint=?",(url,))
+                            result="failed"
+            db.execute("UPDATE recipients SET sent=? WHERE message=? AND username=?",(result,message,name))
+            db.commit()
+
+
+def push_loop():
+    while True:
+        time.sleep(5)
+        try:deliver()
+        except Exception as exc:
+            from backend.app.services.monitor import note
+            note("push",type(exc).__name__)
+
+if devices()["public_key"]:
+    from threading import Thread
+    Thread(target=push_loop,daemon=True).start()
+

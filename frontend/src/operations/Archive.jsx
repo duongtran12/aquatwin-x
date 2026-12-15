@@ -103,7 +103,7 @@ export function Exports({ record: c, run, t }) {
         >
           {t("Lịch sử phiên bản", "Revision history")}
         </button>
-        {["pdf", "csv", "json"].map((type) => (
+        {["csv", "xlsx", "json"].map((type) => (
           <button key={type} onClick={() => run(() => exportFile(type))}>
             {type.toUpperCase()}
           </button>

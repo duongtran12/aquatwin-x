@@ -22,6 +22,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     restore: t("Khôi phục van", "Restore valve"),
     stuck: t("Van kẹt", "Stuck valve"),
     reading: t("Đo kiểm", "Check supply"),
+    recheck:t("Trả đo lại","Recheck requested"),
     close: t("Chốt ca", "Close case"),
     replan: t("Lập lại phương án", "Replan"),
   };
@@ -47,7 +48,8 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   },[c.id,c.revision,refresh,role]);
   if (role !== "local") steps = steps.filter((s) => role === (s === "close" ? "lead" : "field"));
   if (readOnly) steps = [];
-  const storage = "field:" + c.id;
+  const user=React.useContext(Identity);
+  const storage = "field:" + (user?user+":":"") + c.id;
   const [saved, save] = useState(() => JSON.parse(localStorage.getItem(storage) || "null"));
   React.useEffect(() => {
     if (saved && log.some((e) => e.event_id === saved.event_id)) {
@@ -56,7 +58,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     }
   }, [saved, log, storage]);
   const [op, select] = useState(steps[0]);
-  const user=React.useContext(Identity); const [operator, setOperator] = useState(user || (role === "lead" ? "" : log.at(-1)?.operator || ""));
+  const [operator, setOperator] = useState(user || (role === "lead" ? "" : log.at(-1)?.operator || ""));
   function sync(payload) {
     run(async () => {
       const result = await send("cases/" + c.id + "/field", payload);
