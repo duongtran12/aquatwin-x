@@ -26,10 +26,21 @@ async def lifespan(app):
     from backend.app.services import cloud
     from backend.app.dependencies import get_history_store, get_aquatwin_service
     from backend.app.api.operations import operations
+
     stop = Event()
     worker = None
-    if __import__('os').getenv('AQUATWIN_ACCESS_FILE'):
-        Thread(target=normal.warm,daemon=True).start()
+    issuer = None
+    if __import__("os").getenv("AQUATWIN_ACCESS_FILE"):
+        from backend.app.services.documents import issue_pending
+
+        issuer = Thread(
+            target=issue_pending,
+            args=(operations(get_history_store(), get_aquatwin_service()), stop),
+            daemon=True,
+        )
+        issuer.start()
+    if __import__("os").getenv("AQUATWIN_ACCESS_FILE"):
+        Thread(target=normal.warm, daemon=True).start()
     if cloud.enabled("sns") or cloud.enabled("s3"):
         store = operations(get_history_store(), get_aquatwin_service())
         worker = Thread(target=cloud.worker, args=(store, stop), daemon=True)
@@ -38,6 +49,8 @@ async def lifespan(app):
         yield
     finally:
         stop.set()
+        if issuer:
+            issuer.join(timeout=5)
         if worker:
             worker.join(timeout=5)
 
@@ -59,8 +72,8 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api")
-app.include_router(monitor.router,prefix="/api")
-app.include_router(normal.router,prefix="/api")
+app.include_router(monitor.router, prefix="/api")
+app.include_router(normal.router, prefix="/api")
 app.include_router(operations_router, prefix="/api")
 app.include_router(experiments_router, prefix="/api")
 app.include_router(history_router, prefix="/api")
@@ -99,7 +112,9 @@ def simulation_runtime_handler(request: Request, exc: RuntimeError) -> JSONRespo
 
 
 @app.exception_handler(HydraulicConvergenceError)
-def hydraulic_convergence_handler(request: Request, exc: HydraulicConvergenceError) -> JSONResponse:
+def hydraulic_convergence_handler(
+    request: Request, exc: HydraulicConvergenceError
+) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(exc)})
 
 
@@ -111,4 +126,3 @@ def root() -> dict[str, str]:
         "build_commit": settings.aquatwin_build_commit,
         "docs": "/docs",
     }
-

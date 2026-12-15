@@ -262,3 +262,41 @@ print(
         )
     ).sheetnames
 )
+
+# Delivery is intercepted before any network call.
+import pilot
+from unittest.mock import patch
+from pywebpush import WebPushException
+from types import SimpleNamespace
+
+with pilot.accounts() as db:
+    session_id = pilot.digest(bao.cookies.get("at_session"))
+    db.execute(
+        "INSERT OR REPLACE INTO devices VALUES('mock','bao',?,'{}')", (session_id,)
+    )
+with sqlite3.connect("data/aquatwin_history.db") as db:
+    db.execute("UPDATE recipients SET sent='tested'")
+    db.execute(
+        "UPDATE recipients SET sent='queued' WHERE username='bao' AND message IN (SELECT id FROM inbox WHERE case_id=?)",
+        (case["id"],),
+    )
+with (
+    patch.dict(os.environ, {"VAPID_FILE": "mock"}),
+    patch(
+        "pywebpush.webpush",
+        side_effect=WebPushException("Gone", response=SimpleNamespace(status_code=410)),
+    ) as sender,
+):
+    pilot.deliver()
+    assert sender.called
+with pilot.accounts() as db:
+    assert not db.execute("select 1 from devices where endpoint='mock'").fetchone()
+print("mock push 410 cleanup OK")
+answer = ok(
+    lead.post(
+        "/api/assistant/query",
+        json={"mode": "history", "question": "Đối chiếu dự báo", "pipe": "p123"},
+    )
+)
+assert "Số đo trùng" in answer["answer"]
+print("history forecast comparison OK")

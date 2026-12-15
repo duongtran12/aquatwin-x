@@ -9,6 +9,8 @@ export default function Documents({ c, t, task }) {
     [retry, again] = useState(0);
   const modal = useRef(),
     preview = useRef();
+  const pending = useRef(null);
+  useEffect(() => () => pending.current?.abort(), []);
   const doc = rows.find((r) => r.id === id);
   const phase =
     c.state === "closed"
@@ -65,17 +67,20 @@ export default function Documents({ c, t, task }) {
     };
   }, [blob]);
   async function view() {
+    pending.current?.abort();
+    const ctl = new AbortController();
+    pending.current = ctl;
     fail("");
     url("");
     if (!modal.current.open) modal.current.showModal();
     try {
-      url(
-        URL.createObjectURL(
-          await request("/api/documents/" + id, { blob: true }),
-        ),
-      );
+      const bytes = await request("/api/documents/" + id, {
+        blob: true,
+        signal: ctl.signal,
+      });
+      if (!ctl.signal.aborted) url(URL.createObjectURL(bytes));
     } catch (e) {
-      fail(e.message);
+      if (!ctl.signal.aborted) fail(e.message);
     }
   }
   useEffect(() => {
@@ -99,7 +104,14 @@ export default function Documents({ c, t, task }) {
           {error} · {t("Thử lại", "Retry")}
         </button>
       )}
-      <dialog ref={modal} className="at-dialog" onClose={() => url("")}>
+      <dialog
+        ref={modal}
+        className="at-dialog"
+        onClose={() => {
+          pending.current?.abort();
+          url("");
+        }}
+      >
         <div className="at-line">
           <b>
             {c.pipe_id} · {t("Hồ sơ A4", "A4 documents")}
@@ -110,7 +122,14 @@ export default function Documents({ c, t, task }) {
         </div>
         <label>
           {t("Tài liệu và phiên bản", "Document version")}
-          <select value={id} onChange={(e) => pick(e.target.value)}>
+          <select
+            value={id}
+            onChange={(e) => {
+              pending.current?.abort();
+              url("");
+              pick(e.target.value);
+            }}
+          >
             {rows.map((r) => (
               <option value={r.id} key={r.id}>
                 {r.kind} · {r.title} · v{r.revision}
@@ -155,7 +174,12 @@ export default function Documents({ c, t, task }) {
                 {t("In A4", "Print A4")}
               </button>
             </div>
-            <iframe className="at-pdf" ref={preview} title="PDF" src={blob} />
+            <iframe
+              className="at-pdf"
+              ref={preview}
+              title="PDF"
+              src={blob + "#view=FitH"}
+            />
           </>
         ) : (
           <p>…</p>

@@ -164,6 +164,21 @@ async def pilot_access(request: Request, call_next):
     return await call_next(request)
 
 
+@app.post("/api/admin/renew/{name}")
+def renew(name: str):
+    code = secrets.token_urlsafe(32)
+    with accounts() as db:
+        if not db.execute(
+            "UPDATE members SET digest=? WHERE username=? AND enabled AND username IN (SELECT username FROM invitations)",
+            (digest(code), name),
+        ).rowcount:
+            raise HTTPException(404, "Chỉ cấp lại mã cho thành viên được mời một lần")
+        db.execute("UPDATE invitations SET consumed=NULL WHERE username=?", (name,))
+        db.execute("DELETE FROM sessions WHERE username=?", (name,))
+        db.execute("DELETE FROM devices WHERE username=?", (name,))
+    return {"code": code}
+
+
 class Invite(BaseModel):
     username: str = Field(pattern="^[a-z][a-z0-9-]{1,30}$")
     role: str
@@ -174,7 +189,18 @@ class Invite(BaseModel):
 def team():
     with accounts() as db:
         return [
-            dict(username=u, role=r, team=t)
+            dict(
+                username=u,
+                role=r,
+                team=t,
+                invited=bool(
+                    db.execute(
+                        "SELECT 1 FROM invitations WHERE username=?", (u,)
+                    ).fetchone()
+                )
+                if pilot_role.get() == "admin"
+                else False,
+            )
             for u, r, t in db.execute(
                 "SELECT username,role,team FROM members LEFT JOIN teams USING(username) WHERE enabled AND expires>unixepoch()"
             )

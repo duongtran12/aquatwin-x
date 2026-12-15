@@ -122,6 +122,8 @@ def answer(db, store, q):
     t = lambda a, b: b if en else a
     text = explanation.normalize_question(q.question)
     case = store.get(db, q.case_id) if q.case_id and q.mode != "history" else None
+    if q.mode == "case" and q.example and not q.case_id:
+        raise HTTPException(422, "Case")
     if case and case["revision"] != q.revision:
         raise HTTPException(409, "Tải lại phiên bản mới")
 
@@ -140,7 +142,7 @@ def answer(db, store, q):
         i, (pattern, role, page, vi, english) = next(
             (i, g)
             for i, g in enumerate(GUIDE)
-            if re.search(r"\b(" + g[0] + r")\b", text)
+            if not g[0] or re.search(r"\b(" + g[0] + r")\b", text)
         )
         message = t(vi, english)
         if role and current.get() not in (role, "local"):
@@ -215,6 +217,34 @@ def answer(db, store, q):
         msg += f"\n{sum(r['first_pass'] or 0 for r in rows)}/{measured} " + t(
             "điểm đạt lần đầu", "first readings passed"
         )
+    if measured and re.search(r"du bao|chenh lech|forecast|sai so|doi chieu", text):
+        # Avoid rounding an observation to an unrelated hydraulic time.
+        from .workflow import get_frame
+
+        differences = []
+        for record in rows:
+            if not record["readings"]:
+                continue
+            plan = store.get(db, record["id"]).get("plan_id")
+            for reading in record["readings"]:
+                try:
+                    frame = get_frame(db, plan, "plan", reading["minute"] * 60)
+                except HTTPException:
+                    continue
+                model = frame["nodes"].get(reading["node"], {}).get("pressure_m")
+                if model is not None:
+                    differences.append(abs(reading["pressure"] - model))
+        msg += (
+            "\n"
+            + t("Số đo trùng nút và mốc", "Node and time matches")
+            + f" · {len(differences)}"
+        )
+        if differences:
+            msg += (
+                " · "
+                + t("Sai số tuyệt đối trung bình", "Mean absolute error")
+                + f" {sum(differences) / len(differences):.2f} m"
+            )
     if retries:
         msg += (
             "\n"

@@ -1,3 +1,8 @@
+.ops .head .mh-inbox {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
 .ops .at-dialog {
   box-sizing: border-box;
   width: min(92vw, 660px);

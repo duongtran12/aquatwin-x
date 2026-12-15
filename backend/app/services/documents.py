@@ -292,7 +292,10 @@ def render(row, c, s, geo, photos):
         title=TITLES[kind] + " | " + code,
         author="AquaTwin-X",
     )
-    origin = os.getenv("AQUATWIN_ORIGIN", "http://localhost:5173")
+    origin = os.getenv(
+        "AQUATWIN_ORIGIN",
+        os.getenv("AQUATWIN_CORS_ORIGINS", "http://localhost:5173").split(",")[0],
+    ).rstrip("/")
     qr = BytesIO()
     qrcode.make(origin + "/?document=" + row["id"]).save(qr, format="PNG")
     color = colors.HexColor
@@ -657,3 +660,33 @@ def workbook(report):
         file.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+
+def issue_pending(store, stop):
+    """Drain saved snapshots in small batches, even after a service restart."""
+    from .monitor import note
+    from time import monotonic
+
+    failed = {}
+    while not stop.wait(4):
+        try:
+            with store.transaction() as db:
+                initialize(db)
+                ids = [
+                    r[0]
+                    for r in db.execute(
+                        "SELECT id FROM documents WHERE pdf IS NULL ORDER BY rowid"
+                    )
+                ]
+            for key in [k for k in ids if failed.get(k, 0) <= monotonic()][:4]:
+                if stop.is_set():
+                    return
+                try:
+                    read(store, key, False)
+                    failed.pop(key, None)
+                    note("document", "ok")
+                except Exception as exc:
+                    failed[key] = monotonic() + 120
+                    note("document", type(exc).__name__)
+        except Exception as exc:
+            note("document", type(exc).__name__)

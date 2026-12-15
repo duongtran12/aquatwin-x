@@ -18,8 +18,11 @@ export default function Inbox({ t, role, open, revision }) {
   useEffect(() => {
     if (role === "viewer") return;
     const ctrl = new AbortController();
-    let timer;
+    let timer,
+      reading = false;
     async function read() {
+      if (reading) return;
+      reading = true;
       try {
         if (!document.hidden) {
           const data = await request("/api/inbox", { signal: ctrl.signal });
@@ -31,14 +34,19 @@ export default function Inbox({ t, role, open, revision }) {
       } catch (e) {
         if (!ctrl.signal.aborted) fail(e.message);
       } finally {
-        if (!ctrl.signal.aborted) timer = setTimeout(read, 3000);
+        reading = false;
+        if (!ctrl.signal.aborted) timer = setTimeout(read, 4000);
       }
     }
     read();
-    const live=()=>{clearTimeout(timer);read()};
-    window.addEventListener("at-refresh",live);
+    const live = () => {
+      clearTimeout(timer);
+      read();
+    };
+    window.addEventListener("at-refresh", live);
     return () => {
-      window.removeEventListener("at-refresh",live);ctrl.abort();
+      window.removeEventListener("at-refresh", live);
+      ctrl.abort();
       clearTimeout(timer);
     };
   }, [role, revision, refresh]);
@@ -80,11 +88,13 @@ export default function Inbox({ t, role, open, revision }) {
       {active && (
         <section className="panel mh-messages">
           <div className="row between">
-            <b>{t("Tin theo vai trò", "Role notifications")}</b>
+            <b>{t("Thông báo của tôi", "My notifications")}</b>
             <button onClick={() => toggle(false)}>×</button>
           </div>
           {error && <p role="alert">{error}</p>}
-          {!error && !rows.length && <p>{t("Chưa có thông báo.", "No notifications.")}</p>}
+          {!error && !rows.length && (
+            <p>{t("Chưa có thông báo.", "No notifications.")}</p>
+          )}
           {rows.map((r) => (
             <button key={r.id} onClick={() => readItem(r)}>
               <b>
@@ -92,11 +102,13 @@ export default function Inbox({ t, role, open, revision }) {
                 {names[r.task]} · {r.pipe}
               </b>
               <small>
-                {caseCode({ ...r, id: r.case_id })} · {dateText(r.created, true)} · {names[r.role]}
+                {caseCode({ ...r, id: r.case_id })} ·{" "}
+                {dateText(r.created, true)} · {names[r.role]}
               </small>
               {r.latest !== r.revision && (
                 <small>
-                  {t("Hồ sơ đã đổi, mở bản mới", "Case changed, open latest")} v{r.latest}
+                  {t("Hồ sơ đã đổi, mở bản mới", "Case changed, open latest")} v
+                  {r.latest}
                 </small>
               )}
               {r.delivery && <small>SNS · {r.delivery}</small>}

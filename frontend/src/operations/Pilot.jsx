@@ -68,6 +68,7 @@ export function Tools({ t, record }) {
   }
   async function call(path, body) {
     try {
+      setSource(null);
       const data = await request(path, {
         method: "POST",
         body: JSON.stringify(body),
@@ -82,6 +83,7 @@ export function Tools({ t, record }) {
   function toggle(k) {
     setSource(null);
     say("");
+    choose("help");
     show(k);
     ref.current.showModal();
     load().catch((e) => say(e.message));
@@ -147,6 +149,16 @@ export function Tools({ t, record }) {
             {members.map((m) => (
               <div className="at-line" key={m.username}>
                 {m.username} · {m.role} · {m.team}
+                {m.invited && (
+                  <button
+                    onClick={() =>
+                      confirm("Thu hồi phiên cũ và tạo mã mới?") &&
+                      call("/api/admin/renew/" + m.username, {})
+                    }
+                  >
+                    Cấp lại mã
+                  </button>
+                )}
                 {m.role !== "admin" && (
                   <button
                     onClick={() =>
@@ -195,6 +207,7 @@ export function Tools({ t, record }) {
         ) : (
           <>
             <form
+              key={record?.id || "general"}
               onSubmit={(e) => {
                 e.preventDefault();
                 call("/api/assistant/query", {
@@ -222,6 +235,13 @@ export function Tools({ t, record }) {
               </select>
               {scope === "history" && (
                 <>
+                  <label>
+                    {t("Nguồn", "Source")}
+                    <select name="example">
+                      <option value="false">{t("Diễn tập", "Exercise")}</option>
+                      <option value="true">{t("Ca mẫu", "Examples")}</option>
+                    </select>
+                  </label>
                   <label>
                     {t("Từ", "From")}
                     <input name="start" type="date" />
