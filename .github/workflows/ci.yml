@@ -157,7 +157,7 @@ jobs:
     timeout-minutes: 40
     env:
       LT_TAG: ${{ github.sha }}
-      LT_DATA: ${{ runner.temp }}/ltown
+      LT_DATA: ${{ github.workspace }}/output/playwright/ci-data
       COMPOSE_FILE: compose.ltown.yml
       COMPOSE_PROJECT_NAME: aquatwin-ci
     steps:
