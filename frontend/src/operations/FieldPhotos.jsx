@@ -55,6 +55,11 @@ function Photo({ url, image, t }) {
 export default function FieldPhotos({ record, event, editable, photos, reload, t }) {
   const url = "/api/cases/" + record.id + "/photos";
   const [file, select] = useState(null);
+  const [preview, show] = useState("");
+  useEffect(()=>{
+    if(!file||file.size>5*1024*1024){show("");return}
+    const url=URL.createObjectURL(file);show(url);return ()=>URL.revokeObjectURL(url)
+  },[file]);
   const [kind, choose] = useState(
     event.action === "reading" ? "meter" : event.action === "isolate" ? "before" : "after",
   );
@@ -76,10 +81,10 @@ export default function FieldPhotos({ record, event, editable, photos, reload, t
     fail("");
     wait(true);
     try {
-      await request(url, { method: "POST", body: data });
+      const saved=await request(url, { method: "POST", body: data });
       form.reset();
       select(null);
-      reload();
+      reload(saved.case);
     } catch (e) {
       fail(e.message);
     } finally {
@@ -120,6 +125,7 @@ export default function FieldPhotos({ record, event, editable, photos, reload, t
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => select(e.target.files?.[0])}
               />
+              {preview&&<img src={preview} width="156" alt={t("Xem trước ảnh","Photo preview")}/>}
               <button>
                 {loading ? "…" : error ? t("Thử lại", "Retry") : t("Lưu ảnh", "Save photo")}
               </button>

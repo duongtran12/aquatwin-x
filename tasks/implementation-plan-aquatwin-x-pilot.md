@@ -67,8 +67,8 @@ Giữ các mã ban đầu. PL14 luôn đứng cuối. Cập nhật dòng của t
 | PL09A | PL04A, PL06A · snapshot, phiên bản, QR FR20 | Bất biến, lỗi và quyền tài liệu | p123 có 25 bản theo sự kiện. SHA, tải lại và quyền người bị thay đạt. Tạo byte PDF khi truy cập lần đầu |
 | PL09B | PL09A · 5 mẫu A4 FR19 | Dữ liệu thật từ ca, sơ đồ và ảnh, đọc QR | Đọc ngược QR trên đủ DX CV TB NT KC, kiểm tra A4 và XLSX qua bản sao thử |
 | PL09C | PL09B · thư viện PDF, in và xuất FR25–26 | Loại TXT, đọc CSV/XLSX/JSON và xem di động | Đã thử QR mở đúng PDF trên Edge 1440 và 390. Chờ in thiết bị thực |
-| PL10 | PL05 · trợ lý hướng dẫn | Mở xuyên màn hình, chỉ dẫn theo vai | Chờ |
-| PL11 | PL10 · phân tích ca | Cặp kế hoạch và căn cứ đúng mốc | Chờ |
-| PL12 | PL11 · lịch sử | Đối soát tổng kết, giới hạn dữ liệu | Chờ |
-| PL13 | PL04 · chỉ bật worker riêng khi có bằng chứng nghẽn | Đo thực tế và quyết định | Chờ |
-| PL14 | Tất cả phiên trên · kiểm thử, khôi phục, phát hành và báo cáo | Ghi riêng nghiệm thu kỹ thuật và thử người thật | Chờ |
+| PL10 | PL05 · trợ lý hướng dẫn | Mở xuyên màn hình, chỉ dẫn theo vai | Trợ lý VI và EN từ thanh công cụ. Đã thử 11 chủ đề |
+| PL11 | PL10 · phân tích ca | Cặp kế hoạch và căn cứ đúng mốc | Giữ giải thích theo ca và hạn mức lưu SQLite. Thử ca p123 và từ chối bản cũ |
+| PL12 | PL11 · lịch sử | Đối soát tổng kết, giới hạn dữ liệu | Đã kiểm tra 10 truy vấn mã ống, p257 có 600 phút-nút và 5/6 điểm đạt lần đầu. Còn so dự báo với đo theo kỳ |
+| PL13 | PL04 · chỉ bật worker riêng khi có bằng chứng nghẽn | Đo thực tế và quyết định | Không kích hoạt. Chưa thấy nghẽn phải chuyển WNTR sang laptop |
+| PL14 | Tất cả phiên trên · kiểm thử, khôi phục, phát hành và báo cáo | Ghi riêng nghiệm thu kỹ thuật và thử người thật | Bản sao chạy ca p123 v19 có ảnh, đo lại và 30 bản hồ sơ. 129 kiểm thử Python, 33 frontend. Chờ đối chiếu phát hành và thử người thật |

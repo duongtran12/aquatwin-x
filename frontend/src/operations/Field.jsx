@@ -319,7 +319,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 <small>
                   {t("Đồng bộ", "Synced")} {dateText(e.at, true)} UTC+7
                 </small>
-                <FieldPhotos record={c} event={e} photos={photos} t={t} reload={()=>update(v=>v+1)}
+                <FieldPhotos record={c} event={e} photos={photos} t={t} reload={changed=>changed?open(changed):update(v=>v+1)}
                  editable={["field","local"].includes(role) && c.state==="active" && !c.handoff && work.checksum===e.checksum}/>
               </div>
             ))}

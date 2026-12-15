@@ -101,6 +101,12 @@ def attach(store, key, event, checksum, kind, content):
             (identifier, key, event, checksum, entry["asset"], kind, sha, image, thumb),
         )
         enqueue(db, "s3", identifier)
+        if person.get():
+            # Add a new revision only on the personal pilot, so the latest photo
+            # can never be grafted onto an already published PDF.
+            case.setdefault("photo_ids",[]).append(identifier)
+            store.save(db,case)
+            return {"id": identifier,"case":case}
         return {"id": identifier}
 
 

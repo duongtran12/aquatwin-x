@@ -12,7 +12,7 @@ from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verifi
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift
-from backend.app.services import reports, documents
+from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
 from simulation.ltown.options import isolate_case, rank, search
@@ -394,3 +394,11 @@ def catalog(key:str,store=Depends(operations)):
 @router.get("/documents/{identifier}")
 def document_pdf(identifier:str,metadata:bool=False,store=Depends(operations)):
     return documents.read(store,identifier,metadata)
+
+@router.post("/assistant/query")
+def query_assistant(body:assistant.Query,store=Depends(operations)):
+    with (example_reader() if body.example and body.mode!="help" else store.transaction()) as db:
+        db.row_factory=sqlite3.Row
+        db.execute("BEGIN")
+        return assistant.answer(db,store,body)
+
