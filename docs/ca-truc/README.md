@@ -1,5 +1,7 @@
 # AquaTwin-X · Bản diễn tập theo ca trực
 
+[Trình chiếu 2D/3D và hỏi đáp](minh-hoa.md) · [Phiếu MH16](phieu-mh16.pdf) · [Bản giao kỹ thuật](../../tasks/mh-handoff.md)
+
 **15/12/2026 · L-Town · Mốc gốc d01370b**. [Mở ứng dụng trên máy này](http://127.0.0.1:5191/) · [PRD](../../tasks/prd-aquatwin-x-ca-truc.md) · [Kế hoạch và các bước còn chờ](../../tasks/implementation-plan-aquatwin-x-ca-truc.md).
 
 ## Dùng thử
