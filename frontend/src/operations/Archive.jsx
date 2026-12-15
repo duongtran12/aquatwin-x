@@ -1,3 +1,4 @@
+import { stamp } from "./time.js";
 import React, { useState } from "react";
 import { labels, caseCode, clock } from "./common";
 import { request } from "../api/client";
@@ -14,8 +15,8 @@ export function Archive({ items, open, t, Records }) {
       caseCode(c),
       c.id,
       c.pipe_id,
-      clock(c.planned_start),
-      clock(c.planned_end),
+      stamp(c, c.planned_start),
+      stamp(c, c.planned_end),
       c.created_at,
     ]
       .join(" ")

@@ -75,12 +75,15 @@ export default function NetworkDiagram({
   frame,
   actions = empty,
   area = empty,
+  remaining = empty,
   t,
   children,
   position = 0.5,
   sourceLabel,
   searchable = true,
 }) {
+  const sheet = useRef();
+  const [sheetOpen, showSheet] = useState(false);
   const plot = useRef(),
     drag = useRef(),
     [size, resize] = useState([700, 410]);
@@ -88,7 +91,7 @@ export default function NetworkDiagram({
   const [view, move] = useState(null),
     [detail, inspect] = useState(""),
     [hover, over] = useState("");
-  const [three, toggle] = useState(true),
+  const [three, toggle] = useState(() => !remaining.length && !matchMedia("(max-width: 767px)").matches),
     [supported, support] = useState(true);
   const fallback = useCallback(() => {
     support(false);
@@ -149,7 +152,7 @@ export default function NetworkDiagram({
   const full = fit(Object.values(nodes), 76, 10);
   const focus = selected
     ? fit(
-        [selected.a, selected.b, ...area.map((id) => nodes[id]).filter(Boolean)],
+        [selected.a, selected.b, ...[...area, ...remaining].map((id) => nodes[id]).filter(Boolean)],
         Math.min(170, w * 0.44),
         full.k * 28,
       )
@@ -168,6 +171,10 @@ export default function NetworkDiagram({
     const link = links.find((l) => l.id === id);
     if (!link) return;
     inspect(id);
+    if (matchMedia("(max-width: 767px)").matches) {
+      showSheet(true);
+      sheet.current?.showModal();
+    }
     if (onPipe && link.type === "pipe") onPipe(id);
     move(fit([link.a, link.b], Math.min(180, w * 0.46), full.k * 32));
   }
@@ -194,23 +201,25 @@ export default function NetworkDiagram({
         const a = mix(start, end, leg.from),
           b = mix(start, end, leg.to);
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const color = leg.closed
-          ? "#72818e"
-          : chosen
-            ? "#e26816"
-            : highlight
-              ? "#007b65"
-              : l.diameter >= 0.25
-                ? "#084e82"
-                : "#0a85b4";
+        const color = remaining.includes(l.id)
+          ? "#b11d46"
+          : leg.closed
+            ? "#72818e"
+            : chosen
+              ? "#e26816"
+              : highlight
+                ? "#007b65"
+                : l.diameter >= 0.25
+                  ? "#084e82"
+                  : "#0a85b4";
         const radius =
           clamp((1 + (l.diameter || 0.12) * 3) * Math.sqrt(v.k / full.k), 1.1, 6) +
-          (chosen || highlight ? 2 : 0);
+          (chosen || highlight || remaining.includes(l.id) ? 2 : 0);
         rows.push({ ...leg, link: l, a, b, color, length, radius, chosen, highlight });
       }
     }
     return rows.sort((a, b) => Number(a.chosen || a.highlight) - Number(b.chosen || b.highlight));
-  }, [links, v.x, v.y, v.k, w, h, pipe, detail, frame, position]);
+  }, [links, v.x, v.y, v.k, w, h, pipe, detail, frame, position, remaining]);
   const tags = [],
     taken = [];
   function tag(id, [x, y], color) {
@@ -533,9 +542,23 @@ export default function NetworkDiagram({
         </div>
         {sourceLabel && <div className="map-info">{sourceLabel}</div>}
       </div>
-      {info && <Inspector link={info} frame={frame} position={position} t={t} />}
+      <dialog
+        ref={sheet}
+        onClose={() => showSheet(false)}
+        className="asset-sheet"
+        aria-label={t("Chi tiết đường ống", "Pipe details")}
+      >
+        <button type="button" onClick={() => sheet.current.close()}>
+          {t("Đóng chi tiết", "Close details")}
+        </button>
+        {sheetOpen && info && <Inspector link={info} frame={frame} position={position} t={t} />}
+      </dialog>
+      {!sheetOpen && info && <Inspector link={info} frame={frame} position={position} t={t} />}
       <div className="legend">
         <span>━ {t("Ống", "Pipe")}</span>
+        {remaining.length > 0 && (
+          <span style={{ color: "#b11d46" }}>━ {t("Đường còn cấp", "Remaining path")}</span>
+        )}
         {pipe && <span style={{ color: "#a43e00" }}>━ {t("Tuyến sửa", "Repair")}</span>}
         <span style={{ color: "#006553" }}>● {t("Nguồn / bể", "Source / tank")}</span>
         {frame && (

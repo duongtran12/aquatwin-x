@@ -137,6 +137,25 @@ def initial_network(case):
 
 
 def calculate(case):
+    # Preserve the tank level and pump history by running from model midnight.
+    # Origin is local exercise time. Replay observations stay on their original axis.
+    from datetime import datetime
+    if not case.get("origin"):
+        return _calculate(case)
+    if case.get("alert"):
+        raise ValueError("Không dịch thời gian của chuỗi phát lại")
+    origin = datetime.fromisoformat(case["origin"])
+    offset = (origin.hour * 60 + origin.minute) * 60
+    row = dict(case)
+    for key in ("planned_start","planned_end","duration","start_time"):
+        if row.get(key) is not None:
+            row[key] += offset
+    summary, phases, geometry, obs = _calculate(row, offset)
+    summary.update(origin=case["origin"], warmup_s=offset, timezone="Asia/Ho_Chi_Minh")
+    return summary, phases, geometry, obs
+
+
+def _calculate(case, offset=0):
     started = perf_counter()
     base = initial_network(case)
     geometry = _network_elements(base)
@@ -159,10 +178,16 @@ def calculate(case):
             raise ValueError("Pre-isolation sensor mismatch")
     current = frames_for(active, result, nodes, case, leak_node, controls)
     phases["plan"] = current
+    if offset:
+        for name, frames in phases.items():
+            phases[name] = frames[offset // STEP:]
+            for f in phases[name]:
+                f["time_seconds"] -= offset
+        current, reference = phases["plan"], phases["baseline"]
     for frame, normal in zip(current, reference):
         frame["changed"] = [n for n, v in frame["nodes"].items()
                             if v["status"] != normal["nodes"][n]["status"]]
-    check = current[case["planned_start"] // STEP]
+    check = current[(case["planned_start"] - offset) // STEP]
     expected = set(case["isolation"]["disconnected"])
     observed = {n for n, v in check["nodes"].items()
                 if not v["connected"] and reference[case["planned_start"] // STEP]["nodes"][n]["connected"]}
@@ -178,4 +203,4 @@ def calculate(case):
                    segments=[case["pipe_id"], case["pipe_id"] + "_LEAK_SEGMENT"] if leak_node else [],
                    seconds=round(perf_counter() - started, 3))
     summary["trends"] = {name: [f["counts"] for f in frames] for name, frames in phases.items()}
-    return summary, phases, geometry, readings(result)
+    return summary, phases, geometry, readings(result)[offset // STEP:]

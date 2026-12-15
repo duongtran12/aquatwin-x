@@ -1,3 +1,4 @@
+import { stamp } from "./time.js";
 import pdfMake from "pdfmake/build/pdfmake";
 import fonts from "pdfmake/build/vfs_fonts";
 import { caseCode, clock, labels } from "./common";
@@ -40,9 +41,9 @@ export function pdf(report) {
     report.source,
     heading(vi[c.type] + " · " + c.pipe_id + " · " + vi[c.state]),
     "Lịch dự kiến " +
-      clock(c.planned_start) +
+      stamp(c, c.planned_start) +
       " – " +
-      clock(c.planned_end) +
+      stamp(c, c.planned_end) +
       "  ·  Phiên bản hồ sơ " +
       c.revision,
     "Mạng " + c.versions.inp_hash.slice(0, 16) + "  ·  Van " + c.versions.valve_version.slice(0, 16),
@@ -53,7 +54,7 @@ export function pdf(report) {
   if (c.alert)
     content.push(
       "Cảnh báo " +
-        clock(c.alert.detected_at) +
+        stamp(c, c.alert.detected_at) +
         " · điểm " +
         c.alert.score.toFixed(4) +
         " · ngưỡng " +
@@ -64,7 +65,7 @@ export function pdf(report) {
   if (c.type === "leak")
     content.push(
       "Giả định rò từ " +
-        clock(c.start_time) +
+        stamp(c, c.start_time) +
         " · " +
         c.area +
         " m² · vị trí " +
@@ -95,7 +96,7 @@ export function pdf(report) {
     heading("Phạm vi ảnh hưởng theo lịch van"),
   );
   const intervals = Object.entries(s.intervals).flatMap(([id, list]) =>
-    list.map((v) => [id, vi[v.status], clock(v.start), clock(v.end), vi[v.baseline]]),
+    list.map((v) => [id, vi[v.status], stamp(c, v.start), stamp(c, v.end), vi[v.baseline]]),
   );
   content.push(
     intervals.length
@@ -127,11 +128,11 @@ export function pdf(report) {
   for (const e of c.field || [])
     content.push(
       [
-        clock(e.minute * 60),
+        stamp(c, e.minute * 60),
         actions[e.action],
         e.asset,
         e.actual_status,
-        e.expected_end && "đến " + clock(e.expected_end * 60),
+        e.expected_end && "đến " + stamp(c, e.expected_end * 60),
         e.pressure_m != null && e.pressure_m + " m · " + (e.supplied ? "có nước" : "mất nước"),
         e.operator,
         e.note,

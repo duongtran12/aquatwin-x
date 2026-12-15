@@ -56,6 +56,9 @@ def record(store, key, body):
         work = case.get("work")
         require(work and body.checksum == work["checksum"] and case["state"] in ("approved","active"),
                 "Cần bản đã duyệt còn hiệu lực")
+        assignment = case.get("dispatch") or {}
+        require(assignment.get("accepted") and assignment["checksum"] == work["checksum"],
+                "Đội hiện trường chưa nhận đúng bản duyệt")
         state = progress(case)
         op, asset = body.action, body.asset
         require(body.minute >= state["last"], "Thời gian trước ghi nhận gần nhất")
@@ -70,6 +73,8 @@ def record(store, key, body):
         elif op == "extend":
             last_end = max([work["end"]//60] + [e["expected_end"] for e in case.get("field", [])
                            if e["checksum"] == body.checksum and e["action"] == "extend"])
+            case["notice_due"] = True
+            case["extended_until"] = body.expected_end
             require(not state["repaired"] and body.expected_end and body.expected_end>max(body.minute,last_end),
                     "Cần giờ hoàn tất muộn hơn")
         elif op == "repair":
@@ -82,11 +87,16 @@ def record(store, key, body):
                 if not body.supplied or body.pressure_m < work["required_m"]:
                     require(body.owner, "Cần người xử lý điểm chưa phục hồi")
             else:
+                require(not case.get("notice_due"), "Cần rà soát thông báo gia hạn")
                 require(not state["pending"], "Còn điểm chưa xác nhận đủ nước")
         case.setdefault("field", []).append(dict(entry, at=now()))
         case.update(state="closed" if op=="close" else "active", progress=progress(case))
         if op == "replan":
             case.setdefault("superseded", []).append(work)
+            case["needs_reconciliation"] = bool(state["restore"] or state["stuck"])
+            case["last_dispatch"] = case.pop("dispatch")
+            for name in ("extended_until", "notice_review", "notice_due", "shift_holder"):
+                case.pop(name, None)
             for e in case["field"]:
                 if e["checksum"]==body.checksum and e["action"]=="stuck" and e["asset"] not in case["unavailable"]:
                     case["unavailable"].append(e["asset"])

@@ -1,3 +1,4 @@
+import { stamp } from "./time.js";
 import React, { useState } from "react";
 import { ClipboardCheck, Download } from "lucide-react";
 import { request } from "../api/client";
@@ -65,7 +66,7 @@ export default function Handover({ record: c, t, run, open, busy }) {
       <div className="block">
         <div className="row wrap">
           <b>
-            {c.pipe_id} · {clock(c.planned_start)}–{clock(c.planned_end)}
+            {c.pipe_id} · {stamp(c, c.planned_start)}–{stamp(c, c.planned_end)}
           </b>
           <small>
             {t("Van giả định", "Virtual valves")} · {c.versions.valve_version.slice(0, 8)} ·{" "}
@@ -74,7 +75,7 @@ export default function Handover({ record: c, t, run, open, busy }) {
         </div>
         {c.type === "leak" && (
           <small>
-            {t("Giả định rò", "Leak assumptions")} · {clock(c.start_time)} · {c.area} m² ·{" "}
+            {t("Giả định rò", "Leak assumptions")} · {stamp(c, c.start_time)} · {c.area} m² ·{" "}
             {c.position_percent}%
           </small>
         )}

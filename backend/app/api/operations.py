@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, Response
+from typing import Literal
+from fastapi import Query, APIRouter, Depends, HTTPException, Response
 import json
 import zlib
 from threading import BoundedSemaphore
@@ -9,7 +10,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay
 from backend.app.services import workflow
-from backend.app.services import field
+from backend.app.services import field, shift
 from backend.app.services import reports
 from backend.app.access import require_role
 from fastapi.responses import StreamingResponse
@@ -23,6 +24,23 @@ router = APIRouter(tags=["L-Town operations"])
 
 def operations(history=Depends(get_history_store), service=Depends(get_aquatwin_service)):
     return Operations(history, service)
+
+
+@router.get("/work-items")
+def work_items(bucket: Literal["mine","waiting","done"]="mine", query: str="", kind: str="",
+               day: str="", cursor: int=Query(0,ge=0), limit: int=Query(20,ge=1,le=100),
+               store=Depends(operations)):
+    return shift.queue(store,bucket,query,kind,day,cursor,limit)
+
+
+@router.post("/cases/{key}/coordination")
+def coordinate_shift(key: str, body: shift.Coordination, store=Depends(operations)):
+    return shift.coordinate(store,key,body)
+
+
+@router.post("/emergencies")
+def forward_emergency(body: shift.Emergency, store=Depends(operations)):
+    return shift.urgent(store,body)
 
 
 @router.post("/cases")
@@ -181,7 +199,8 @@ def compare(key: str, body: Compare, store=Depends(operations)):
                 case["rejected"].append({"reason":"path", "path":iso["remaining_path"]})
                 return None
             for prior in case["options"]:
-                if prior["isolation"]["actions"] == iso["actions"]:
+                if (prior["planned_start"] == at and prior["open_links"] == row["open_links"]
+                        and prior["isolation"]["actions"] == iso["actions"]):
                     return prior["score"] if not prior["reason"] else None
             summary, rows = compute(store, row)
         except (ValueError, RuntimeError) as exc:

@@ -1,3 +1,4 @@
+import { localISO, dateText } from "./time";
 import React, { useState, useEffect } from "react";
 import { Play, Pause, RotateCcw, RadioTower, ShieldCheck, Activity, TriangleAlert } from "lucide-react";
 import { send, clock } from "./common";
@@ -145,6 +146,7 @@ export default function Replay({ geo, t, open, manual, resume }) {
       const saved = await send("alerts/" + r.id + "/verification", {
         operator,
         note,
+        due: decision === "monitoring" ? localISO(e.target.elements.due.value) : null,
         decision,
         pipe_id: decision === "confirmed" ? pipe : null,
       });
@@ -156,6 +158,7 @@ export default function Replay({ geo, t, open, manual, resume }) {
     <div className="stack">
       {error && <div role="alert">{error}</div>}
       <div className="panel row controls">
+        <b>{t("Diễn tập", "Exercise")}</b>
         <label>
           {t("Kịch bản", "Scenario")}
           <select
@@ -319,11 +322,18 @@ export default function Replay({ geo, t, open, manual, resume }) {
             )}
             {r?.verification && (
               <p className="block">
-                {r.verification.operator} · {r.verification.note}
+                {r.verification.operator} · {r.verification.note}{" "}
+                {r.verification.due && "· " + dateText(r.verification.due, true) + " UTC+7"}
               </p>
             )}
             {alerted && !closed ? (
               <form onSubmit={verify} className="block">
+                <small>
+                  {t(
+                    "Chỉ xác nhận khi đã có thông tin hiện trường. Cảnh báo chưa xác định ống.",
+                    "Confirm only with field evidence. This alert does not identify a pipe.",
+                  )}
+                </small>
                 <select
                   aria-label={t("Kết luận", "Decision")}
                   value={decision}
@@ -333,6 +343,12 @@ export default function Replay({ geo, t, open, manual, resume }) {
                   <option value="monitoring">{t("Tiếp tục theo dõi", "Monitor")}</option>
                   <option value="false_alarm">{t("Báo nhầm", "False alarm")}</option>
                 </select>
+                {decision === "monitoring" && (
+                  <label>
+                    {t("Hẹn kiểm tra lại (UTC+7)", "Follow-up (UTC+7)")}
+                    <input type="datetime-local" name="due" required />
+                  </label>
+                )}
                 {decision === "confirmed" && <PipeField geo={geo} value={pipe} change={choose} t={t} />}
                 <label>
                   {t("Người xác minh", "Verified by")}

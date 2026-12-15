@@ -1,6 +1,7 @@
 """Versioned rehearsal decisions and immutable handover records."""
 import json
 import zlib
+from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import HTTPException
@@ -80,6 +81,13 @@ def decide(store, key, body):
         return store.save(db, case)
 
 
+def display_time(case, seconds):
+    if case.get("origin"):
+        stamp = datetime.fromisoformat(case["origin"]) + timedelta(seconds=seconds)
+        return stamp.strftime("%d/%m/%Y %H:%M")
+    return clock(seconds)
+
+
 def clock(seconds):
     return f"{seconds//3600:02}:{seconds//60%60:02}"
 
@@ -88,6 +96,9 @@ def document(case, kind):
     work = case.get("work")
     if not work:
         raise HTTPException(409, "Chưa có bản duyệt")
+    def clock(s):
+        return display_time(case, s)
+
     title = "PHIẾU CÔNG VIỆC" if kind == "work" else "DỰ THẢO THÔNG BÁO"
     code = ("BT-" if case["type"] == "maintenance" else "SC-") + case["id"][:6].upper()
     lines = [f"{title} · {code} · {case['pipe_id']}", "L-Town · DIỄN TẬP · dữ liệu mô phỏng, van giả định",
@@ -111,4 +122,14 @@ def document(case, kind):
                      + ", ".join(group["nodes"]))
     if not work["groups"]:
         lines.append("Dự báo các nút tiêu thụ duy trì đủ nước.")
+    lines += ["Nội bộ · Chưa đối chiếu vùng phục vụ và địa chỉ",
+              "Lý do · " + (case.get("notes") or case["type"])]
+    if case.get("extended_until"):
+        lines.append("Dự kiến mới · " + clock(case["extended_until"]*60))
+        lines.append("Chưa có dự báo cho khoảng gia hạn")
+        if case.get("notice_due"):
+            lines.append("Cần rà soát lại thông báo")
+    if case.get("notice_review"):
+        event = case["notice_review"]
+        lines.append(f"Rà soát · {event['operator']} · {event['channel']} · {event['at']}")
     return "\n".join(lines)

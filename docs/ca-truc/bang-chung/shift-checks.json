@@ -1,0 +1,10 @@
+{
+  "audit": [
+    "urgent / follow-up / false alarm",
+    "shift handover / LT10 preview / confirmed plan",
+    "LT10 / manual backfeed rejected / chosen plan retained",
+    "lead returns case / engineer receives reason"
+  ],
+  "id": "546fd9275dc344af984369f91ed0845e",
+  "errors": []
+}

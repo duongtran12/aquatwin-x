@@ -25,6 +25,8 @@ class Operations:
         self.path = history.database_path
         self.service = service
         with self.transaction() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS operation_urgent (
+                request_id TEXT PRIMARY KEY, payload TEXT NOT NULL)""")
             db.execute("""CREATE TABLE IF NOT EXISTS operation_cases (
                 id TEXT PRIMARY KEY, request_id TEXT UNIQUE, fingerprint TEXT, alert_id TEXT UNIQUE,
                 revision INTEGER NOT NULL, payload TEXT NOT NULL)""")
@@ -65,7 +67,9 @@ class Operations:
             raise HTTPException(422, "Unknown pipe")
         return self.current_versions()
 
-    def check(self, case, revision, workflow=False):
+    def check(self, case, revision, workflow=False, coordination=False):
+        if not coordination and (case.get("handoff") or case.get("needs_reconciliation")):
+            raise HTTPException(409, "Chờ nhận ca hoặc xác minh trạng thái van")
         if not workflow and case["state"] not in ("draft", "blocked", "isolated_plan", "simulated", "returned"):
             raise HTTPException(409, "Phiên bản đang khóa")
         if case["revision"] != revision or case["versions"] != self.current_versions():
@@ -82,7 +86,7 @@ class Operations:
         return case
 
     def create(self, db, body, alert=None):
-        fingerprint = digest(body.model_dump())
+        fingerprint = digest(body.model_dump(exclude={"origin"} if not body.origin else set()))
         previous = db.execute("SELECT * FROM operation_cases WHERE request_id=?", (body.request_id,)).fetchone()
         if previous:
             if previous["fingerprint"] != fingerprint:
@@ -105,6 +109,8 @@ class Operations:
                 raise HTTPException(409, "Case identity changed")
             if case["alert"] and body.pipe_id != case["pipe_id"]:
                 raise HTTPException(409, "Verified pipe changed")
+            if case["alert"] and body.origin:
+                raise HTTPException(422, "Giữ nguyên giờ của chuỗi phát lại")
             if case["alert"] and body.planned_start < case["alert"]["detected_at"]:
                 raise HTTPException(422, "Không thể đóng van trước cảnh báo")
             self.validate(body)
@@ -128,13 +134,15 @@ class Operations:
             if alert.get("detected_at") is None:
                 raise HTTPException(409, "No alert to verify")
             if alert["status"] in ("confirmed", "false_alarm"):
-                if body.model_dump() != alert["verification"]:
+                if body.model_dump(mode="json", exclude_none=True) != {k:v for k,v in alert["verification"].items() if v is not None}:
                     raise HTTPException(409, "Already verified")
                 return self.get(db, alert["case_id"]) if alert.get("case_id") else alert
             if alert["versions"] != self.current_versions():
                 raise HTTPException(409, "Replay version changed")
-            alert.update(status=body.decision, verification=body.model_dump(), verified_at=now())
-            alert.setdefault("log", []).append({**body.model_dump(), "time": alert["verified_at"]})
+            if body.decision == "monitoring" and (not body.due or body.due <= datetime.now(timezone.utc)):
+                raise HTTPException(422, "Cần hẹn thời gian kiểm tra tiếp theo")
+            alert.update(status=body.decision, verification=body.model_dump(mode="json",exclude_none=True), verified_at=now())
+            alert.setdefault("log", []).append({**alert["verification"], "time": alert["verified_at"]})
             if body.decision == "confirmed":
                 if not body.pipe_id:
                     raise HTTPException(422, "Select the verified pipe")

@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta
 from typing import Literal
+from pydantic import AwareDatetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -14,6 +16,7 @@ class CaseInput(Payload):
     request_id: str = Field(min_length=1, max_length=128)
     type: Literal["maintenance", "leak"]
     pipe_id: str = Field(min_length=1, max_length=64)
+    origin: str | None = None
     planned_start: int = 7200
     planned_end: int = 14400
     duration: int = 21600
@@ -29,6 +32,11 @@ class CaseInput(Payload):
 
     @model_validator(mode="after")
     def check_schedule(self):
+        if self.origin:
+            origin = datetime.fromisoformat(self.origin)
+            if (origin.utcoffset() != timedelta(hours=7) or origin.minute % 5
+                    or origin.second or origin.microsecond or origin.year < 2000 or origin.year > 2100):
+                raise ValueError("Mốc bắt đầu cần đúng múi giờ +07:00 và bước 5 phút")
         times = [self.planned_start, self.planned_end, self.duration]
         if not 0 < self.planned_start < self.planned_end < self.duration <= 86400:
             raise ValueError("Cần có mốc trước khi đóng và sau khi mở lại van")
@@ -76,6 +84,7 @@ class Tick(Payload):
 
 
 class Verification(Payload):
+    due: AwareDatetime | None = None
     decision: Literal["confirmed", "monitoring", "false_alarm"]
     operator: str = Field(min_length=1, max_length=100)
     note: str = Field(min_length=1, max_length=500)

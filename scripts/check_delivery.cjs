@@ -44,7 +44,7 @@ async function run(browser, pipe) {
     await p.locator("input[name=token]").fill(keys[role]);
     await click("Đăng nhập");
     await p.locator("main").waitFor();
-    if (role !== "engineer") await tid("time").waitFor();
+    if (role !== "engineer") await p.locator(".case-tabs").waitFor();
   };
   const download = async (name, target) => {
     const [d] = await Promise.all([p.waitForEvent("download", { timeout: 30000 }), click(name)]);
@@ -126,6 +126,7 @@ async function run(browser, pipe) {
       assert.equal(trend.out || 0, leak && idx === 24 ? 5 : 0);
       if (idx === 24) await shot("impact");
     }
+    await click("Xem và trình phương án");
     await label("Người thực hiện").fill("Hoàng");
     await label("Lý do").fill("Đã đối chiếu các nút ảnh hưởng");
     c = await post("Trình duyệt", "/decision");
@@ -146,10 +147,22 @@ async function run(browser, pipe) {
     await shot("approved");
     await download("Tải phiếu công việc", "work.txt");
     await download("Nháp thông báo", "notice.txt");
+    const eventForm = p.locator(".coord form");
+    await eventForm.locator("[name=operator]").fill("Hưng");
+    await eventForm.locator("[name=recipient]").fill("Lan");
+    await eventForm.locator("[name=due]").fill("2099-01-01T12:00");
+    await eventForm.locator("[name=note]").fill("Kiểm tra trước khi nhận");
+    c = await post("Giao đội hiện trường", "/coordination");
+    assert.equal(c.dispatch.recipient, "Lan");
     await login("field");
+    await p.setViewportSize({ width: 390, height: 844 });
+    await eventForm.locator("[name=operator]").fill("Lan");
+    await eventForm.locator("[name=note]").fill("Đã nhận đúng phiếu");
+    c = await post("Xác nhận nhận phiếu", "/coordination");
+    assert(c.dispatch.accepted);
     async function event(action, time, node, low = false) {
       await p.getByRole("combobox", { name: "Ghi nhận", exact: true }).selectOption(action);
-      await label("Phút thực hiện").fill(String(time));
+      await label("Giờ thực hiện").fill(new Date(time * 60000).toISOString().slice(11, 16));
       await label("Người ghi").fill(action === "close" ? "Hưng" : "Lan");
       await label("Ghi chú").fill("Dữ liệu diễn tập");
       if (node) {
@@ -161,6 +174,8 @@ async function run(browser, pipe) {
       c = await post("Lưu nhật ký", "/field");
       assert.equal(c.actor, action === "close" ? "lead" : "field");
     }
+    await shot("field-mobile");
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
     for (const _ of c.work.actions) await event("isolate", 120);
     await event("repair", 235);
     for (const _ of c.work.actions) await event("restore", 240);
@@ -185,6 +200,7 @@ async function run(browser, pipe) {
     }
     for (const node of c.work.points) await event("reading", 245, node);
     assert.deepEqual(c.progress.pending, {});
+    await p.setViewportSize({ width: 1440, height: 900 });
     await login("lead");
     await event("close", 250);
     assert.equal(c.state, "closed");
@@ -198,6 +214,7 @@ async function run(browser, pipe) {
     await p.locator(".record").click();
     await tid("time").waitFor();
     assert.equal(new URL(p.url()).searchParams.get("case"), id);
+    await click("Hồ sơ ca");
     await click("Lịch sử phiên bản");
     await p.getByText("v1 · Bản nháp", { exact: false }).first().waitFor();
     await shot("closed");
@@ -206,6 +223,7 @@ async function run(browser, pipe) {
     assert.equal(report.history.length, c.revision);
     assert.deepEqual(report.case, c);
     assert.equal(report.summary.run_id, plan);
+    await click("Tác động");
     await label("Language / Ngôn ngữ").selectOption("en");
     await p.getByText("Node details", { exact: false }).first().waitFor();
     await p.setViewportSize({ width: 390, height: 844 });

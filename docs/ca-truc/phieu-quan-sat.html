@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AquaTwin-X · Phiếu quan sát CT14</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f3f6f7;
+      color: #123447;
+      font: 16px/1.5 system-ui;
+      margin: 24px auto;
+      padding: 0 14px;
+      max-width: 880px;
+    }
+    h1 {
+      font-size: 25px;
+    }
+    form,
+    section {
+      background: white;
+      padding: 20px;
+      border: 1px solid #c2d1d4;
+      margin: 14px 0;
+      border-radius: 7px;
+    }
+    div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+    }
+    label {
+      display: grid;
+      gap: 5px;
+      flex: 1 1 210px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input,
+    select,
+    button,
+    textarea {
+      font: inherit;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #aabcbf;
+      color: inherit;
+      max-width: 100%;
+      min-width: 0;
+      background: white;
+    }
+    button {
+      cursor: pointer;
+    }
+    button[type="submit"],
+    #download {
+      background: #006763;
+      color: white;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    textarea {
+      margin-bottom: 16px;
+    }
+    p {
+      color: #3c5868;
+    }
+    li {
+      margin: 6px 0;
+    }
+    output {
+      font-weight: bold;
+    }
+    summary {
+      cursor: pointer;
+    }
+    a {
+      color: #006654;
+    }
+  </style>
+  <h1>AquaTwin-X · Quan sát người mới</h1>
+  <p>
+    CT14 · Chỉ dành cho người quan sát. Dùng mã ẩn danh. Không ghi khóa truy cập, tên thật hoặc số điện
+    thoại. Dữ liệu chỉ ở trình duyệt này. Xuất CSV sau buổi thử.
+  </p>
+  <details>
+    <summary>Cách thử</summary>
+    <p>
+      Mỗi người dùng hai đề p257 và p123, đảo thứ tự giữa các lượt. Ghi một dòng cho mỗi mốc. Chỉ phát
+      thẻ xác minh sau cảnh báo. Không chỉ nút cần bấm. Nếu phải trợ giúp, ghi số lần. Lượt ba người phối
+      hợp được ghi riêng. Đo thời gian người dùng chủ động và chờ mô phỏng riêng. Đọc
+      <a href="thu-nguoi-moi.md">bộ đề và quy tắc chấm</a> trước khi bắt đầu.
+    </p>
+  </details>
+  <form id="trial">
+    <div>
+      <label
+        >Mã người hoặc nhóm<input name="code" placeholder="N01" pattern="[a-zA-Z0-9]{1,12}" required
+      /></label>
+      <label
+        >Phiên bản<select name="build">
+          <option>Bản mới</option>
+          <option>d01370b</option>
+        </select></label
+      >
+      <label
+        >Kiểu thử<select name="group">
+          <option>Cá nhân</option>
+          <option>Ba người phối hợp</option>
+        </select></label
+      >
+      <label
+        >Đề<select name="pipe">
+          <option>p257</option>
+          <option>p123</option>
+          <option>p123 LT10</option>
+        </select></label
+      >
+      <label
+        >Vai<select name="role">
+          <option>Kỹ sư</option>
+          <option>Trưởng ca</option>
+          <option>Hiện trường</option>
+        </select></label
+      >
+      <label
+        >Mốc<select name="stage">
+          <option>Xác minh</option>
+          <option>Lập và trình</option>
+          <option>Duyệt và giao</option>
+          <option>Nhận và thực hiện</option>
+          <option>Tái cấp</option>
+          <option>Chốt ca</option>
+          <option>Ngoại lệ</option>
+        </select></label
+      >
+    </div>
+    <hr />
+    <div>
+      <button type="button" id="start">Bắt đầu</button
+      ><button type="button" id="wait" disabled>Chờ mô phỏng</button
+      ><button type="button" id="stop" disabled>Dừng đo</button><output id="elapsed">Chưa đo</output>
+    </div>
+    <p>Ghi số giây thủ công nếu đã dùng đồng hồ riêng. Không tính thời gian đổi tài khoản.</p>
+    <div>
+      <label>Thao tác (giây)<input type="number" min="0" step="any" name="active" required /></label>
+      <label>Chờ tính (giây)<input type="number" min="0" step="any" name="pending" required /></label>
+      <label
+        >Nhận ra bước sau (giây)<input type="number" name="recognition" step="any" min="0" required
+      /></label>
+      <label>Lần nhắc<input type="number" name="help" min="0" required /></label>
+      <label>Lần quay lại<input type="number" name="backs" min="0" required /></label>
+      <label
+        >Đúng bước và vai tiếp<select name="nextRole" required>
+          <option value="">Chọn</option>
+          <option>Có</option>
+          <option>Không</option>
+          <option>Không áp dụng</option>
+        </select></label
+      >
+      <label
+        >Lỗi nghiêm trọng<select name="critical" required>
+          <option value="">Chọn</option>
+          <option>Không</option>
+          <option>Có</option>
+        </select></label
+      >
+      <label
+        >Hoàn thành bước<select name="ok" required>
+          <option value="">Chọn</option>
+          <option>Có</option>
+          <option>Không</option>
+        </select></label
+      >
+    </div>
+    <label
+      >Điểm kẹt và câu trả lời về tác động, người nhận, bằng chứng cấp lại<textarea
+        name="note"
+        rows="3"
+        required
+      ></textarea>
+    </label>
+    <button id="save" type="submit">Lưu dòng quan sát</button>
+  </form>
+  <section>
+    <div>
+      <output id="count" role="status"></output><button id="download">Xuất CSV</button
+      ><button id="remove" type="button">Bỏ dòng cuối</button>
+    </div>
+    <ol id="list"></ol>
+  </section>
+  <script>
+    const get = (id) => document.getElementById(id),
+      form = get("trial"),
+      key = "aquatwin-study-ct14",
+      entries = JSON.parse(localStorage.getItem(key) || "[]");
+    let since = null,
+      waiting = false,
+      totals = [0, 0];
+    function tick() {
+      if (since === null) return;
+      const t = performance.now();
+      totals[Number(waiting)] += (t - since) / 1000;
+      since = t;
+      get("elapsed").textContent = totals.map((x) => x.toFixed(1)).join(" / ") + " s";
+    }
+    setInterval(tick, 200);
+    function controls(on) {
+      get("start").disabled = on;
+      get("save").disabled = on;
+      get("stop").disabled = !on;
+      get("wait").disabled = !on;
+      get("wait").textContent = "Chờ mô phỏng";
+    }
+    get("start").onclick = () => {
+      since = performance.now();
+      waiting = false;
+      totals = [0, 0];
+      controls(true);
+    };
+    get("wait").onclick = () => {
+      tick();
+      waiting = !waiting;
+      get("wait").textContent = waiting ? "Tiếp tục thao tác" : "Chờ mô phỏng";
+    };
+    get("stop").onclick = () => {
+      tick();
+      since = null;
+      form.elements.active.value = totals[0].toFixed(1);
+      form.elements.pending.value = totals[1].toFixed(1);
+      controls(false);
+    };
+    function render() {
+      get("count").textContent = entries.length
+        ? entries.length + " dòng đã ghi"
+        : "Chưa có quan sát · Chờ xác minh";
+      get("remove").disabled = get("download").disabled = !entries.length;
+      get("list").replaceChildren(
+        ...entries.map((x) => {
+          const li = document.createElement("li");
+          li.textContent = [
+            x.code,
+            x.build,
+            x.pipe,
+            x.role,
+            x.stage,
+            "Hoàn thành " + x.ok,
+            "Nhắc " + x.help,
+            "Lỗi nặng " + x.critical,
+          ].join(" · ");
+          return li;
+        }),
+      );
+    }
+    function save() {
+      localStorage.setItem(key, JSON.stringify(entries));
+      render();
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (since !== null) return;
+      entries.push(Object.fromEntries(new FormData(form)));
+      save();
+      for (const k of [
+        "active",
+        "pending",
+        "recognition",
+        "help",
+        "backs",
+        "nextRole",
+        "critical",
+        "ok",
+        "note",
+      ])
+        form.elements[k].value = "";
+      get("elapsed").textContent = "Chưa đo";
+    };
+    get("remove").onclick = () => {
+      if (confirm("Bỏ dòng quan sát cuối cùng?")) {
+        entries.pop();
+        save();
+      }
+    };
+    get("download").onclick = () => {
+      const escape = (v) =>
+        '"' +
+        String(v)
+          .replace(/^([\s]*[=+@-])/, "'$1")
+          .replaceAll('"', '""') +
+        '"';
+      const csv = [Object.keys(entries[0]), ...entries.map(Object.values)]
+        .map((r) => r.map(escape).join(","))
+        .join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+      a.download = "CT14.csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+    render();
+  </script>
+</html>

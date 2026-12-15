@@ -18,7 +18,14 @@ export function Access({ children }) {
     }
   }
   useEffect(() => {
+    function expired() {
+      sessionStorage.removeItem("lt-access");
+      setRole("");
+      fail({ status: 401, expired: true });
+    }
+    window.addEventListener("lt-session-expired", expired);
     authenticate();
+    return () => window.removeEventListener("lt-session-expired", expired);
   }, []);
   if (role) return <Role.Provider value={role}>{children}</Role.Provider>;
   if (!error) return <div role="status">{en ? "Loading…" : "Đang tải…"}</div>;
@@ -48,6 +55,11 @@ export function Access({ children }) {
             ? "Use the access key for your shift role."
             : "Dùng mã được cấp cho vai trò của bạn trong ca trực."}
         </p>
+        {error.expired && (
+          <p role="alert">
+            {en ? "Session expired. Sign in again." : "Phiên đã hết hạn. Đăng nhập lại để tiếp tục."}
+          </p>
+        )}
         <label>
           {en ? "Role access key" : "Mã truy cập theo vai trò"}
           <input

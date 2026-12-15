@@ -1,3 +1,4 @@
+import { stamp, inputTime, localISO, elapsed } from "./time";
 import React, { useState } from "react";
 import { ClipboardList, Save, Waypoints, Play, FilePenLine, ShieldCheck } from "lucide-react";
 import { formData, clock, seconds, send } from "./common";
@@ -43,7 +44,10 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
   const leak = form.type === "leak";
   const link = geo?.links.find((l) => l.id === form.pipe_id && l.type === "pipe");
   const iso = !editing && c?.isolation;
+  const [dated, setDated] = useState(!!initial.origin);
   const invalidTime =
+    (dated && !form.origin) ||
+    (leak && form.start_time < 0) ||
     form.planned_start <= 0 ||
     form.planned_end <= form.planned_start ||
     form.planned_end >= form.duration ||
@@ -56,16 +60,30 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
     open(saved);
     if (alsoIsolate) open(await send("cases/" + saved.id + "/isolation", { revision: saved.revision }));
   }
-  const choose = (pipe_id) => update({ pipe_id, unavailable: [] });
+  const choose = (pipe_id) => {
+    if (
+      c?.plan_id &&
+      form.pipe_id === c.pipe_id &&
+      pipe_id !== c.pipe_id &&
+      !confirm(
+        t(
+          "Đổi ống và lưu sẽ cần tính lại phương án. Tiếp tục?",
+          "Saving a new pipe will invalidate the plan. Continue?",
+        ),
+      )
+    )
+      return;
+    update({ pipe_id, unavailable: [] });
+  };
   const time = (key, label) => (
     <label>
       {label}
       <input
-        type="time"
+        type={form.origin ? "datetime-local" : "time"}
         required
         step="300"
-        value={clock(form[key])}
-        onChange={(e) => e.target.value && update({ [key]: seconds(e.target.value) })}
+        value={inputTime(form, form[key])}
+        onChange={(e) => e.target.value && update({ [key]: elapsed(form, e.target.value) })}
       />
     </label>
   );
@@ -84,7 +102,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
                 : t("Vẫn còn đường cấp", "Remaining supply path")}
             </b>
             <p>
-              {clock(c.planned_start)} → {clock(c.planned_end)} · {iso.disconnected.length}{" "}
+              {stamp(c, c.planned_start)} → {stamp(c, c.planned_end)} · {iso.disconnected.length}{" "}
               {t("nút tách nguồn", "disconnected nodes")}
             </p>
             {c.unavailable.length > 0 && (
@@ -140,6 +158,39 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
           </h2>
           <fieldset disabled={busy} className="block">
             <PipeField geo={geo} value={form.pipe_id} change={choose} t={t} locked={!!c?.alert} />
+            {!c?.alert && (
+              <>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    checked={dated}
+                    onChange={(e) => {
+                      setDated(e.target.checked);
+                      update({ origin: null });
+                    }}
+                  />
+                  {t("Dùng ngày giờ cụ thể", "Use calendar dates")}
+                </label>
+                {dated && (
+                  <label>
+                    {t("Gốc diễn tập (UTC+7)", "Exercise origin (UTC+7)")}
+                    <input
+                      type="datetime-local"
+                      required
+                      step="300"
+                      value={form.origin?.slice(0, 16) || ""}
+                      onChange={(e) => update({ origin: localISO(e.target.value) })}
+                    />
+                    <small>
+                      {t(
+                        "Nhập mốc trước khi dừng ống. Mô hình tính từ đầu ngày.",
+                        "Choose a time before closure. Model starts from midnight.",
+                      )}
+                    </small>
+                  </label>
+                )}
+              </>
+            )}
             <div className="row">
               {time("planned_start", t("Đóng van", "Close"))}
               {time("planned_end", t("Mở lại", "Reopen"))}
@@ -147,7 +198,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
             {invalidTime && (
               <p role="alert">
                 {t(
-                  "Chọn giờ đóng sau 00:00, từ lúc rò nếu có. Giờ mở lại phải sau giờ đóng và trước khi kết thúc mô phỏng.",
+                  "Chọn gốc thời gian trước giờ đóng, giờ rò trong kỳ và không sau giờ đóng. Mở lại sau giờ đóng và trước cuối kỳ.",
                   "Close after midnight and at or after leak onset. Reopen before the simulation ends.",
                 )}
               </p>
@@ -285,12 +336,19 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
           geo={geo}
           pipe={form.pipe_id}
           actions={iso?.actions}
+          remaining={iso?.remaining_path}
           area={iso?.disconnected}
           onPipe={!iso && !busy && !c?.alert ? choose : null}
           t={t}
         />
         <section className="panel block">
           <span className="muted">
+            {leak && (
+              <b>
+                {t("Dữ liệu rò giả định", "Assumed leak")} · {form.area} m² · {form.position_percent}% ·{" "}
+                {stamp(form, form.start_time)}.{" "}
+              </b>
+            )}
             {iso
               ? t(
                   "Mô phỏng để xem khu nào thiếu nước khi cô lập.",

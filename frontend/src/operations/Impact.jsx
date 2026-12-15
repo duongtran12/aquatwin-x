@@ -1,3 +1,4 @@
+import { stamp } from "./time.js";
 import React, { useState, useEffect } from "react";
 import {
   Play,
@@ -117,7 +118,7 @@ export default function Impact({ record: c, t, edit }) {
                   </button>
                 ))}
               </div>
-              <strong>{pending ? t("Đang tải…", "Loading…") : clock(frame.time_seconds)}</strong>
+              <strong>{pending ? t("Đang tải…", "Loading…") : stamp(c, frame.time_seconds)}</strong>
             </div>
             <NetworkDiagram
               geo={geo}
@@ -142,7 +143,7 @@ export default function Impact({ record: c, t, edit }) {
                   >
                     {playing ? <Pause /> : <Play />}
                   </button>
-                  <b data-testid="time">{clock(frame.time_seconds)}</b>
+                  <b data-testid="time">{stamp(c, frame.time_seconds)}</b>
                   <input
                     aria-label={t("Thời điểm", "Time")}
                     type="range"
@@ -152,7 +153,7 @@ export default function Impact({ record: c, t, edit }) {
                     value={time}
                     onChange={(e) => go(+e.target.value)}
                   />
-                  {clock(c.duration)}
+                  {stamp(c, c.duration)}
                 </div>
                 <div className="row between">
                   {[
@@ -161,7 +162,7 @@ export default function Impact({ record: c, t, edit }) {
                     [c.planned_end, t("Mở lại", "Reopen")],
                   ].map(([s, l]) => (
                     <button key={s} onClick={() => go(s)} aria-pressed={s === frame.time_seconds}>
-                      {l} · {clock(s)}
+                      {l} · {stamp(c, s)}
                     </button>
                   ))}
                 </div>
@@ -184,7 +185,7 @@ export default function Impact({ record: c, t, edit }) {
                         : t("Mở", "Open")}
                   </b>
                   <span>
-                    {clock(a.close_at)} → {clock(a.reopen_at)}
+                    {stamp(c, a.close_at)} → {stamp(c, a.reopen_at)}
                   </span>
                 </div>
               ))}
@@ -195,7 +196,7 @@ export default function Impact({ record: c, t, edit }) {
               )}
               {c.alert && (
                 <p className="muted">
-                  AI · {clock(c.alert.detected_at)} · {c.verified_by} ·{" "}
+                  AI · {stamp(c, c.alert.detected_at)} · {c.verified_by} ·{" "}
                   {summary.replay?.matched
                     ? t("Đã khớp tín hiệu", "Signals matched")
                     : t("Kịch bản khác", "Variant")}
@@ -207,19 +208,49 @@ export default function Impact({ record: c, t, edit }) {
             <section className="panel">
               <h2>
                 <ChartNoAxesCombined />
-                {t("Tác động tại", "Impact at")} {clock(frame.time_seconds)}
+                {t("Tác động tại", "Impact at")} {stamp(c, frame.time_seconds)}
                 <small>WNTR · PDD</small>
               </h2>
               <p className="finding">
-                {stats.out || stats.weak || stats.short || stats.unknown
+                {stats.unknown
                   ? t(
-                      "Kiểm tra các nút bị ảnh hưởng và thời gian gián đoạn bên dưới.",
-                      "Check affected nodes and interruption times below.",
+                      "Chưa đủ dữ liệu. Kiểm tra trước khi trình.",
+                      "Incomplete data. Check before submitting.",
                     )
-                  : t(
-                      "Tất cả nút có nhu cầu đều được cấp đủ nước.",
-                      "All demand nodes have full supply.",
-                    )}
+                  : stats.out || stats.weak || stats.short
+                    ? t("Dự báo", "Forecast") +
+                      " · " +
+                      (stats.out || 0) +
+                      t(" nút mất cấp, ", " out, ") +
+                      (stats.weak || 0) +
+                      t(" nước yếu, ", " low pressure, ") +
+                      (stats.short || 0) +
+                      t(" thiếu lượng.", " shortfall.")
+                    : t(
+                        "Tất cả nút có nhu cầu đều được cấp đủ nước.",
+                        "All demand nodes have full supply.",
+                      )}
+                {Object.keys(summary.intervals).length > 0 && (
+                  <span className="impact-times">
+                    {t("Trong ca", "During shift")} ·{" "}
+                    {Object.entries(summary.intervals)
+                      .slice(0, 3)
+                      .map(
+                        ([id, entries]) =>
+                          id +
+                          " " +
+                          entries.map((v) => stamp(c, v.start) + "–" + stamp(c, v.end)).join(", "),
+                      )
+                      .join(" · ")}
+                    {Object.keys(summary.intervals).length > 3 ? " …" : ""}
+                  </span>
+                )}
+                {c.priority?.length > 0 && (
+                  <b>
+                    {t("Ưu tiên", "Priority")} ·{" "}
+                    {c.priority.map((n) => n + " " + names[frame.nodes[n]?.status]).join(", ")}
+                  </b>
+                )}
               </p>
               <div className="stats">
                 {["ok", "weak", "out", "short", "monitor", "unknown"].map((s) => (
@@ -300,7 +331,7 @@ export default function Impact({ record: c, t, edit }) {
                 )}
                 {summary.intervals[node]?.map((r) => (
                   <p key={r.start}>
-                    {names[r.status]} · {clock(r.start)}–{clock(r.end)} ·{" "}
+                    {names[r.status]} · {stamp(c, r.start)}–{stamp(c, r.end)} ·{" "}
                     {Math.round((r.end - r.start) / 60)} {t("phút", "min")}
                     <br />
                     {names.baseline} · {names[r.baseline]}

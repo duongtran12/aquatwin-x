@@ -1,0 +1,246 @@
+import React, { useState, useEffect } from "react";
+import { ArrowRight, ChevronLeft } from "lucide-react";
+import Comparison from "./Comparison";
+import Ticket from "./Ticket";
+import Handover from "./Handover";
+import Impact from "./Impact";
+import { Field } from "./Field";
+import { Exports } from "./Archive";
+import { Coordination, ShiftLog } from "./Coordination";
+import { taskNames } from "./WorkQueue";
+import { stamp } from "./time";
+
+function step(c) {
+  if (c.state === "closed") return ["viewer", "closed", "impact"];
+  if (c.needs_reconciliation) return ["engineer", "reconcile", "dispatch"];
+  if (c.state === "pending") return ["lead", "review", "review"];
+  if (c.work) {
+    if (!c.dispatch) return ["lead", "assign", "dispatch"];
+    if (!c.dispatch.accepted) return ["field", "accept", "dispatch"];
+    const p = c.progress;
+    if (p?.stuck) return ["field", "replan", "log"];
+    if (!p?.repaired) return ["field", p && !p.isolate.length ? "repair" : "isolate", "log"];
+    if (p.restore.length) return ["field", "restore", "log"];
+    if (Object.keys(p.pending).length) return ["field", "reading", "log"];
+    return ["lead", "close", "log"];
+  }
+  return ["engineer", c.state, c.plan_id ? "impact" : "prepare"];
+}
+
+export default function WorkCase(props) {
+  const { record: c, t, role, engineer, edit, geo, busy, back } = props;
+  const names = taskNames(t);
+  const [owner, task, stage] = step(c);
+  const isLead = ["local", "lead"].includes(role);
+  const mine = role === "local" || owner === role;
+  const defaultTab = c.handoff ? "receive" : c.notice_due && isLead ? "notice" : stage;
+  const [tab, set] = useState(defaultTab);
+  const [preview, view] = useState(null);
+  const [changed] = useState(() => Number(sessionStorage.getItem("seen:" + c.id) || 0));
+  useEffect(() => {
+    sessionStorage.setItem("seen:" + c.id, String(c.revision));
+  }, [c.id, c.revision]);
+  const work = c.work,
+    locked = !!c.handoff,
+    closed = c.state === "closed";
+  const unsent = !!localStorage.getItem("field:" + c.id);
+  const canTransfer = mine && !closed && !locked && task !== "accept" && !unsent;
+  const change = (k) => {
+    if (
+      k !== tab &&
+      document.querySelector("[data-dirty=true]") &&
+      !confirm(t("Bỏ thay đổi chưa lưu?", "Discard unsaved changes?"))
+    )
+      return;
+    set(k);
+    view(null);
+  };
+  const previewCase = preview ? { ...c, ...preview } : c;
+  const picked = c.options?.find((o) => o.plan_id === c.plan_id);
+  const tabs = [
+    ["prepare", t("Chuẩn bị", "Prepare"), !c.plan_id && !c.needs_reconciliation],
+    ["impact", t("Tác động", "Impact"), c.plan_id],
+    ["review", t("Phương án", "Plan"), c.plan_id],
+    ["dispatch", t("Giao nhận", "Dispatch"), work || c.needs_reconciliation],
+    ["log", t("Hiện trường", "Field"), work],
+    ["notice", t("Thông báo", "Notice"), work],
+    ["exports", t("Hồ sơ ca", "Case files"), true],
+    ["transfer", t("Giao ca", "Transfer shift"), canTransfer],
+    ["receive", t("Nhận ca", "Receive shift"), locked],
+  ].filter((row) => row[2]);
+  const next = locked ? "receive" : defaultTab === "notice" ? "notice" : task;
+  const focusReview =
+    tab === "impact" && !preview && mine && !locked && c.state === "simulated" && !picked?.reason;
+  const kind =
+    task === "reconcile"
+      ? "reconcile"
+      : c.dispatch && !c.dispatch.accepted && mine
+        ? "accept"
+        : "assign";
+  const coord = (kind) => <Coordination {...props} kind={kind} key={kind} />;
+  const canAct = !closed && !locked && mine;
+  const changes = c.coordination?.at(-1),
+    latest = c.field?.at(-1);
+  return (
+    <>
+      <div className="case-next">
+        <button onClick={back} disabled={!!busy}>
+          <ChevronLeft />
+          {t("Việc trong ca", "Shift work")}
+        </button>
+        <span role="status">
+          <b>
+            {closed
+              ? t("Đã chốt · Chỉ đọc", "Closed · Read only")
+              : names[defaultTab === "notice" ? "lead" : owner] + " · " + names[next]}
+          </b>
+          {locked && " · " + c.handoff.operator + " → " + c.handoff.recipient}
+          {c.state === "returned" && " · " + c.decisions.at(-1).request.reason}
+          {c.dispatch && " · " + c.dispatch.team + " / " + c.dispatch.recipient}
+          {task === "reading" &&
+            " · " +
+              Object.keys(c.progress.pending).length +
+              "/" +
+              work.points.length +
+              t(" điểm còn thiếu", " points pending")}
+          {!mine && !closed && !locked && (
+            <small>
+              {t(
+                "Đang chờ vai phụ trách. Có thể quay về danh sách việc.",
+                "Waiting for the responsible role. You may return to your work list.",
+              )}
+            </small>
+          )}
+        </span>
+        {focusReview && (
+          <button disabled={!!busy} className="primary" onClick={() => change("review")}>
+            {t("Xem và trình phương án", "Review and submit")}
+            <ArrowRight />
+          </button>
+        )}
+      </div>
+      {changed > 0 && changed < c.revision && (
+        <small>
+          {t("Từ lần xem trước", "Since last view")} · v{changed} → v{c.revision} · {names[c.state]} ·{" "}
+          {latest?.note || changes?.note || c.decisions?.at(-1)?.request.reason || c.pipe_id}
+        </small>
+      )}
+      {c.extended_until && (
+        <div className="note wrap">
+          {t("Dự kiến mới", "Revised end")} · {stamp(c, c.extended_until * 60)} ·{" "}
+          {t("Chưa có dự báo cho khoảng gia hạn.", "No forecast for the extension.")}{" "}
+          {c.notice_due && t("Cần rà soát thông báo.", "Review notice required.")}
+        </div>
+      )}
+      {unsent && tab !== "log" && (
+        <p role="alert">
+          {t(
+            "Có ghi nhận chưa đồng bộ trên máy. Mở Hiện trường để đối chiếu.",
+            "Local entry awaiting sync. Open Field to check.",
+          )}
+        </p>
+      )}
+      <div className="case-tabs">
+        {tabs.map(([k, name]) => (
+          <button key={k} disabled={!!busy} aria-pressed={tab === k} onClick={() => change(k)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === "prepare" &&
+        (engineer && !locked && geo ? (
+          <Ticket {...props} edit={() => edit(true)} />
+        ) : (
+          <div className="panel block">
+            {t("Chờ kỹ sư hoàn thiện phiếu", "Awaiting engineer")} · {c.pipe_id} · {c.notes}
+          </div>
+        ))}
+      {tab === "impact" && (
+        <>
+          {c.state === "simulated" && (
+            <Comparison {...props} engineer={engineer && !locked} preview={preview} view={view} />
+          )}
+          {preview && (
+            <div className="note between">
+              {t("Xem thử · chưa đổi phương án", "Preview · plan unchanged")}
+              <button onClick={() => view(null)}>{t("Về bản đang dùng", "Current plan")}</button>
+            </div>
+          )}
+          <Impact
+            key={previewCase.plan_id}
+            record={previewCase}
+            t={t}
+            edit={
+              engineer && geo && !work && !locked && c.state !== "pending" && !preview
+                ? () => edit(true)
+                : null
+            }
+          />
+        </>
+      )}
+      {tab === "review" && <Handover {...props} busy={!!busy || locked} />}
+      {tab === "dispatch" && (
+        <>
+          {work && <Handover {...props} />}
+          {!locked &&
+            ((isLead && work && !c.dispatch?.accepted && c.state === "approved") ||
+              (canAct && (task === "accept" || task === "reconcile"))) && (
+              <>
+                {canAct && task === "accept" && coord("accept")}
+                {isLead &&
+                  work &&
+                  c.state === "approved" &&
+                  (!c.dispatch ? (
+                    coord("assign")
+                  ) : (
+                    <details>
+                      <summary>{t("Giao lại trước khi nhận", "Reassign before acceptance")}</summary>
+                      {coord("assign")}
+                    </details>
+                  ))}
+                {kind === "reconcile" && coord("reconcile")}
+              </>
+            )}
+          <ShiftLog c={c} t={t} />
+        </>
+      )}
+      {tab === "notice" && (
+        <>
+          <section className="panel block">
+            <b>{t("Dự thảo nội bộ · chưa có địa chỉ hộ", "Internal draft · no customer mapping")}</b>
+            <p>
+              {c.notes || names[c.type]} · {stamp(c, work.start)} – {stamp(c, work.end)}
+            </p>
+            {work.groups.map((g, i) => (
+              <div key={i}>
+                {names[g.status]} · {stamp(c, g.start)} – {stamp(c, g.end)} · {g.nodes.join(", ")}
+              </div>
+            ))}
+            {!work.groups.length && t("Không dự báo nút thiếu nước.", "No predicted deficits.")}
+            {c.notice_review && (
+              <small>
+                {c.notice_review.operator} · {c.notice_review.channel} · {c.notice_review.note}
+              </small>
+            )}
+          </section>
+          {!locked && !closed && isLead && coord("notice")}
+          <Handover {...props} />
+        </>
+      )}
+      {tab === "log" && (
+        <Field
+          {...props}
+          readOnly={!canAct || !c.dispatch?.accepted || (task === "close" && c.notice_due)}
+        />
+      )}
+      {tab === "transfer" && coord("transfer")}
+      {tab === "receive" && (mine ? coord("receive") : <div className="note">{c.handoff.note}</div>)}
+      {tab === "exports" && (
+        <>
+          <ShiftLog c={c} t={t} />
+          <Exports {...props} />
+        </>
+      )}
+    </>
+  );
+}

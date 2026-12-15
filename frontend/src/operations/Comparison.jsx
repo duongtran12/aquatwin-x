@@ -1,3 +1,5 @@
+import { stamp, elapsed } from "./time";
+import NetworkDiagram from "./NetworkDiagram";
 import React, { useState } from "react";
 import { clock, seconds, send } from "./common";
 
@@ -7,8 +9,9 @@ function order(a, b) {
   }
   return 0;
 }
-export default function Comparison({ record: c, t, run, open, busy, engineer }) {
+export default function Comparison({ record: c, geo, t, run, open, busy, engineer, preview, view }) {
   const editable = engineer && c.state === "simulated";
+  const [showPath, setPath] = useState(null);
   const [start, setStart] = useState("");
   const [manual, setManual] = useState(false);
   const [closed, setClosed] = useState(
@@ -52,13 +55,15 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
               key={v.plan_id}
               className="line option"
               disabled={busy || !editable}
-              aria-pressed={v.plan_id === c.plan_id}
-              onClick={() => submit("choice", { plan_id: v.plan_id })}
+              aria-pressed={v.plan_id === (preview?.plan_id || c.plan_id)}
+              onClick={() => view(v.plan_id === c.plan_id ? null : v)}
             >
               <span>
                 {v.plan_id === c.plan_id ? t("Đang chọn · ", "Selected · ") : ""}#{i + 1} ·{" "}
-                {clock(v.planned_start)}–{clock(v.planned_end)} ·{" "}
-                {v.score.map((x) => +x.toFixed(2)).join(" / ")}
+                {stamp(c, v.planned_start)}–{stamp(c, v.planned_end)} · {v.score[0]}{" "}
+                {t("phút-nút mất cấp", "outage node-min")} · {v.score[1]}{" "}
+                {t("phút-nút thiếu", "deficit node-min")} · {v.score[2].toFixed(2)} m³ · {v.score[3]}{" "}
+                {t("thao tác", "actions")}
               </span>
               <span>
                 {v.isolation.actions
@@ -72,14 +77,62 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
           ))}
         </>
       )}
+      {preview && editable && (
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={() => submit("choice", { plan_id: preview.plan_id })}
+        >
+          {t("Dùng phương án này", "Use this plan")}
+        </button>
+      )}
       {[...c.options, ...(c.rejected || [])]
         .filter((v) => v.reason)
         .map((v, i) => (
           <div className="warn" key={i}>
-            {reasons[v.reason]} · {v.path?.join(" → ") || v.detail || v.affected?.join(", ")}
+            <b>
+              {t("Phương án bị loại", "Rejected plan")} · {reasons[v.reason]}
+            </b>
+            {v.path?.length && geo ? (
+              <>
+                <p>
+                  {t(
+                    "Vẫn còn nước vào ống cần sửa. Kết quả bên dưới thuộc phương án đang chọn.",
+                    "Supply still reaches the repair pipe. The impact below is for the selected plan.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  aria-expanded={showPath === i}
+                  onClick={() => setPath(showPath === i ? null : i)}
+                >
+                  {showPath === i
+                    ? t("Ẩn đường cấp", "Hide path")
+                    : t("Xem đường còn cấp", "Show remaining path")}
+                </button>
+                {showPath === i && (
+                  <>
+                    <NetworkDiagram
+                      geo={geo}
+                      pipe={c.pipe_id}
+                      remaining={v.path}
+                      searchable={false}
+                      t={t}
+                      sourceLabel={t(
+                        "Phương án bị loại · sơ đồ kết nối",
+                        "Rejected plan · connectivity",
+                      )}
+                    />
+                    <small>{v.path.join(" → ")}</small>
+                  </>
+                )}
+              </>
+            ) : (
+              <p>{v.path?.join(" → ") || v.detail || v.affected?.join(", ")}</p>
+            )}
           </div>
         ))}
-      {editable && (
+      {editable && (c.type === "maintenance" || manual || !c.standby?.length) && (
         <details>
           <summary>{t("Thử phương án khác", "Try alternatives")}</summary>
           <fieldset disabled={busy} className="block">
@@ -111,7 +164,7 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
                 <label>
                   {t("Thử thêm giờ dừng", "Additional start time")}
                   <input
-                    type="time"
+                    type={c.origin ? "datetime-local" : "time"}
                     step="300"
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
@@ -120,6 +173,7 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
               )
             )}
             <button
+              disabled={busy || (!manual && c.type === "leak")}
               onClick={() =>
                 submit(
                   "compare",
@@ -131,7 +185,7 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
                           .filter(Boolean),
                         opened,
                       }
-                    : { alternate_start: start ? seconds(start) : null },
+                    : { alternate_start: start ? elapsed(c, start) : null },
                 )
               }
             >

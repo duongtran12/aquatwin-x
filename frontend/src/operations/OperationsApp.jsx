@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
   Bell,
+  Map,
   House,
   ClipboardList,
   History,
@@ -13,14 +14,13 @@ import {
 } from "lucide-react";
 import { languages, translate } from "../i18n";
 import { request, getNetwork } from "../api/client";
-import { Overview, NextStep } from "./Overview";
+import { Overview } from "./Overview";
+import WorkCase from "./WorkCase";
+import WorkQueue, { Emergency } from "./WorkQueue";
+import { stamp } from "./time";
 import { labels, draft, formData, caseCode, clock } from "./common";
 import Ticket from "./Ticket";
-import Impact from "./Impact";
-import Comparison from "./Comparison";
-import Handover from "./Handover";
-import { Field } from "./Field";
-import { Archive, Exports } from "./Archive";
+import { Archive } from "./Archive";
 import { Role, SignOut } from "./Access";
 import Replay from "./Replay";
 
@@ -47,7 +47,7 @@ function Records({ items, t, open, title }) {
             {names[c.type]} · {c.pipe_id}
           </span>
           <span>
-            {clock(c.planned_start)} – {clock(c.planned_end)}
+            {stamp(c, c.planned_start)} – {stamp(c, c.planned_end)}
           </span>
           <span className={"pill " + c.state}>{names[c.state]}</span>
           <ChevronRight />
@@ -64,14 +64,18 @@ export default function OperationsApp() {
   const t = (vi, en) => (lang === "vi" ? vi : en || translate(lang, vi));
   const requested = new URLSearchParams(location.search);
   const newTicket = engineer && requested.get("page") === "ticket";
+  const [urgent, setUrgent] = useState(false),
+    [refresh, update] = useState(0);
   const [page, route] = useState(
-      requested.get("page") === "history"
-        ? "history"
-        : engineer && (requested.has("alert") || requested.get("page") === "alerts")
-          ? "alerts"
-          : newTicket
-            ? "ticket"
-            : "home",
+      requested.get("page") === "map"
+        ? "map"
+        : requested.get("page") === "history"
+          ? "history"
+          : engineer && (requested.has("alert") || requested.get("page") === "alerts")
+            ? "alerts"
+            : newTicket
+              ? "ticket"
+              : "home",
     ),
     [items, list] = useState([]),
     [geo, network] = useState(null);
@@ -86,21 +90,25 @@ export default function OperationsApp() {
     ),
     [editing, edit] = useState(false);
   const [error, fail] = useState(""),
+    [conflict, setConflict] = useState(null),
     [busy, wait] = useState(""),
     [reload, retry] = useState(0);
   const names = labels(t);
-  function nav(target, c = null) {
+  function nav(target, c = null, alertId = null) {
     if (
       !c &&
       document.querySelector("[data-dirty=true]") &&
       !window.confirm(t("Rời phiếu và bỏ thay đổi chưa lưu?", "Leave and discard unsaved changes?"))
     )
       return false;
+    setConflict(null);
     route(target);
     fail("");
     select(c);
     edit(false);
-    const path = location.pathname + (c ? "?case=" + c.id : target === "home" ? "" : "?page=" + target);
+    const path =
+      location.pathname +
+      (alertId ? "?alert=" + alertId : c ? "?case=" + c.id : target === "home" ? "" : "?page=" + target);
     if (location.pathname + location.search !== path)
       window.history[location.search === "?page=ticket" && c ? "replaceState" : "pushState"](
         null,
@@ -130,12 +138,24 @@ export default function OperationsApp() {
     }
   }
   async function run(fn, simulation = false) {
+    setConflict(null);
     fail("");
     wait(simulation ? "wntr" : "save");
     try {
       await fn();
     } catch (e) {
-      fail(e.message);
+      if (e.status === 409 && record) {
+        const fresh = await request("/api/cases/" + record.id).catch(() => null);
+        if (fresh && fresh.revision !== record.revision) setConflict(fresh);
+      }
+      fail(
+        e.message === "Case, network or valves changed. Reload before continuing."
+          ? t("Hồ sơ, mạng hoặc van đã thay đổi. Hãy đối chiếu bản mới trước khi tiếp tục.", e.message)
+          : e.message,
+      );
+      requestAnimationFrame(() =>
+        document.querySelector('[role="alert"]')?.scrollIntoView({ block: "center" }),
+      );
     } finally {
       wait("");
     }
@@ -154,13 +174,12 @@ export default function OperationsApp() {
         if (!id) throw err;
         return { elements: null };
       }),
-      request("/api/cases"),
       id ? request("/api/cases/" + encodeURIComponent(id)) : null,
     ])
-      .then(([net, cases, c]) => {
+      .then(([net, c]) => {
         if (alive) {
           network(net.elements);
-          list(cases);
+
           if (c) open(c);
         }
       })
@@ -175,8 +194,21 @@ export default function OperationsApp() {
     };
   }, [reload]);
   useEffect(() => {
+    if (!["map", "history"].includes(page)) return;
+    const ctrl = new AbortController();
+    request("/api/cases", { signal: ctrl.signal })
+      .then((rows) => {
+        if (!ctrl.signal.aborted) list(rows);
+      })
+      .catch((e) => {
+        if (!ctrl.signal.aborted) fail(e.message);
+      });
+    return () => ctrl.abort();
+  }, [page]);
+  useEffect(() => {
     const back = () => {
-      if (location.pathname + location.search === currentPath) return;
+      if (location.pathname + location.search === currentPath && !location.search.includes("alert="))
+        return;
       location.reload();
     };
     const currentPath = location.pathname + location.search;
@@ -194,7 +226,8 @@ export default function OperationsApp() {
     };
   }, [page, record]);
   const modes = {
-    home: t("Tổng quan", "Overview"),
+    home: t("Việc trong ca", "Shift work"),
+    map: t("Bản đồ", "Map"),
     alerts: t("Cảnh báo", "Alerts"),
     ticket: t("Phiếu công việc", "Work case"),
     history: t("Hồ sơ", "Cases"),
@@ -207,7 +240,7 @@ export default function OperationsApp() {
         ? t("Lập phiếu bảo trì", "Schedule maintenance")
         : t("Ghi nhận rò đã xác minh", "Verified leak")
       : page === "home"
-        ? t("Tổng quan vận hành", "Operations overview")
+        ? modes.home
         : modes[page];
   const stage =
     page === "alerts"
@@ -256,6 +289,7 @@ export default function OperationsApp() {
         <nav>
           {[
             [House, "home"],
+            [Map, "map"],
             [Bell, "alerts"],
             [ClipboardList, "ticket"],
             [History, "history"],
@@ -309,9 +343,14 @@ export default function OperationsApp() {
                 </option>
               ))}
             </select>
+            {engineer && (
+              <button className="urgent-open" onClick={() => setUrgent(true)}>
+                {t("Tin khẩn", "Emergency")}
+              </button>
+            )}
             <SignOut t={t} />
           </div>
-          {(current || page === "alerts") && (
+          {((current && !record?.plan_id) || page === "alerts") && (
             <div className="stages">
               {[
                 modes.alerts,
@@ -343,10 +382,44 @@ export default function OperationsApp() {
             </div>
           )}
         </header>
+        {urgent && (
+          <Emergency
+            t={t}
+            onClose={() => {
+              setUrgent(false);
+              update((n) => n + 1);
+            }}
+          />
+        )}
         <div className="content stack">
           {error && (
             <div role="alert">
               {t("Chưa hoàn thành", "Could not complete")} · {error}
+              {conflict && (
+                <div>
+                  <p>
+                    {t("Đang xem", "Viewing")} v{record.revision} · {record.pipe_id} ·{" "}
+                    {names[record.state]} → {t("Bản đã lưu", "Saved")} v{conflict.revision} ·{" "}
+                    {conflict.pipe_id} · {names[conflict.state]}
+                  </p>
+                  <button
+                    onClick={() => {
+                      if (
+                        !document.querySelector("[data-dirty=true]") ||
+                        window.confirm(
+                          t(
+                            "Bỏ sửa đổi trên màn hình để tải bản mới?",
+                            "Discard unsaved changes to open the latest version?",
+                          ),
+                        )
+                      )
+                        open(conflict);
+                    }}
+                  >
+                    {t("Mở bản mới", "Open newer version")}
+                  </button>
+                </div>
+              )}
               <button
                 onClick={() => {
                   if (!geo) retry(reload + 1);
@@ -365,7 +438,7 @@ export default function OperationsApp() {
                 : t("Đang tải…", "Loading…")}
             </div>
           )}
-          {!geo && !busy && !error && page !== "history" && (
+          {!geo && !busy && !error && page !== "home" && page !== "history" && (
             <div role="alert">
               {t(
                 "Mạng hiện tại chưa tải được. Có thể tra cứu hồ sơ đã lưu.",
@@ -374,7 +447,13 @@ export default function OperationsApp() {
               <button onClick={() => retry(reload + 1)}>{t("Thử lại", "Retry")}</button>
             </div>
           )}
-          {geo && page === "home" && (
+          {page === "home" && !requested.has("case") && (
+            <WorkQueue
+              {...{ role, t, start, open, run, refresh }}
+              alerts={(id) => nav("alerts", null, id)}
+            />
+          )}
+          {geo && page === "map" && (
             <Overview {...{ geo, items, open, start, role, t, Records }} alerts={() => nav("alerts")} />
           )}
           {page === "history" && <Archive {...{ items, open, t, Records }} />}
@@ -382,15 +461,12 @@ export default function OperationsApp() {
             <Replay {...{ geo, t, open, manual }} resume={location.search.includes("alert=")} />
           )}
           {current &&
-            (record?.plan_id && !editing ? (
-              <React.Fragment key={record.plan_id}>
-                <NextStep c={record} role={role} t={t} editing={editing} />
-                <Comparison {...{ record, t, run, open, busy, engineer }} />
-                <Impact record={record} edit={engineer && geo ? () => edit(true) : null} t={t} />
-                <Handover {...{ record, t, run, open, busy }} />
-                {record.work && <Field key={record.revision} {...{ record, t, run, open, busy }} />}
-                <Exports {...{ record, run, t }} />
-              </React.Fragment>
+            (record && !editing ? (
+              <WorkCase
+                key={record.id + "-" + record.revision}
+                {...{ record, role, engineer, geo, t, run, open, busy, edit, initial, editing }}
+                back={() => nav("home")}
+              />
             ) : !geo ? (
               <p>{t("Không tải được mạng", "Network unavailable")}</p>
             ) : !engineer ? (

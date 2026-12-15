@@ -1,8 +1,9 @@
+import { stamp, inputTime, elapsed, dateText } from "./time";
 import React, { useState } from "react";
 import { clock, send } from "./common";
 import { Role } from "./Access";
 
-export function Field({ record: c, t, run, open, busy }) {
+export function Field({ record: c, t, run, open, busy, readOnly }) {
   const work = c.work;
   const log = c.field || [];
   const state = c.progress || {
@@ -30,8 +31,15 @@ export function Field({ record: c, t, run, open, busy }) {
   steps.push("replan");
   const role = React.useContext(Role);
   if (role !== "local") steps = steps.filter((s) => role === (s === "close" ? "lead" : "field"));
+  if (readOnly) steps = [];
   const storage = "field:" + c.id;
   const [saved, save] = useState(() => JSON.parse(localStorage.getItem(storage) || "null"));
+  React.useEffect(() => {
+    if (saved && log.some((e) => e.event_id === saved.event_id)) {
+      localStorage.removeItem(storage);
+      save(null);
+    }
+  }, [saved, log, storage]);
   const [op, select] = useState(steps[0]);
   const [operator, setOperator] = useState(role === "lead" ? "" : log.at(-1)?.operator || "");
   function sync(payload) {
@@ -55,6 +63,14 @@ export function Field({ record: c, t, run, open, busy }) {
     )
       return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
+    for (const k of ["minute", "expected_end"]) {
+      if (fields[k]) fields[k] = elapsed(c, fields[k]) / 60 + Number(fields[k + "_day"] || 0) * 1440;
+      delete fields[k + "_day"];
+    }
+    if (localStorage.getItem(storage)) {
+      save(JSON.parse(localStorage.getItem(storage)));
+      return;
+    }
     if (
       op === "reading" &&
       (fields.supplied === "false" || Number(fields.pressure_m) < work.required_m) &&
@@ -65,6 +81,21 @@ export function Field({ record: c, t, run, open, busy }) {
         t("Nhập người xử lý cho điểm chưa đủ nước.", "Enter the person following up on this point."),
       );
       owner.reportValidity();
+      return;
+    }
+    if (
+      fields.minute < state.last ||
+      fields.minute > 2880 ||
+      (fields.expected_end != null &&
+        (fields.expected_end > 2880 ||
+          fields.expected_end <= Math.max(fields.minute, c.extended_until || work.end / 60)))
+    ) {
+      const field = e.currentTarget.elements[fields.expected_end != null ? "expected_end" : "minute"];
+      field.setCustomValidity(
+        t("Kiểm tra lại giờ, thứ tự và giới hạn 48 giờ.", "Check time, order and the 48-hour limit."),
+      );
+      field.reportValidity();
+      field.setCustomValidity("");
       return;
     }
     const payload = {
@@ -78,32 +109,48 @@ export function Field({ record: c, t, run, open, busy }) {
     save(payload);
     sync(payload);
   }
+  const timeField = (name, title, mins) => (
+    <div className="field-time">
+      <label>
+        {title}
+        <input
+          type={c.origin ? "datetime-local" : "time"}
+          name={name}
+          required
+          step={60}
+          defaultValue={inputTime(c, mins * 60)}
+        />
+      </label>
+      {!c.origin && (
+        <select
+          aria-label={title + t(" · ngày", " · day")}
+          name={name + "_day"}
+          defaultValue={Math.floor(mins / 1440)}
+        >
+          <option value={0}>{t("Ngày diễn tập", "Exercise day")}</option>
+          <option value={1}>{t("Ngày kế tiếp", "Next day")}</option>
+          <option value={2}>+2</option>
+        </select>
+      )}
+    </div>
+  );
   return (
     <section className="panel" id="field" tabIndex="-1">
       <h2>
         {t("Nhật ký hiện trường", "Field log")}
-        <small>{t("Diễn tập · phút từ 00:00", "Exercise · minutes since 00:00")}</small>
+        <small>{t("Diễn tập · chỉ ghi nhật ký", "Exercise · log only")}</small>
       </h2>
       <div className="block">
         <b>
-          {t("Dự kiến", "Planned")} · {clock(work.start)} → {clock(work.end)} · {work.required_m} m
+          {t("Dự kiến", "Planned")} · {stamp(c, work.start)} → {stamp(c, work.end)} · {work.required_m} m
         </b>
-        {log.map((e) => (
-          <div key={e.event_id} className="line">
-            <strong>
-              {clock(e.minute * 60)} · {actions[e.action]} {e.asset} {e.actual_status}
-            </strong>
-            {e.pressure_m != null && (
-              <span>
-                {e.pressure_m} m · {e.supplied ? t("Có nước", "Supply") : t("Mất nước", "Outage")}
-              </span>
-            )}
-            {e.expected_end && <span>→ {clock(e.expected_end * 60)}</span>}
-            <span>
-              {e.operator} · {e.note}
-            </span>
+
+        {state.repaired && (
+          <div className="note">
+            {work.points.length - pending.length}/{work.points.length}{" "}
+            {t("điểm đã đạt", "checks passed")} · {t("Ngưỡng", "Target")} {work.required_m} m
           </div>
-        ))}
+        )}
         {state.repaired && pending.length > 0 && (
           <div className="warn">
             {t("Còn kiểm tra", "Pending")} · {pending.map((n) => n + " " + state.pending[n]).join(", ")}
@@ -111,9 +158,12 @@ export function Field({ record: c, t, run, open, busy }) {
         )}
         {saved && ["local", saved.action === "close" ? "lead" : "field"].includes(role) && (
           <div className="note wrap">
-            {t("Đã lưu trên máy", "Saved locally")} · {actions[saved.action]} {saved.asset} ·{" "}
-            {saved.note}
-            <button disabled={busy || saved.revision !== c.revision} onClick={() => sync(saved)}>
+            {t("Chờ gửi · chỉ lưu trên máy", "Awaiting sync · saved locally")} · {actions[saved.action]}{" "}
+            {saved.asset} · {saved.note}
+            <button
+              disabled={readOnly || busy || saved.revision !== c.revision}
+              onClick={() => sync(saved)}
+            >
               {t("Gửi lại", "Retry sync")}
             </button>
             {saved.revision !== c.revision &&
@@ -140,14 +190,20 @@ export function Field({ record: c, t, run, open, busy }) {
                   "Valve stuck. Replan for engineering review.",
                 )
               : t(
-                  "Nhập phút tính từ 00:00, ví dụ 120 là 02:00.",
-                  "Enter minutes after midnight, e.g. 120 means 02:00.",
+                  "Ghi giờ thực hiện. Chỉ xác nhận sau khi đã kiểm tra.",
+                  "Log the time performed. Confirm after verification.",
                 )}
           </p>
         )}
         {!saved && steps.length > 0 && c.state !== "closed" && (
-          <form onSubmit={submit} onInput={(e) => e.currentTarget.elements.owner?.setCustomValidity("")}>
-            <fieldset disabled={!!busy} className="row wrap">
+          <form
+            onSubmit={submit}
+            onInput={(e) => {
+              e.currentTarget.dataset.dirty = "true";
+              e.currentTarget.elements.owner?.setCustomValidity("");
+            }}
+          >
+            <fieldset disabled={!!busy} className="ct-fields">
               <label>
                 {t("Ghi nhận", "Event")}
                 <select value={op} onChange={(e) => select(e.target.value)}>
@@ -158,17 +214,7 @@ export function Field({ record: c, t, run, open, busy }) {
                   ))}
                 </select>
               </label>
-              <label>
-                {t("Phút thực hiện", "Actual minute")}
-                <input
-                  type="number"
-                  name="minute"
-                  required
-                  min={state.last}
-                  max="2880"
-                  defaultValue={state.last || work.start / 60}
-                />
-              </label>
+              {timeField("minute", t("Giờ thực hiện", "Performed at"), state.last || work.start / 60)}
               {["isolate", "restore", "stuck"].includes(op) && (
                 <label>
                   {t("Van", "Valve")}
@@ -179,18 +225,18 @@ export function Field({ record: c, t, run, open, busy }) {
                   </select>
                 </label>
               )}
-              {op === "extend" && (
-                <label>
-                  {t("Phút kết thúc mới", "New end minute")}
-                  <input name="expected_end" type="number" required />
-                </label>
-              )}
+              {op === "extend" &&
+                timeField(
+                  "expected_end",
+                  t("Giờ kết thúc mới", "New end"),
+                  Math.max(c.extended_until || work.end / 60, state.last) + 30,
+                )}
               {op === "reading" && (
                 <>
                   <label>
                     {t("Điểm đo", "Measurement node")}
                     <select name="asset" defaultValue={pending[0]}>
-                      {work.points.map((n) => (
+                      {[...pending, ...work.points.filter((n) => !pending.includes(n))].map((n) => (
                         <option key={n}>{n}</option>
                       ))}
                     </select>
@@ -230,6 +276,34 @@ export function Field({ record: c, t, run, open, busy }) {
             </fieldset>
           </form>
         )}
+        <details open={readOnly || !steps.length}>
+          <summary>
+            {t("Thao tác đã ghi", "Saved entries")} · {log.length}
+          </summary>
+          {log
+            .slice()
+            .reverse()
+            .map((e) => (
+              <div className="line" key={e.event_id}>
+                <strong>
+                  {stamp(c, e.minute * 60)} · {actions[e.action]} {e.asset} {e.actual_status}
+                </strong>
+                {e.pressure_m != null && (
+                  <span>
+                    {e.pressure_m} m · {e.supplied ? t("Có nước", "Supply") : t("Mất nước", "Outage")}{" "}
+                    {e.owner}
+                  </span>
+                )}
+                {e.expected_end && <span>→ {stamp(c, e.expected_end * 60)}</span>}
+                <span>
+                  {e.operator} · {e.note}
+                </span>
+                <small>
+                  {t("Đồng bộ", "Synced")} {dateText(e.at, true)} UTC+7
+                </small>
+              </div>
+            ))}
+        </details>
       </div>
     </section>
   );

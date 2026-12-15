@@ -1,0 +1,489 @@
+import React, { useState, useEffect, useRef } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  RefreshCw,
+  RadioTower,
+  Wrench,
+  MapPin,
+  ClipboardList,
+  Inbox,
+  TriangleAlert,
+} from "lucide-react";
+import { request } from "../api/client";
+import { clock, send, labels } from "./common";
+import { dateText, localISO } from "./time";
+import "./shift.css";
+
+export function taskNames(t) {
+  return {
+    ...labels(t),
+    verify: t("Xác minh nghi rò", "Verify possible leak"),
+    monitoring: t("Kiểm tra lại tín hiệu", "Check readings again"),
+    false_alarm: t("Đã đóng báo nhầm", "False alarm closed"),
+    reconcile: t("Đối chiếu trạng thái van", "Reconcile valve positions"),
+    isolated_plan: t("Xem dự báo cấp nước", "Forecast supply"),
+    simulated: t("Đánh giá tác động", "Review impact"),
+    excluded: t("Chỉnh phương án bị loại", "Resolve excluded plan"),
+    draft: t("Hoàn thiện phiếu", "Finish case"),
+    returned: t("Sửa phiếu bị trả", "Revise returned case"),
+    blocked: t("Kiểm tra đường còn cấp", "Check remaining supply"),
+    review: t("Duyệt phương án", "Review plan"),
+    assign: t("Giao đội hiện trường", "Dispatch team"),
+    accept: t("Nhận phiếu", "Accept work order"),
+    isolate: t("Ghi thao tác theo phiếu", "Record valve actions"),
+    repair: t("Xác nhận sửa xong", "Confirm repair"),
+    restore: t("Ghi khôi phục van", "Record restoration"),
+    reading: t("Kiểm tra cấp lại", "Verify supply"),
+    replan: t("Xử lý van kẹt", "Resolve stuck valve"),
+    close: t("Đối chiếu và chốt", "Review and close"),
+    notice: t("Rà soát thông báo", "Review notice"),
+    receive: t("Nhận bàn giao ca", "Receive shift"),
+    forwarded: t("Đã chuyển xử lý khẩn", "Emergency referred"),
+    alert: t("Nghi rò", "Possible leak"),
+    emergency: t("Tin khẩn", "Emergency"),
+    engineer: t("Kỹ sư", "Engineer"),
+    lead: t("Trưởng ca", "Shift lead"),
+    field: t("Hiện trường", "Field team"),
+    mine: t("Đến lượt tôi", "My turn"),
+    waiting: t("Đang chờ", "Waiting"),
+    done: t("Đã xong", "Done"),
+  };
+}
+
+export function Emergency({ t, onClose }) {
+  const [id] = useState(() => crypto.randomUUID()),
+    [saving, wait] = useState(false),
+    [error, fail] = useState(""),
+    [sent, done] = useState(null);
+  const dialog = useRef();
+  useEffect(() => {
+    dialog.current.showModal();
+  }, []);
+  async function submit(e) {
+    e.preventDefault();
+    const fields = Object.fromEntries(new FormData(e.currentTarget));
+    wait(true);
+    fail("");
+    try {
+      done(
+        await send("emergencies", { ...fields, occurred: localISO(fields.occurred), request_id: id }),
+      );
+    } catch (err) {
+      fail(err.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <dialog
+      className="urgent"
+      ref={dialog}
+      aria-labelledby="urgent-title"
+      onClose={onClose}
+      onCancel={(e) => {
+        if (saving) e.preventDefault();
+      }}
+    >
+      <h2 id="urgent-title">
+        <TriangleAlert />
+        {t("Ghi nhận chuyển tin khẩn", "Record emergency referral")}
+      </h2>
+      {sent ? (
+        <div role="status" className="note">
+          {t("Đã lưu chuyển tin cho", "Recorded referral to")} {sent.recipient} · KC-
+          {sent.id.slice(0, 6).toUpperCase()}
+        </div>
+      ) : (
+        <form onSubmit={submit} className="block">
+          <p>
+            {t(
+              "Chuyển tin theo quy trình của đơn vị trước. Đây là nhật ký nội bộ, không gửi tin hay phê duyệt thay.",
+              "Follow your emergency procedure first. This entry only records an existing referral.",
+            )}
+          </p>
+          {Object.entries({
+            source: t("Nguồn tin", "Source"),
+            operator: t("Người tiếp nhận", "Received by"),
+            recipient: t("Đã chuyển đến", "Referred to"),
+            occurred: t("Thời điểm chuyển (UTC+7)", "Referred at (UTC+7)"),
+            note: t("Vị trí và diễn biến", "Location and details"),
+          }).map(([k, l]) => (
+            <label key={k}>
+              {l}
+              <input
+                name={k}
+                type={k === "occurred" ? "datetime-local" : "text"}
+                required
+                maxLength={k === "note" ? 500 : 80}
+              />
+            </label>
+          ))}
+          {error && <p role="alert">{error}</p>}
+          <button disabled={saving} className="primary">
+            {t("Lưu chuyển tin", "Record referral")}
+          </button>
+        </form>
+      )}
+      <button disabled={saving} onClick={() => dialog.current.close()}>
+        {t("Đóng", "Close")}
+      </button>
+    </dialog>
+  );
+}
+
+export default function WorkQueue({ role, t, start, alerts, open, run, refresh }) {
+  const engineer = ["local", "engineer"].includes(role);
+  const key = "ct-list-" + role;
+  const defaults = {
+    query: "",
+    kind: "",
+    day: "",
+    cursor: 0,
+    bucket: role === "viewer" ? "waiting" : "mine",
+  };
+  const [f, filter] = useState(() => JSON.parse(sessionStorage.getItem(key) || "null") || defaults);
+  const [data, set] = useState(null),
+    [pending, wait] = useState(true),
+    [error, fail] = useState(""),
+    [retry, reload] = useState(0),
+    [detail, show] = useState(null);
+  const names = taskNames(t);
+  const change = (fields) => {
+    wait(true);
+    set(null);
+    filter({ ...f, cursor: 0, ...fields });
+    show(null);
+  };
+  useEffect(() => {
+    sessionStorage.setItem(key, JSON.stringify(f));
+    const ctrl = new AbortController();
+    wait(true);
+    fail("");
+    const timer = setTimeout(
+      async () => {
+        try {
+          const res = await request("/api/work-items?" + new URLSearchParams({ ...f, limit: 10 }), {
+            signal: ctrl.signal,
+          });
+          if (!ctrl.signal.aborted) {
+            if (!res.items.length && f.cursor > 0) {
+              change({});
+              return;
+            }
+            set(res);
+            const saved = sessionStorage.getItem(key + "-return");
+            if (saved) {
+              sessionStorage.removeItem(key + "-return");
+              requestAnimationFrame(() => document.getElementById(saved)?.focus());
+            }
+          }
+        } catch (e) {
+          if (!ctrl.signal.aborted) fail(e.message);
+        } finally {
+          if (!ctrl.signal.aborted) wait(false);
+        }
+      },
+      f.query ? 200 : 0,
+    );
+    const focus = () => {
+      if (!ctrl.signal.aborted) reload((n) => n + 1);
+    };
+    window.addEventListener("focus", focus);
+    const poll = setInterval(() => {
+      if (!document.hidden) focus();
+    }, 30000);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(poll);
+      ctrl.abort();
+      window.removeEventListener("focus", focus);
+    };
+  }, [f, retry, refresh]);
+  const enter = (item) => {
+    if (item.detail || (item.source === "alert" && !engineer)) {
+      show(item.detail || { alert: item });
+      requestAnimationFrame(() => document.getElementById("queue-detail")?.focus());
+      return;
+    }
+    sessionStorage.setItem(key + "-return", "w-" + item.row_key);
+    if (item.source === "alert") {
+      alerts(item.id);
+      return;
+    }
+    run(async () => open(await request("/api/cases/" + item.id)));
+  };
+  const filtered = f.kind || f.day || f.query;
+  return (
+    <div className="work-grid">
+      <section className="panel queue">
+        <div className="q-tabs">
+          {["mine", "waiting", "done"]
+            .filter((k) => role !== "viewer" || k !== "mine")
+            .map((k) => (
+              <button key={k} aria-pressed={k === f.bucket} onClick={() => change({ bucket: k })}>
+                {names[k]} <b>{data?.counts[k] ?? "–"}</b>
+              </button>
+            ))}
+          <button
+            className="q-reload"
+            title={t("Cập nhật", "Refresh")}
+            aria-label={t("Cập nhật", "Refresh")}
+            disabled={pending}
+            onClick={() => reload(retry + 1)}
+          >
+            <RefreshCw />
+          </button>
+        </div>
+        <div className="q-filters">
+          <input
+            aria-label={t("Tìm việc", "Search work")}
+            type="search"
+            placeholder={t("Tìm mã ca, ống, người nhận…", "Case, pipe or recipient…")}
+            value={f.query}
+            onChange={(e) => change({ query: e.target.value })}
+          />
+          <select
+            aria-label={t("Loại việc", "Work type")}
+            value={f.kind}
+            onChange={(e) => change({ kind: e.target.value })}
+          >
+            <option value="">{t("Mọi loại việc", "All types")}</option>
+            {["alert", "leak", "maintenance", "returned", "emergency"].map((k) => (
+              <option key={k} value={k}>
+                {names[k]}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label={t("Mốc lịch", "Period")}
+            value={f.day}
+            onChange={(e) => change({ day: e.target.value })}
+          >
+            <option value="">{t("Mọi thời điểm", "Any time")}</option>
+            <option value="exercise">{t("Giờ diễn tập", "Exercise time")}</option>
+            <option value={dateText(new Date())}>{t("Hôm nay · UTC+7", "Today · UTC+7")}</option>
+          </select>
+          {filtered && (
+            <button onClick={() => change({ ...defaults, bucket: f.bucket })}>
+              {t("Xóa lọc", "Clear")}
+            </button>
+          )}
+        </div>
+        {error ? (
+          <div role="alert">
+            {error}
+            <button onClick={() => reload(retry + 1)}>{t("Thử lại", "Retry")}</button>
+          </div>
+        ) : pending && !data ? (
+          <p role="status" className="block">
+            {t("Đang lấy danh sách…", "Loading work…")}
+          </p>
+        ) : data?.items.length ? (
+          <div aria-busy={pending}>
+            <div className="queue-row headings">
+              <span>{t("Việc cần làm", "Task")}</span>
+              <span>{t("Phụ trách", "Responsible")}</span>
+              <span>{t("Mốc hẹn / lịch", "Due / scheduled")}</span>
+              <span />
+            </div>
+            {data.items.map((item) => (
+              <button
+                key={item.row_key}
+                className="queue-row"
+                id={"w-" + item.row_key}
+                onClick={() => enter(item)}
+              >
+                <span>
+                  <b>{names[item.task]}</b>
+                  <small>
+                    {item.code} · {item.pipe || names[item.source]}
+                    {item.priority !== "normal" && (
+                      <em>
+                        {item.priority === "blocked"
+                          ? t("Cần xử lý", "Blocked")
+                          : t("Quá hẹn", "Overdue")}
+                      </em>
+                    )}
+                  </small>
+                </span>
+                <span>
+                  {names[item.owner] || "—"}
+                  <small>{item.person}</small>
+                  <small>
+                    {t("Cập nhật", "Updated")} {dateText(item.updated_at, true)}
+                  </small>
+                </span>
+                <span>
+                  {item.due
+                    ? dateText(item.due, true)
+                    : item.planned
+                      ? dateText(item.planned, true)
+                      : item.start != null
+                        ? clock(item.start)
+                        : item.detected != null
+                          ? clock(item.detected)
+                          : "—"}
+                  <small>
+                    {item.due
+                      ? t("Hạn nhận / kiểm tra", "Response due")
+                      : item.planned
+                        ? t("Lịch UTC+7", "UTC+7")
+                        : item.start != null || item.detected != null
+                          ? t("Giờ diễn tập", "Exercise time")
+                          : names.done}
+                  </small>
+                </span>
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="empty-queue">
+            <Inbox />
+            <b>
+              {filtered
+                ? t("Không khớp bộ lọc", "No matching work")
+                : t("Chưa có việc trong mục này", "Nothing here yet")}
+            </b>
+            <span>
+              {filtered
+                ? t("Thử đổi mã hoặc xóa bộ lọc.", "Try a different search or clear filters.")
+                : engineer
+                  ? t(
+                      "Tạo một phiếu hoặc mở bài diễn tập bên cạnh.",
+                      "Create a case or start an exercise.",
+                    )
+                  : t(
+                      "Kiểm tra mục Đang chờ hoặc tra cứu hồ sơ.",
+                      "Check Waiting or review saved cases.",
+                    )}
+            </span>
+          </div>
+        )}
+        <div className="q-bottom">
+          <small>
+            {data && t("Cập nhật ", "Updated ")}
+            {data && dateText(data.as_of, true)} · UTC+7
+          </small>
+          {f.cursor > 0 && (
+            <button onClick={() => change({ cursor: f.cursor - 10 })}>
+              {t("Trang trước", "Previous")}
+            </button>
+          )}
+          {data?.next_cursor != null && (
+            <button onClick={() => change({ cursor: data.next_cursor })}>
+              {t("Trang tiếp", "Next")}
+            </button>
+          )}
+        </div>
+      </section>
+      <div className="stack q-side">
+        {detail && (
+          <section className="panel block" role="status" id="queue-detail" tabIndex={-1}>
+            {detail.alert ? (
+              <>
+                <b>
+                  {detail.alert.code} · {names[detail.alert.task]}
+                </b>
+                <span>
+                  {t("Thời điểm tín hiệu", "Signal time")} · {clock(detail.alert.detected)}
+                </span>
+                {detail.alert.due && (
+                  <span>
+                    {t("Hẹn kiểm tra", "Check again")} · {dateText(detail.alert.due, true)}
+                  </span>
+                )}
+                <p>
+                  {t(
+                    "Kỹ sư phụ trách xác minh tín hiệu. Cảnh báo chưa xác định vị trí rò.",
+                    "Engineers verify the signal. An alert does not identify the leak location.",
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                <b>{names.forwarded}</b>
+                <span>
+                  {detail.source} · {dateText(detail.occurred, true)}
+                </span>
+                <span>
+                  {detail.operator} → {detail.recipient}
+                </span>
+                <p>{detail.note}</p>
+              </>
+            )}
+            <button onClick={() => show(null)}>{t("Đóng", "Close")}</button>
+          </section>
+        )}
+        {engineer && (
+          <section className="panel starters">
+            <h2>
+              <ClipboardList />
+              {t("Tạo phiếu", "New case")}
+            </h2>
+            <button onClick={() => start("maintenance")}>
+              <Wrench />
+              <div>
+                <b>{t("Lên lịch bảo trì", "Schedule maintenance")}</b>
+                {t(
+                  "Chọn tuyến và kiểm tra phạm vi dừng nước.",
+                  "Select a pipe and check service impact.",
+                )}
+              </div>
+              <ArrowUpRight />
+            </button>
+            <button onClick={() => start("leak")}>
+              <MapPin />
+              <div>
+                <b>{t("Rò đã xác minh", "Verified leak")}</b>
+                {t("Đã có mã ống từ hiện trường.", "Use a pipe confirmed in the field.")}
+              </div>
+              <ArrowUpRight />
+            </button>
+          </section>
+        )}
+        <section className="panel block coach">
+          <div className="row">
+            <RadioTower />
+            <b>{t("Diễn tập L-Town", "L-Town exercise")}</b>
+          </div>
+          <p>
+            {engineer
+              ? t(
+                  "Lần đầu sử dụng? Phát lại tín hiệu để tập tiếp nhận nghi rò.",
+                  "New here? Replay a signal to investigate a possible leak.",
+                )
+              : role === "lead"
+                ? t(
+                    "Kiểm tra phạm vi, duyệt và giao đội. Chỉ chốt khi đủ điểm đo.",
+                    "Review impact, sign off and assign. Close after all checks.",
+                  )
+                : role === "field"
+                  ? t(
+                      "Nhận phiếu đã duyệt. Ghi việc đã làm và kiểm tra lại từng điểm.",
+                      "Accept the order, log work and check each point.",
+                    )
+                  : t("Bạn có thể tra cứu hồ sơ và tải báo cáo.", "View cases and download reports.")}
+          </p>
+          {engineer && (
+            <button className="primary" onClick={() => alerts()}>
+              {t("Bắt đầu diễn tập", "Start exercise")}
+              <ArrowRight />
+            </button>
+          )}
+          <details>
+            <summary>{t("Cách bàn giao giữa các vai", "How to switch roles")}</summary>
+            <p>
+              {t(
+                "Dùng phiên đăng nhập riêng cho mỗi vai. Sau khi chuyển việc, người nhận mở Đến lượt tôi và kiểm tra mã phiếu. Khi tập một người, đăng xuất rồi đăng nhập bằng mã vai tiếp theo.",
+                "Use separate sessions for each role. The recipient opens My turn. When practising alone, sign out and use the next role key.",
+              )}
+            </p>
+          </details>
+        </section>
+      </div>
+    </div>
+  );
+}

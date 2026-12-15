@@ -84,6 +84,8 @@ def test_verification_is_atomic(api):
             db.execute("INSERT INTO operation_replays VALUES(?,?)", (key, encode(alert)))
     url = "/api/alerts/x/verification"
     decision = dict(decision="monitoring", operator="Lan", note="Check")
+    assert client.post(url, json=decision).status_code == 422
+    decision["due"] = "2099-12-01T10:00:00+07:00"
     assert client.post(url, json=decision).json()["status"] == "monitoring"
     confirmed = dict(decision, decision="confirmed", pipe_id="p257")
     assert client.post(url, json=dict(confirmed, pipe_id="missing")).status_code == 422

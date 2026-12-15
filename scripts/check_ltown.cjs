@@ -207,7 +207,7 @@ async function run(browser) {
   await p.locator(".valve").first().waitFor();
   await simulate("leak");
 
-  await click("Tổng quan");
+  await p.locator("nav").getByRole("button", { name: "Việc trong ca" }).click();
   await p.getByRole("button", { name: /Lên lịch bảo trì/ }).click();
   await label("Mã ống").fill("p123");
   await label("Lý do bảo trì").fill("Kiểm tra tuyến định kỳ");
