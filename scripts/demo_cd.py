@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 from demo_smoke import check
@@ -17,11 +18,28 @@ PROJECT = "aquatwin-ct"
 STATE = HOME / "state.json"
 
 
-def run(*command, capture=False):
+def run(*command, capture=False, timeout=None):
+    background = Path(sys.executable).name.lower() == "pythonw.exe"
     result = subprocess.run(command, cwd=HOME, check=True,
+                            timeout=timeout,
+                            creationflags=subprocess.CREATE_NO_WINDOW if background else 0,
                             stdout=subprocess.PIPE if capture else None)
     if capture:
         return result.stdout.decode("utf-8")
+
+
+def demo_ready():
+    # A deployment needs the running API to back up the existing database.
+    try:
+        status = run("docker", "inspect", "--type", "container", "--format",
+                     "{{.State.Status}}", f"{PROJECT}-api-1", capture=True, timeout=10)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, FileNotFoundError):
+        print("Skipping update: Docker or the local demo is unavailable.")
+        return False
+    if status.strip() != "running":
+        print("Skipping update: the local demo API is stopped.")
+        return False
+    return True
 
 
 def api(route):
@@ -135,7 +153,7 @@ def main():
             return deploy(state, state["previous"])
         if args.action == "resume":
             pause.unlink(missing_ok=True)
-        if pause.exists():
+        if pause.exists() or not demo_ready():
             return
         candidate = latest()
         if not candidate or candidate[0] == state["active"]:
@@ -147,7 +165,6 @@ def main():
 
 
 if __name__ == "__main__":
-    import sys
     if sys.stdout is None:
         log = HOME / "last-run.log"
         sys.stdout = sys.stderr = log.open("w", encoding="utf8", buffering=1)
