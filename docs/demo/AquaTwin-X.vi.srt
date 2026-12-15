@@ -1,0 +1,252 @@
+1
+00:00:00,370 --> 00:00:03,358
+Khi dừng một đoạn ống để sửa, liệu khu dân cư bên cạnh còn nước không?
+
+2
+00:00:03,368 --> 00:00:06,581
+AquaTwin-X giúp đội vận hành kiểm tra điều đó trước khi quyết định.
+
+3
+00:00:07,130 --> 00:00:10,060
+Hãy mở Bản đồ. Mỗi đường là một ống. Các
+điểm nối có thể đại diện cho nơi dùng nước.
+
+4
+00:00:10,070 --> 00:00:13,623
+Chọn một ống để xem chiều dòng chảy, lưu lượng và áp lực ở hai đầu.
+
+5
+00:00:14,170 --> 00:00:16,828
+Khi biết trước tuyến phải bảo trì, kỹ sư chọn ống và thời gian dừng.
+
+6
+00:00:16,838 --> 00:00:21,092
+Trong ví dụ này, hai nhánh khác vẫn đang mở.
+Nước tự chia lại khi ống p123 bị cô lập.
+
+7
+00:00:21,650 --> 00:00:24,444
+Cũng trên mạng này, hãy thử một cấu hình
+khác. Hai đường dự phòng đang đóng.
+
+8
+00:00:24,454 --> 00:00:28,257
+Trong mục Minh họa, chọn Giữ nước khi sửa ống. Hãy theo dõi điểm n159.
+
+9
+00:00:28,810 --> 00:00:31,284
+Cách A chỉ cần một thao tác van để tách đoạn sửa khỏi nguồn nước.
+
+10
+00:00:31,294 --> 00:00:35,130
+Nhưng điểm n159 cũng mất đường cấp duy
+nhất, từ hai giờ đến bốn giờ sáng.
+
+11
+00:00:35,690 --> 00:00:38,000
+Vậy mở đường dự phòng là xong chưa? Hãy nhìn đường nét đứt.
+
+12
+00:00:38,010 --> 00:00:41,906
+Nước có thể đi vòng trở lại đoạn đang sửa.
+Phương án này bị loại vì chưa cô lập được ống.
+
+13
+00:00:42,450 --> 00:00:44,819
+Cách B vừa mở nhánh dự phòng, vừa tách đầu ống còn lại.
+
+14
+00:00:44,829 --> 00:00:48,709
+Tổng cộng ba thao tác. Đổi lại, mô phỏng
+cho thấy điểm n159 vẫn được cấp nước.
+
+15
+00:00:49,250 --> 00:00:51,949
+Chuyển sang chế độ ba chiều và xoay góc nhìn để thấy đường nước đi vòng.
+
+16
+00:00:51,959 --> 00:00:55,536
+Đây là sơ đồ giải thích kết quả,
+không thể hiện độ sâu chôn ống ngoài thực địa.
+
+17
+00:00:56,090 --> 00:00:59,053
+Còn khi chưa biết ống nào gặp sự cố
+thì sao? Chọn Từ cảnh báo đến chốt ca.
+
+18
+00:00:59,063 --> 00:01:02,934
+Hệ thống phát lại dữ liệu mô phỏng. Lúc một giờ,
+mô hình phát hiện dấu hiệu nghi rò.
+
+19
+00:01:03,490 --> 00:01:06,507
+Mô hình đọc ba mươi ba kênh áp lực và ba
+kênh lưu lượng trong ba mươi phút gần nhất.
+
+20
+00:01:06,517 --> 00:01:10,198
+Hồi quy logistic chấm điểm bất thường. Khi
+điểm vượt ngưỡng, kỹ sư nhận cảnh báo.
+
+21
+00:01:10,730 --> 00:01:14,183
+Trong sáu ca rò của tập kiểm thử mô phỏng,
+mô hình phát hiện năm ca và bỏ sót một ca.
+
+22
+00:01:14,193 --> 00:01:18,157
+Vì thế, cảnh báo chỉ yêu cầu kiểm tra. Mô
+hình chưa xác định chính xác ống nào bị rò.
+
+23
+00:01:18,690 --> 00:01:22,168
+Trong bài tập, đội kiểm tra xác minh đoạn
+p257. Kỹ sư ghi nhận mã ống và lý do.
+
+24
+00:01:22,178 --> 00:01:25,112
+Từ đây, ca rò và ca bảo trì đi chung một quy trình.
+
+25
+00:01:25,650 --> 00:01:28,695
+Bấm Xác định van cô lập. Hệ thống kiểm tra
+các đường nối từ nguồn tới đoạn cần sửa.
+
+26
+00:01:28,705 --> 00:01:32,348
+Ở đây một đầu là nhánh cụt. Chỉ một van
+đã đủ để ngăn cấp nước vào đoạn sửa.
+
+27
+00:01:32,890 --> 00:01:37,347
+Kỹ sư chạy mô phỏng. WNTR tính lại áp lực, lưu lượng
+và lượng nước cấp được khi trạng thái van thay đổi.
+
+28
+00:01:37,357 --> 00:01:41,581
+Hệ thống so sánh các phương án khả thi theo mức
+gián đoạn, nước yếu, thất thoát và số thao tác.
+
+29
+00:01:42,130 --> 00:01:44,865
+Khi cô lập p257, dự báo có năm nút mất nước trong hai giờ.
+
+30
+00:01:44,875 --> 00:01:48,798
+Năm nút không có nghĩa là năm hộ. Muốn biết địa
+chỉ cần thông báo, phải có dữ liệu khách hàng.
+
+31
+00:01:49,330 --> 00:01:53,059
+Kỹ sư trình phương án. Trưởng ca đối chiếu phạm vi
+ảnh hưởng và danh sách sáu điểm cần kiểm tra sau sửa.
+
+32
+00:01:53,069 --> 00:01:56,878
+Nếu chưa đủ căn cứ, trưởng ca trả lại
+kèm lý do. Nếu phù hợp, chọn duyệt.
+
+33
+00:01:57,410 --> 00:02:00,291
+Trưởng ca mở Giao nhận, chọn tài khoản
+phụ trách, đặt hạn và ghi yêu cầu.
+
+34
+00:02:00,301 --> 00:02:03,872
+Phiếu được gửi vào hộp tin của đúng người
+nhận. Mở thông báo vẫn chưa phải là nhận việc.
+
+35
+00:02:04,410 --> 00:02:07,301
+Người được giao mở phiếu trên điện thoại,
+kiểm tra phiên bản rồi xác nhận nhận việc.
+
+36
+00:02:07,311 --> 00:02:11,104
+Tài khoản đăng nhập cung cấp danh tính. Mỗi
+thao tác có ghi chú và có thể đính kèm ảnh.
+
+37
+00:02:11,650 --> 00:02:14,178
+Sau khi sửa, đội hiện trường ghi nhận hoàn trả trạng thái van.
+
+38
+00:02:14,188 --> 00:02:18,051
+Lúc bốn giờ, mô hình dự báo nước đã về.
+Trưởng ca vẫn phải chờ kết quả đo kiểm.
+
+39
+00:02:18,610 --> 00:02:21,314
+Lúc bốn giờ hai phút, điểm n350 chỉ đạt mười hai mét cột nước.
+
+40
+00:02:21,324 --> 00:02:24,915
+Ngưỡng của bài tập là mười lăm mét. Phiếu
+còn thiếu một điểm đạt nên chưa thể chốt.
+
+41
+00:02:25,450 --> 00:02:28,359
+Ba phút sau, đội ghi nhận lại mười bảy mét. Cả hai lần đo đều được lưu.
+
+42
+00:02:28,369 --> 00:02:32,648
+Đây là số liệu nhập cho diễn tập. Khi đủ sáu điểm đạt,
+trưởng ca có thể nghiệm thu và chốt hồ sơ.
+
+43
+00:02:33,210 --> 00:02:35,893
+Mở phần Hiện trường, đối chiếu các lần đo rồi ghi lý do chốt ca.
+
+44
+00:02:35,903 --> 00:02:40,001
+Nếu còn nghi ngờ, trưởng ca có thể trả phiếu
+và yêu cầu đo lại đúng điểm cần kiểm tra.
+
+45
+00:02:40,570 --> 00:02:44,463
+Mở Hồ sơ PDF để chọn đề xuất, phiếu công việc,
+thông báo, biên bản nghiệm thu hoặc báo cáo kết thúc.
+
+46
+00:02:44,473 --> 00:02:48,208
+Mỗi bản có mã riêng. Quét mã QR vẫn cần
+đăng nhập và có quyền đọc tài liệu.
+
+47
+00:02:48,770 --> 00:02:52,203
+Chọn dấu hỏi, mục Lịch sử và nguồn Ca mẫu. Nhập p257 rồi hỏi về kết quả.
+
+48
+00:02:52,213 --> 00:02:55,758
+Sáu trăm phút nút là năm điểm mất nước, mỗi điểm một trăm hai mươi phút.
+
+49
+00:02:56,290 --> 00:03:00,511
+Trình duyệt và điện thoại truy cập qua kết nối mã hóa. Nginx
+phục vụ giao diện và chuyển yêu cầu tới API trong Docker.
+
+50
+00:03:00,521 --> 00:03:05,693
+Máy chủ EC2 chạy mô hình, mô phỏng và lưu hồ sơ vào
+SQLite. Các phiên nhận tín hiệu để cập nhật màn hình.
+
+51
+00:03:06,250 --> 00:03:09,907
+Khi được bật ở ca mẫu công khai, Gemini hỗ
+trợ sắp xếp các ý giải thích đã có căn cứ.
+
+52
+00:03:09,917 --> 00:03:14,017
+Phân tích hồ sơ nội bộ được xử lý trên máy
+chủ. Máy tính cá nhân chưa tham gia xử lý.
+
+53
+00:03:14,570 --> 00:03:18,307
+Điều cần chứng minh là ai có thể bị ảnh hưởng, phương án
+nào giúp giảm gián đoạn, và nước đã trở lại hay chưa.
+
+54
+00:03:18,317 --> 00:03:22,034
+Hãy thử hai ca trong mục Minh họa. Quyết
+định cuối cùng vẫn thuộc về đội vận hành.

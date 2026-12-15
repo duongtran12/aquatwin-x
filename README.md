@@ -1,223 +1,208 @@
 # AquaTwin-X
 
-**Diễn tập L-Town · LT01–LT09** — Xem [cách khởi động và trình diễn](tasks/lt09-handoff.md). Trên Windows có Docker Desktop và Node 22+, chạy `./scripts/start-ltown.ps1` từ gốc dự án, mở [bảng vận hành](http://127.0.0.1:5181/). Mục Công cụ mở các thí nghiệm, GA, nhập mạng và lịch sử cũ. Trên bản cài sạch, chạy bước chuẩn bị L-Town trước khi dùng giao diện mới.
+**Khi cần dừng một đoạn ống để sửa, khu nào sẽ mất nước, có cách nào giảm gián đoạn và làm sao biết nước đã trở lại?**
 
-[![AquaTwin-X CI](https://github.com/duongtran12/aquatwin-x/actions/workflows/ci.yml/badge.svg)](https://github.com/duongtran12/aquatwin-x/actions/workflows/ci.yml)
+AquaTwin-X giúp kỹ sư dự báo tác động trước khi sửa, trưởng ca chọn phương án và đội hiện trường ghi nhận kết quả sau sửa. Mỗi ca có một hồ sơ xuyên suốt từ lúc phát hiện vấn đề đến khi nghiệm thu.
 
-Phiên bản sản phẩm hoàn chỉnh: **1.0.0**. Xem các mốc đã hoàn thành trong [CHANGELOG.md](CHANGELOG.md).
+[▶ Xem video hướng dẫn 03:22](docs/demo/AquaTwin-X.mp4) · [Phụ đề tiếng Việt](docs/demo/AquaTwin-X.vi.srt) · [Mở pilot HTTPS](https://aquatwinx.vanhoang.online/) · [Chạy trên máy cá nhân](#chay-local)
 
-Tài liệu bàn giao gồm [kiến trúc](docs/architecture.md), [kịch bản demo](docs/demo_guide.md) và [checklist nghiệm thu](docs/release_checklist.md).
+[![Sơ đồ L-Town với hai tuyến dùng trong video, p123 và p257](docs/demo/ltown.png)](docs/demo/AquaTwin-X.mp4)
 
-AquaTwin-X là hệ thống Digital Twin tích hợp thuật toán tối ưu để mô phỏng sự cố và hỗ trợ lựa chọn phương án phục hồi mạng lưới cấp nước.
+> **Phạm vi bản trình diễn ngày 15/12/2026** · Mạng L-Town, tín hiệu mô phỏng, van giả định và số đo nhập cho bài tập. Pilot dùng tài khoản được mời đến hết 19/12/2026 theo giờ Việt Nam. Ứng dụng hỗ trợ ra quyết định, chưa kết nối điều khiển van ngoài thực địa.
 
-## Mục tiêu sản phẩm
+## Xem gì trong video?
 
-- Đọc và trực quan hóa mạng cấp nước từ file EPANET INP.
-- Mô phỏng rò rỉ hoặc hỏng đường ống bằng WNTR.
-- Phân tích áp suất, lưu lượng, mức độ phục vụ và phạm vi ảnh hưởng.
-- Tìm kiếm phương án đóng hoặc mở van bằng thuật toán tối ưu.
-- So sánh trạng thái bình thường, sau sự cố và sau phục hồi.
+Video Full HD có lời thuyết minh tiếng Việt ở tốc độ 1,6×, phụ đề và năm chương. Khi GitHub chỉ hiện thông tin tệp, chọn **Download raw file** để mở bằng trình phát trên máy.
 
-## Công nghệ
+| Mốc | Nội dung | Điều cần quan sát |
+|---|---|---|
+| 00:00 | Bản đồ và bảo trì p123 | Vì sao cùng một đoạn ống, kết quả thay đổi theo trạng thái các nhánh khác? |
+| 00:56 | AI cảnh báo nghi rò | Mô hình đọc dữ liệu nào? Ai xác nhận mã ống? |
+| 01:25 | Cô lập và mô phỏng | Vì sao p257 chỉ cần một van trong ca này? Năm nút bị ảnh hưởng ra sao? |
+| 01:57 | Giao việc và đo kiểm | Cách nhận phiếu trên điện thoại, đo lại n350 và chốt ca |
+| 02:40 | PDF, trợ lý và hạ tầng | Xem biên bản, hỏi lịch sử và theo dõi đường đi của dữ liệu trên EC2 |
 
-- Backend: Python, FastAPI, WNTR, NumPy, Pandas và NetworkX.
-- Optimization: baseline, exhaustive search trên không gian nhỏ và Genetic Algorithm.
-- Frontend: React, Vite, Cytoscape.js và Recharts.
-- Data: EPANET INP, benchmark water networks và các kịch bản do simulator tạo.
+Video được dựng từ giao diện chạy trên bản sao cục bộ của mã pilot `770dd28`. Một số bước được phát lại từ các phiên bản đã lưu của cùng ca. Tài khoản và dữ liệu trong video chỉ dùng cho diễn tập. QR xuất hiện trong video trỏ về môi trường ghi hình. Để thử QR, hãy mở PDF của một ca trên chính máy chủ bạn đang đăng nhập.
 
-## Cấu trúc dự án
+### Đọc bản đồ trong 30 giây
 
-```text
-aquatwin-x/
-├── backend/       FastAPI và lớp điều phối nghiệp vụ
-├── frontend/      Dashboard React
-├── simulation/    Digital Twin, mạng và kịch bản
-├── optimization/  Hàm mục tiêu và thuật toán tìm kiếm
-├── data/          Dữ liệu benchmark và dữ liệu đã xử lý
-└── docs/          Phân tích, thiết kế và báo cáo
+| Trên màn hình | Cách hiểu |
+|---|---|
+| **L-Town** | Mạng cấp nước dùng để diễn tập. Hai tình huống trong video cùng dùng một sơ đồ mạng. |
+| **Đường `p` và điểm `n`** | `p123` là một ống. `n159` là một nút nối trên mạng. Một nút có thể đại diện cho nhu cầu của cả khu. |
+| **Áp lực** (m cột nước) | Cho biết nước tại một điểm có đủ sức đẩy lên cao hay không. Đây là đơn vị đo áp lực, không biểu thị độ sâu đặt ống. |
+| **Lưu lượng** (L/s) | Bao nhiêu lít nước đi qua ống mỗi giây. Mũi tên trên bản đồ cho biết hướng chảy tại thời điểm đang xem. |
+| **Cô lập** | Chặn mọi đường nước từ nguồn vào đoạn cần sửa, kể cả đường vòng từ đầu bên kia. |
+| **WNTR** | Bộ mô phỏng tính xem sau khi đổi trạng thái van, nước đi đâu, áp lực còn bao nhiêu và nhu cầu được đáp ứng tới đâu. |
+
+## 1. Hai tình huống, một quy trình
+
+```mermaid
+flowchart TD
+    A["Bảo trì theo lịch"] --> B["Kỹ sư chọn đoạn ống và khung giờ"]
+    C["Áp lực và lưu lượng"] --> D["AI cảnh báo nghi rò"]
+    D --> E{"Kỹ sư đã xác minh?"}
+    E -->|Chưa| F["Theo dõi tiếp hoặc ghi nhận báo nhầm"]
+    E -->|Có| B
+    B --> G["Kiểm tra đường cấp và xác định van cô lập"]
+    G --> H["WNTR dự báo theo từng nút và mốc giờ"]
+    H --> I{"Trưởng ca duyệt?"}
+    I -->|Trả lại kèm lý do| B
+    I -->|Duyệt| J["Giao đích danh và nhận phiếu"]
+    J --> K["Ghi nhận cô lập, sửa và hoàn trả"]
+    K --> L{"Các điểm đo đã đạt?"}
+    L -->|Chưa| M["Giao xử lý, ghi lý do và đo lại"]
+    M --> L
+    L -->|Đạt| N["Nghiệm thu, chốt hồ sơ và lưu PDF"]
 ```
 
-## Chạy backend
+**Cách xem nhanh nhất** · Đăng nhập, chọn **Minh họa**, sau đó chọn **Giữ nước khi sửa ống** hoặc **Từ cảnh báo đến chốt ca**. Bật **Chế độ trình chiếu** và bấm **Tiếp**. Các mẫu dùng để quan sát. Kỹ sư có thể chọn **Tạo bản thực hành** để thao tác trên bản riêng.
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r backend/requirements.txt
-uvicorn backend.app.main:app --reload
-```
+### Bảo trì p123 · Đóng hai đầu đã đủ chưa?
 
-Kiểm tra API tại `http://localhost:8000/api/health` và tài liệu Swagger tại `http://localhost:8000/docs`.
+Trên sơ đồ, `p123` là đoạn ống, `n159` là điểm dùng nước cần theo dõi. Van cô lập cho phép ngắt một đường cấp. Nếu nhiều nhánh đang mở, nước có thể đi qua nhiều nhánh cùng lúc. Dòng chảy tự phân bố theo chênh lệch áp lực và đặc tính của mạng.
 
-## Chạy mô phỏng đầu tiên
+Mở **Minh họa → Mạng mở sẵn**. Trong cấu hình này, khi tách hai đầu p123, các nhánh còn lại giữ được nước cho n159. Kỹ sư không cần đóng thêm nhánh để ép nước đi theo một đường.
 
-Từ thư mục gốc của dự án, kiểm tra metadata mạng demo.
+Đổi sang **Giữ nước khi sửa ống**. Vẫn là p123, nhưng p84 và p570 ban đầu đều đóng. Bấm **Cách A → Cấp ngược → So sánh A/B**.
 
-```bash
-python -m simulation.cli inspect
-```
+![So sánh trên giao diện thật. A làm n159 mất nước 120 phút. B giữ cấp nước qua p84.](docs/demo/so-sanh-p123.png)
 
-Sau khi cài WNTR, chạy mô phỏng PDD trong trạng thái bình thường.
+| Cấu hình diễn tập | Kết nối tới đoạn sửa | Kết quả tại n159 |
+|---|---|---|
+| A · Đóng phía n155 | Đã tách p123 khỏi nguồn | Mất nước 02:00–04:00, tổng cộng 120 phút |
+| Thử mở thêm p84, giữ đầu phía n159 mở | Nước có thể quay lại p123 qua n159 | Loại trước khi xếp hạng |
+| B · Mở p84 và tách cả hai đầu p123 | Đã tách p123, n159 còn đường cấp khác | 0 phút mất cấp, 47,6 m cột nước tại 02:00 |
 
-```bash
-python -m simulation.cli baseline
-```
+**Quyết định của trưởng ca** · Với cùng lịch sửa, B cần ba thao tác thay vì một, đổi lại n159 tránh được hai giờ mất nước. Nếu mạng chỉ có một đường cấp, kết quả có thể cho thấy gián đoạn là không tránh khỏi. Khi đó người phụ trách cân nhắc đổi lịch bảo trì, rà soát điểm ưu tiên và chuẩn bị thông báo.
 
-Kết quả JSON được tạo tại `simulation/outputs/baseline.json`.
+<details>
+<summary>Xem đường vòng ở góc nhìn 3D</summary>
 
-Kiểm tra phương án đóng van và chạy phục hồi thủ công.
+![Hình cắt minh họa đường cấp qua p84 với p123 đã cô lập](docs/demo/duong-vong-3d.png)
 
-```bash
-python -m simulation.cli topology
-python -m simulation.cli recovery
-```
+Chọn **Cách B → 3D** rồi kéo để xoay. Xanh lá là van mở, đỏ là van đóng. Hình 3D minh họa quan hệ nối ống. Hình dạng và độ sâu chôn ống cần được khảo sát riêng.
 
-Kết quả phục hồi được tạo tại `simulation/outputs/recovery.json`.
+</details>
 
-Tìm phương án tốt nhất bằng cách đánh giá toàn bộ tổ hợp có tối đa hai thao tác.
+### Rò p257 · Vì sao phải kiểm tra lại sau sửa?
 
-```bash
-python -m optimization.cli exhaustive
-```
+Trong **Từ cảnh báo đến chốt ca**, theo dõi các mốc sau. Giờ trong bảng là thời gian diễn tập, độc lập với thời gian máy chủ lưu phiếu.
 
-Kết quả xếp hạng được tạo tại `optimization/outputs/exhaustive.json`.
+| Mốc | Điều xảy ra | Quyết định tiếp theo |
+|---|---|---|
+| 01:00 | Điểm nghi rò vượt ngưỡng. Kỹ sư được cung cấp kết quả xác minh tuyến n350–n351. | Xác nhận p257, ghi căn cứ và lập phiếu. |
+| 01:55 | 747 nút đủ nước, 35 nút chỉ theo dõi. | Đặt mốc trước cô lập làm đối chiếu. |
+| 02:00 | Cô lập p257. Phía n350 là nhánh cụt trong mô hình, một van ở đầu còn lại đã tách được nguồn. | Kiểm tra 5 nút mất cấp gồm n1, n347, n348, n349 và n350. |
+| 04:00 | Mô phỏng dự báo cấp lại. | Kiểm tra 6 điểm gồm 5 điểm bị ảnh hưởng và đầu ống n351. |
+| 04:02 | Số đo diễn tập tại n350 là 12 m, thấp hơn mức yêu cầu 15 m. | Giữ phiếu mở, giao người xử lý và yêu cầu đo lại. |
+| 04:05 | n350 đạt 17 m. Cả 6 điểm đã đạt. | Đối chiếu lịch sử và bằng chứng. |
+| 04:10 | Trưởng ca ghi nhận hoàn thành. | Khóa nhật ký và tra cứu báo cáo. |
 
-Chạy Genetic Algorithm và so sánh với exhaustive search.
+![Ứng dụng hiển thị hai lần đo tại n350 và ngưỡng 15 mét](docs/demo/do-lai-n350.png)
 
-```bash
-python -m optimization.cli ga
-python -m optimization.cli compare
-```
+**600 phút-nút** là tổng thời gian mất cấp của từng nút. Trong ví dụ này, 5 nút × 120 phút = 600 phút-nút. Mỗi nút bị gián đoạn hai giờ. Muốn biết bao nhiêu hộ, trường học hay bệnh viện bị ảnh hưởng cần bảng liên kết khách hàng với nút mạng. Ngưỡng 15 m là giả định của bài tập.
 
-Trên web, chạy **mô phỏng sự cố** rồi chọn **Tìm phương án tối ưu** ở bước 4. Bước 5 hiển thị tối đa năm phương án hợp lệ, đối chiếu với cô lập cơ bản bằng hai van và giải thích điểm xếp hạng. Mỗi dòng ghi số van, lúc đóng/mở, nước mất, áp suất thấp nhất, mức phục vụ và các nút bị ảnh hưởng. GA giới hạn 120 lượt mô phỏng ứng viên duy nhất; nếu chạm giới hạn, web đánh dấu rõ rằng kết quả chưa chắc là tối ưu toàn cục. Xem chi tiết công thức điểm và ràng buộc tại [optimization/README.md](optimization/README.md).
+## 2. Hướng dẫn theo vai trò
 
-## Chạy frontend
+| Người dùng | Vào đâu | Hoàn thành khi nào |
+|---|---|---|
+| Kỹ sư | **Bản đồ** để xem trạng thái nền. Với ca rò, vào **Cảnh báo → Ca diễn tập → Phát tín hiệu**. Với bảo trì, chọn tuyến và giờ dừng. | Xác minh vị trí, chọn **Xác định van cô lập**, chạy **WNTR**, rà soát phương án và trình duyệt. |
+| Trưởng ca | **Việc trong ca → Phương án**. Xem vùng ảnh hưởng, lý do và điểm ưu tiên. | Duyệt hoặc trả kèm lý do. Trong **Giao nhận**, chọn tài khoản, đặt hạn và ghi yêu cầu. Chỉ đổi người trực tiếp khi phiếu chưa được nhận. |
+| Hiện trường | **Hộp tin → Phiếu được giao**. Kiểm tra phiên bản rồi chọn nhận phiếu. | Ghi từng thao tác, giờ, ảnh, kết quả sửa, trạng thái hoàn trả và số đo. Chọn đo lại nếu chưa đạt. |
+| Trưởng ca nghiệm thu | **Hiện trường** và **Hồ sơ PDF**. | Kiểm tra điểm còn thiếu, yêu cầu đo lại hoặc chọn chốt ca và ghi lý do. |
+| Người xem | **Minh họa**, **Bản đồ** và hồ sơ được phép xem. | Theo dõi kết quả và mở bản thông báo được phép. |
+| Quản trị pilot | **Quản trị**. | Kiểm tra dịch vụ và mô hình, tạo lời mời, cấp lại mã hoặc thu hồi phiên. |
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Phiếu đi qua **Dự thảo → Chờ duyệt → Đã duyệt → Đang thực hiện → Chờ nghiệm thu → Hoàn thành**. Khi có thay đổi từ người khác, tải lại bản mới trước khi ghi tiếp. Nếu van kẹt, ghi nhận ngoại lệ và lập lại phương án. Không đánh dấu hoàn tất chỉ để chuyển bước.
 
-Frontend mặc định chạy tại `http://localhost:5173`.
+### Dùng trên điện thoại
 
-### Kịch bản nhiều điểm rò (M5.1)
+1. Mở pilot qua HTTPS. Dùng tùy chọn cài ứng dụng hoặc **Thêm vào màn hình chính**, rồi đăng nhập trong cửa sổ vừa cài.
+2. Chọn dấu **? → Bật thông báo trên thiết bị**. Nếu trình duyệt từ chối quyền, xem **Hộp tin** trong ứng dụng. Mở tin và nhận việc là hai thao tác riêng.
+3. Gắn ảnh vào sự kiện đã lưu. Ứng dụng nhận ảnh JPEG, PNG hoặc WebP tối đa 5 MB, tối đa ba ảnh cho mỗi sự kiện.
+4. Nếu mất mạng, kiểm tra nhãn **Chờ gửi**. Gửi lại sau khi kết nối và kiểm tra máy chủ đã ghi nhận. Ảnh lỗi cần thử lại riêng. Đăng xuất trước khi giao máy cho người khác.
 
-Trong bước **Tạo sự cố**, có thể thêm, sửa hoặc xóa tối đa năm điểm rò. Mỗi điểm có mã, ống, vị trí theo phần trăm chiều dài ống, diện tích lỗ, thời điểm bắt đầu và thời điểm sửa xong. Các điểm có thể nằm trên cùng ống hoặc trên các ống khác nhau. API nhận danh sách `leaks`; file kịch bản cũ với `pipe_id`, `leak_area`, `start_time`, `end_time` vẫn đọc được.
+### Hỏi về kết quả và lấy tài liệu
 
-```json
-{
-  "leaks": [
-    {"leak_id": "L1", "pipe_id": "P3", "position_percent": 25, "area": 0.0002, "start_time": 7200, "repair_time": 43200},
-    {"leak_id": "L2", "pipe_id": "P4", "position_percent": 70, "area": 0.0003, "start_time": 10800, "repair_time": 46800}
-  ],
-  "duration_seconds": 86400,
-  "time_step_seconds": 3600,
-  "detection_time": 10800,
-  "closure_time": 14400
-}
-```
+- **Trợ lý** · Mở dấu **?**, chọn cách sử dụng, ca đang xem hoặc lịch sử. Thử **Lịch sử diễn tập → Ca mẫu → p257**, hỏi “Kết quả ca này thế nào?”. Đối chiếu 600 phút-nút, 5/6 điểm đạt lần đầu và n350 phải đo lại.
+- **Tài liệu** · Mở **Hồ sơ PDF**, chọn loại và phiên bản. Có thể xem, tải hoặc in A4. QR mở đúng bản sau khi kiểm tra quyền. Mã SHA-256 giúp kiểm tra toàn vẹn tệp, chưa thay thế chữ ký số.
+- **Phân tích** · CSV chứa chuỗi theo nút và thời gian. XLSX tóm tắt WNTR và số đo. JSON lưu cấu trúc hồ sơ phục vụ đối chiếu.
 
-### Mô phỏng thủy lực đa rò (M5.2)
+| Mã | Tài liệu phát sinh | Mục đích |
+|---|---|---|
+| DX | Phiếu đề xuất phương án | Ghi kết quả so sánh và lý do lựa chọn |
+| CV | Phiếu công việc | Giao người, ghi checklist, thao tác và ảnh |
+| TB | Thông báo gián đoạn | Dự thảo nội bộ về thời gian và nhóm nút. Chưa phát hành cho cư dân |
+| NT | Biên bản nghiệm thu | Kiểm tra ngưỡng và từng lần đo |
+| KC | Báo cáo kết thúc ca | Lưu kết quả cuối, ngoại lệ và bằng chứng |
 
-Ở chế độ `real`, màn hình **Xem tác động** mô phỏng tối đa năm điểm rò trong cùng một mạng WNTR. Với nhiều lỗ trên cùng ống, hệ thống tách ống tuần tự theo vị trí trên ống gốc; mỗi nút rò bên trong ống có ID ổn định theo `leak_id`. Vị trí 0% hoặc 100% dùng nút đầu hoặc cuối ống có sẵn. Hai lỗ cùng một nút đầu/cuối hiện được báo lỗi rõ ràng.
+## 3. Bên trong ứng dụng
 
-Kết quả API có `leak_node_ids`, `leak_points`, danh sách `time_steps[].leaks` và `summary.leaks`. Mỗi bước trả lưu lượng (m³/s), thể tích thất thoát trong khoảng từ bước hiện tại đến bước kế tiếp (m³), và thể tích cộng dồn **đến đầu bước hiện tại** cho từng lỗ và toàn mạng. Bước cuối có khoảng thời gian bằng 0 và số cộng dồn bằng tổng cả kịch bản. Thanh thời gian và bảng dưới bản đồ cho phép xem các giá trị này. Các mốc phát hiện và đóng van vẫn chung cho toàn kịch bản. Chế độ `demo` chỉ hỗ trợ một lỗ nằm từ 5% đến 95%.
+### Mô hình học từ đâu?
 
-### Bản đồ và diễn biến từng điểm rò (M5.3)
+![Luồng phát hiện nghi rò từ 36 kênh, qua 7 mốc và ngưỡng 0,90](docs/demo/canh-bao.png)
 
-Trước khi chạy, bản đồ xem trước các dấu rò theo ống và vị trí đã nhập. Sau khi chạy, bản đồ dùng nút rò thực từ WNTR; màu dấu thể hiện chưa rò, đang rò chưa phát hiện, đang rò đã phát hiện, hoặc đã sửa tại thời điểm đang xem. Bấm dấu rò hoặc hàng tương ứng trên timeline để xem ống, vị trí, thời điểm, lưu lượng, thể tích mất trong bước, thể tích cộng dồn và tổng cả kịch bản. Timeline dùng thời điểm bắt đầu và sửa riêng của mỗi lỗ. Mốc phát hiện là **mốc chung của kịch bản**: lỗ bắt đầu sau mốc này không tự động được coi là đã phát hiện, vì chưa có dữ liệu phát hiện riêng cho từng lỗ.
+Mạng gốc [L-TOWN.inp](simulation/ltown/L-TOWN.inp) thuộc bộ bài toán BattLeDIM. [Bước chuẩn bị](simulation/ltown/prepare.py) kiểm tra mã băm và cấu hình phiên bản chạy 24 giờ. [Bộ sinh dữ liệu](simulation/ltown/dataset.py) dùng WNTR tạo cặp bình thường và có rò trên cùng điều kiện nhu cầu. Các nhóm khác nhau về vị trí, thời điểm, diện tích rò, nhu cầu và nhiễu quan sát.
 
-### Phục hồi và GA đa sự cố (M5.4)
+- **Huấn luyện** · 18 nhóm huấn luyện, 6 nhóm chọn chính sách cảnh báo, 6 nhóm kiểm thử và 1 nhóm demo riêng cho p257. Mô hình Logistic Regression dùng 7 đặc trưng như mức giảm áp cục bộ và độ tăng lưu lượng.
+- **Khi chạy** · [Bộ phát lại](backend/app/services/replay.py) đưa từng mốc vào [bộ phát hiện](simulation/ltown/detector.py). Bảy mẫu cách nhau 5 phút bao phủ 30 phút. Chỉ dùng các quan sát đã đến. Với trọng số của video, ngưỡng là 0,90. Đầu ra là cảnh báo nghi rò, mã ống do kỹ sư xác minh.
+- **Đánh giá** · Bộ kiểm thử mô phỏng trong video cho kết quả dưới đây. Một sự kiện được phát hiện khi có cảnh báo hợp lệ trong sự kiện. Tỷ lệ bắt được sự kiện khác tỷ lệ phân loại đúng từng mốc.
 
-Ở chế độ WNTR `real`, phục hồi thủ công, tìm kiếm vét cạn và GA đều nhận kịch bản nhiều điểm rò. Van cuối mỗi ống sự cố được ánh xạ vào đoạn cuối thực sau khi tách ống nhiều lần. Van đóng tại mốc chung `closure_time`; van của ống có rò mở lại sau điểm rò được sửa cuối cùng trên **ống đó**. Baseline cô lập lấy hai van đầu/cuối của mỗi ống sự cố khác nhau, nên nhiều lỗ trên cùng một ống không nhân đôi thao tác. Nếu baseline vượt `max_actions`, nó vẫn được mô phỏng riêng để so sánh.
+| Phương pháp | Phát hiện / số sự kiện | Bỏ sót | Báo nhầm |
+|---|---:|---:|---:|
+| Quy tắc đối chiếu | 5/6 | 1 | 2 |
+| Logistic Regression | 5/6 | 1 | 0 |
 
-Điểm GA sử dụng tổng thất thoát của tất cả lỗ, mức phục vụ thấp nhất, số nút thiếu áp cao nhất và tập nút bị ảnh hưởng trong toàn kịch bản. Kết quả có `applied_actions` với đoạn ống thực và giờ mở lại từng van; bản đồ phục hồi và bảng xếp hạng dùng thông tin này. Rò tại nút đầu/cuối là rò ở nút chung của mạng: đóng van trên một ống có thể không cô lập được nút đó; hãy kiểm tra lưu lượng và áp suất trong kết quả trước khi dùng phương án.
+Trong sáu ca thử, lợi ích quan sát được là **giảm hai lần báo nhầm**. Cỡ mẫu nhỏ và toàn bộ tín hiệu thử đều mô phỏng. Xem [cách chấm](simulation/ltown/train.py) và tệp `data/processed/ltown/evaluation.json` sau khi chuẩn bị dữ liệu.
 
-### Kiểm chứng tích hợp đa sự cố (M5.5)
+### Van, thủy lực và xếp hạng
 
-Chạy bộ kiểm chứng bằng WNTR real sau khi build backend:
+![Ba bước kiểm tra kết nối, tính thủy lực và xếp hạng](docs/demo/quy-trinh.png)
+
+1. **Tìm van bằng đồ thị** · [BFS](simulation/engine/isolation.py) lần theo các nhánh tới van có thể sử dụng, kiểm tra còn đường cấp ngược từ nguồn hay không và loại van thừa. Số van cần thao tác phụ thuộc kết nối, van khả dụng và các nhánh đang mở.
+2. **Dự báo bằng WNTR** · [Bộ mô phỏng](simulation/ltown/impact.py) chạy với nhu cầu phụ thuộc áp lực, áp dụng trạng thái van theo lịch và tính lại mỗi 5 phút. Nút có nhu cầu có thể đủ nước, yếu áp, thiếu lưu lượng hoặc mất cấp. Nút không có nhu cầu được theo dõi riêng. Thiếu dữ liệu được ghi nhận là chưa biết.
+3. **So sánh** · [Bộ tìm kiếm](simulation/ltown/options.py) thử hết nếu không gian có tối đa 8 cấu hình theo ngân sách mặc định. Với tập lớn hơn, thuật toán di truyền tìm ứng viên trong ngân sách. Mỗi ứng viên cần kiểm tra kết nối và mô phỏng. Thứ tự xếp hạng là phút-nút mất cấp, phút-nút yếu hoặc thiếu, thể tích thất thoát và số thao tác. Cảnh báo bất định hoặc ảnh hưởng điểm ưu tiên có thể loại phương án.
+4. **Hiển thị** · [Bản đồ nền](backend/app/services/normal.py) dùng 289 khung từ 00:00 đến 24:00, tính cả mốc cuối. Cache phụ thuộc mô hình, phiên bản WNTR và cấu hình. Chiều dòng theo dấu lưu lượng. Khi không có kết quả hợp lệ, giao diện báo lỗi và chỉ hiện kết nối.
+
+## 4. Hạ tầng pilot
+
+![Web và PWA qua HTTPS đến Nginx, ứng dụng FastAPI chạy trong Docker và SQLite trên EC2](docs/demo/ha-tang.png)
+
+| Thành phần | Trách nhiệm |
+|---|---|
+| [React và Vite](frontend/src/operations/OperationsApp.jsx) | Hiển thị việc theo vai, bản đồ, minh họa 2D/3D, hồ sơ và trợ lý. [Service worker](deploy/pilot/sw.js) hỗ trợ trang mất mạng và thông báo. |
+| [Nginx](deploy/pilot/nginx.conf) | Nhận kết nối HTTPS, phục vụ web tĩnh và chuyển yêu cầu API đến cổng nội bộ. Cổng thực tế thay đổi theo bản phát hành. |
+| [Pilot FastAPI](deploy/pilot/pilot.py) | Xác thực thành viên, cookie phiên, quyền truy cập, cập nhật SSE và đăng ký Web Push. Khi SSE gián đoạn, giao diện thăm dò lại. |
+| [Docker trên EC2](deploy/pilot/launch.sh) | Giới hạn 0,60 CPU và 640 MiB cho container API. Chạy mô hình đã huấn luyện, WNTR, xử lý ảnh và dựng PDF. MajorMatch dùng container riêng. |
+| SQLite và ổ đĩa máy chủ | `members.db` lưu danh tính và phiên. `aquatwin_history.db` lưu ca, sự kiện, khung mô phỏng, ảnh và PDF. `ltown-examples.db` chứa mẫu đọc riêng. |
+| [Trợ lý](backend/app/services/assistant.py) | Backend truy vấn dữ liệu theo quyền. [Gemini](backend/app/services/explanation.py) tùy chọn sắp xếp các ý có căn cứ từ ca mẫu công khai khi được bật. Hồ sơ nội bộ xử lý cục bộ. |
+
+Khi lưu phiếu, API kiểm tra quyền, phiên bản và mã kiểm tra rồi lưu sự kiện. [Dịch vụ tài liệu](backend/app/services/documents.py) dựng PDF từ phiên bản tương ứng. Các máy khác nhận tín hiệu làm mới và truy vấn lại theo quyền của từng người.
+
+Pilot dùng chung máy EC2 `t3.small` với MajorMatch. Chưa bật máy tính cá nhân làm bộ xử lý dự phòng, S3 hay SNS thật. Dữ liệu local và EC2 độc lập. Xem [biên bản triển khai](docs/ca-truc/kiem-chung-pl14.md) để biết cách kiểm tra bản chạy, sao lưu và quay lui.
+
+<a id="chay-local"></a>
+## 5. Chạy trên máy cá nhân
+
+Dùng Docker Desktop ở chế độ Linux containers và Docker Compose v2. Mở PowerShell tại thư mục chứa [compose.ltown.yml](compose.ltown.yml). Lần đầu cần mạng để tải các Docker image và thư viện.
 
 ```powershell
-docker compose build backend
-docker compose run --rm --no-deps backend python -m experiments.verify_multi_leak
-docker compose run --rm --no-deps backend python -m pytest -q
+docker compose -p aquatwin-lt15 -f compose.ltown.yml build
+docker compose -p aquatwin-lt15 -f compose.ltown.yml up -d --no-build --pull never
+docker compose -p aquatwin-lt15 -f compose.ltown.yml ps
 ```
 
-Bộ kiểm chứng chạy bốn trường hợp: một lỗ theo định dạng cũ, hai lỗ trên cùng ống, hai lỗ ở hai ống khác nhau, và ba lỗ có giờ bắt đầu/sửa khác nhau. Mỗi trường hợp chạy mô phỏng sự cố, cô lập van cơ bản và GA cố định seed 7 (4 cá thể, 1 thế hệ, tối đa 2 thao tác). Nó kiểm tra lưới thời gian, thời điểm lỗ hoạt động, cân bằng lưu lượng/thể tích từng lỗ và toàn mạng, trạng thái trước lúc đóng van, số van không trùng, giới hạn thao tác và ngoại lệ mô phỏng trong các phương án GA; in thời gian từng công đoạn ra JSON. Xem [biên bản kiểm chứng](docs/M5_5_verification.md) để đối chiếu kết quả mẫu.
+Khi khởi tạo lần đầu, dịch vụ `setup` chuẩn bị mạng, dữ liệu, mô hình và ca mẫu. Xem tiến độ bằng `docker compose -p aquatwin-lt15 -f compose.ltown.yml logs -f setup`. Khi setup thoát với mã 0 và API cùng web báo healthy, mở [web local](http://127.0.0.1:5191/) và [trạng thái WNTR](http://127.0.0.1:8021/api/health/runtime).
 
-WNTR trả mã lỗi hoặc thiếu bước cuối sẽ làm yêu cầu dừng với HTTP 422 và nêu giai đoạn lỗi. Chế độ `auto` không thay một mô phỏng không hội tụ bằng kết quả demo. File INP nhập vào cũng bị từ chối nếu WNTR chạy thử không hoàn chỉnh.
+- **Compose local** dùng mã theo vai trong `data/ltown-keys.json` được sinh trên máy. Chọn vai `engineer`, `lead`, `field` hoặc `viewer`. Dùng các hồ sơ trình duyệt riêng để thử nhiều vai. Không đưa tệp mã vào Git hoặc video.
+- **Pilot trong video** dùng tài khoản cá nhân, giao việc đích danh, PWA và thông báo thiết bị. Lớp đăng nhập pilot chạy qua `deploy/pilot/pilot.py`. Bản Compose thông thường dùng vai chung và có thể yêu cầu nhập tên.
+- **Dừng local** bằng `docker compose -p aquatwin-lt15 -f compose.ltown.yml down`. Giữ thư mục dữ liệu để dùng lại. Xem [hướng dẫn chi tiết](docs/ltown-delivery.md).
 
-## Chạy sản phẩm bằng Docker
+## 6. Kiểm chứng và tài liệu
 
-Docker là môi trường khuyến nghị trên Windows khi Application Control chặn native dependency của WNTR. Docker Compose chạy backend trong Linux với `AQUATWIN_RUNTIME_MODE=real`, đồng thời đóng gói frontend bằng Nginx.
+- [Báo cáo pilot PL14](docs/ca-truc/bao-cao-pilot-pl14.md) · [Biên bản kỹ thuật](docs/ca-truc/kiem-chung-pl14.md) · [Mã kiểm thử luồng phiếu](deploy/pilot/verify_release.py)
+- [Yêu cầu sản phẩm](tasks/prd-aquatwin-x-pilot.md) · [Kế hoạch theo phiên](tasks/implementation-plan-aquatwin-x-pilot.md)
+- [Thí nghiệm GA, nhập mạng và các kịch bản nhiều điểm rò](README-lab.md) · [Lịch sử thay đổi](CHANGELOG.md)
 
-```powershell
-docker compose up --build -d
-```
-
-Lệnh này build và khởi động cả backend FastAPI/WNTR lẫn frontend Nginx. Kiểm tra trạng thái:
-
-```powershell
-docker compose ps
-```
-
-Sau khi hai service healthy:
-
-- Dashboard: `http://localhost:5173`
-- FastAPI: `http://localhost:8000`
-- Swagger: `http://localhost:8000/docs`
-
-Kiểm tra backend đang thực sự dùng WNTR:
-
-```powershell
-Invoke-RestMethod http://localhost:8000/api/health/runtime
-Invoke-RestMethod http://localhost:8000/api/networks/aquatwin_demo
-```
-
-Trường `runtime.effective_mode` phải là `real`, `wntr_available` phải là `true` và `synthetic_data` phải là `false` trước khi chạy thực nghiệm cho báo cáo. Chế độ `demo` chỉ tạo dữ liệu tổng hợp để trình diễn giao diện.
-
-Trong **Scenario builder**, nhập tổng thời lượng và bước thời gian, rồi đặt các mốc theo thứ tự: bắt đầu rò ≤ phát hiện ≤ đóng van < sửa xong ≤ kết thúc mô phỏng. Các mốc phải trùng lưới bước thời gian. Kết quả hiển thị mức phục vụ thấp nhất và thể tích thất thoát ở từng giai đoạn; thể tích được cộng từ lưu lượng tại đầu mỗi khoảng thời gian. Van trong phương án phục hồi chỉ đổi trạng thái tại giờ đóng van và được trả về trạng thái ban đầu khi sửa xong. Trước khi đóng van, phương án phục hồi phải có cùng trạng thái thủy lực với sự cố chưa can thiệp.
-
-Bản đồ hiển thị topology từ file INP và, sau khi chạy mô phỏng, dùng dữ liệu WNTR tại mốc đang chọn. Thanh thời gian cho phép xem từng bước hoặc phát liên tiếp; chuyển **Sự cố / Phục hồi** sau khi đánh giá phương án thủ công hoặc phương án tối ưu. Mũi tên dùng dấu của lưu lượng (m³/s), độ dày ống dùng độ lớn lưu lượng; nút đổi màu khi áp suất dưới mức yêu cầu của mạng hoặc giảm ít nhất 2 m so với nền. Bấm ống/nút/van/điểm rò để xem áp suất (m), lưu lượng (m³/s), vận tốc (m/s), kích thước ống và trạng thái van. Ký hiệu van ở các đầu ống là vị trí van từ registry (có thể là van ảo), không phải xác nhận có van/cảm biến thật ngoài hiện trường. Chọn **Tiếng Việt / English** ở đầu trang; lựa chọn được lưu trong trình duyệt. Các bản báo cáo tải xuống và thông báo lỗi gốc từ backend vẫn dùng ngôn ngữ do backend tạo.
-
-Giao diện thao tác hằng ngày đi theo 5 bước: **Chọn mạng → Tạo sự cố → Xem tác động → Thử phục hồi → So sánh**. Sau khi chạy mô phỏng sự cố, trang cuộn tới bản đồ tác động; sau khi đánh giá phục hồi, trang cuộn tới phần so sánh. Mục **Nghiên cứu & lịch sử** ở thanh bên chứa Analytics, Batch Experiment và các lượt chạy đã lưu, tách khỏi luồng thao tác hằng ngày.
-
-Khi nhập file `.inp` (tối đa 5 MB), backend kiểm tra các mục EPANET, đơn vị lưu lượng, nguồn nước, ID phần tử, kết nối từ nguồn tới các nút tiêu thụ, tọa độ và cấu hình thời gian (1 giờ–7 ngày, tối đa 288 bước). Sau đó WNTR đọc file và chạy thử mô phỏng thủy lực; file chỉ được lưu nếu chạy thành công. Thiếu tọa độ là cảnh báo: bản đồ sẽ tự dàn nút. Bước **Chọn mạng** hiển thị báo cáo kiểm tra và các kích thước/lưu lượng trên bản đồ dùng đơn vị SI. Mạng nhập từ phiên bản cũ không có báo cáo; hãy nhập lại nếu cần xác nhận.
-
-Mạng `.inp` mới tự sinh các **vị trí van ảo** ở hai đầu mỗi ống. Để thay bằng registry van khảo sát, mở **Định dạng JSON danh sách van** ở bước **Chọn mạng**, tải mẫu, điền `network`, `valve_id`, `link_id` và `endpoint` (`start` hoặc `end`), rồi chọn **Nhập van JSON**. Backend kiểm tra ID van duy nhất, ống tồn tại và không trùng vị trí. Nhãn “đã khảo sát” chỉ có nghĩa là registry do người dùng cung cấp; cần đối chiếu với hồ sơ hiện trường trước khi vận hành.
-
-API nhận `duration_seconds`, `time_step_seconds`, `detection_time`, `closure_time`, `repair_time` trong `scenario` (đơn vị giây). `end_time` cũ vẫn được hỗ trợ như tên của thời điểm sửa xong; nếu gửi cả hai thì giá trị phải bằng nhau. Mặc định khi thiếu các trường mới: thời lượng và bước theo file INP ở chế độ real, phát hiện và đóng van ngay lúc rò, sửa xong tại `end_time`. Chế độ demo mặc định dùng 24 giờ và bước 1 giờ. Lưới tối đa 288 khoảng để tránh một yêu cầu quá lớn.
-
-Backend tự tạo cơ sở dữ liệu SQLite tại `data/aquatwin_history.db` khi khởi động. File này cùng các mạng đã import nằm trong `data/` và vẫn còn sau `docker compose down`.
-
-Kiểm tra backend trong container:
-
-```powershell
-docker compose exec -T backend python -m pytest -q
-```
-
-Kiểm tra frontend bằng Node.js từ thư mục `frontend`:
-
-```powershell
-cd frontend
-npm ci
-npm test
-npm run build
-cd ..
-```
-
-Sau khi sửa source, chạy lại `docker compose up --build -d` để image nhận code mới. Xem log bằng `docker compose logs -f backend` hoặc `docker compose logs -f frontend`; nhấn Ctrl+C chỉ thoát chế độ xem log.
-
-Dừng sản phẩm:
-
-```powershell
-docker compose down
-```
-
-## Quy ước nhánh
-
-- `main`: phiên bản đã tích hợp và chạy ổn định.
-- `simulation`: mô phỏng WNTR và xử lý kịch bản.
-- `optimization`: hàm mục tiêu và thuật toán tối ưu.
-- `frontend`: dashboard và trực quan hóa mạng.
-
+**Trước khi dùng ngoài diễn tập**, cần kiểm chứng sơ đồ và trạng thái van thực, hiệu chỉnh mô hình bằng số đo tại chỗ, liên kết nút với khách hàng và thử nghiệm với đội vận hành. Việc cài PWA, nhận thông báo nền trên thiết bị thật và nghiệm thu người dùng vẫn cần được xác nhận.
