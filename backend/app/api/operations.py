@@ -124,10 +124,13 @@ slots = BoundedSemaphore(2)
 
 
 def compute(store, case):
+    from backend.app.services import monitor
     if not slots.acquire(blocking=False):
+        with monitor.guard:
+            monitor.stats["rejected"]+=1
         raise HTTPException(429, "Đang tính hai ca. Hãy thử lại sau.")
     try:
-        return compute_once(store, case)
+        return monitor.compute(compute_once,store,case)
     finally:
         slots.release()
 

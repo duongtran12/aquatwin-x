@@ -295,6 +295,8 @@ def answer(subject, facts, body):
     selected = None
     if body.example and body.remote and facts[0]["id"] not in ("coverage", "missing", "alert"):
         selected = gemini_select(subject, facts)
+        from .monitor import note
+        note("gemini","ok" if selected else "local")
     if selected:
         facts = sorted(facts, key=lambda fact: selected.index(fact["id"]))
     return {

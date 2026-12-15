@@ -40,6 +40,8 @@ def setup():
     if os.getenv("AQUATWIN_PREPARE_EXAMPLES") == "1":
         from .examples import prepare_examples
         prepare_examples()
+        from backend.app.services.normal import warm
+        warm()
 
 
 def hashes(root):

@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.app.api.health import router as health_router
+from backend.app.services import monitor, normal
 from backend.app.api.operations import router as operations_router
 from backend.app.api.experiments import router as experiments_router
 from backend.app.api.history import router as history_router
@@ -27,6 +28,8 @@ async def lifespan(app):
     from backend.app.api.operations import operations
     stop = Event()
     worker = None
+    if __import__('os').getenv('AQUATWIN_ACCESS_FILE'):
+        Thread(target=normal.warm,daemon=True).start()
     if cloud.enabled("sns") or cloud.enabled("s3"):
         store = operations(get_history_store(), get_aquatwin_service())
         worker = Thread(target=cloud.worker, args=(store, stop), daemon=True)
@@ -56,6 +59,8 @@ app.add_middleware(
 )
 
 app.include_router(health_router, prefix="/api")
+app.include_router(monitor.router,prefix="/api")
+app.include_router(normal.router,prefix="/api")
 app.include_router(operations_router, prefix="/api")
 app.include_router(experiments_router, prefix="/api")
 app.include_router(history_router, prefix="/api")

@@ -21,6 +21,7 @@ function Inspector({ link, frame, position, t }) {
         )}
         {link.diameter > 0 && <span>Ø {Math.round(link.diameter * 1000)} mm</span>}
       </div>
+      {frame && <small>{[link.source,link.target].map(n=>n+" · "+(frame.nodes[n]?.pressure_m?.toFixed(1)??"—")+" m").join(" / ")}</small>}
       {frame &&
         values.map(({ id, q, velocity, closed }, i) => {
           const ends = [
@@ -399,7 +400,7 @@ export default function NetworkDiagram({
                       strokeDasharray="6 22"
                       strokeLinecap="round"
                       style={{
-                        animationDuration: 1.5 / (0.35 + Math.min(3, velocity ?? 0.2)) + "s",
+                        animationDuration: 1.5 / (0.35 + Math.min(3, velocity ?? 0)) + "s",
                         animationDirection: q < 0 ? "reverse" : "normal",
                       }}
                     />

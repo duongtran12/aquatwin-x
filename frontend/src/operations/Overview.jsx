@@ -2,58 +2,46 @@ import React, { useEffect, useState } from "react";
 import { RadioTower, Wrench, ChevronRight } from "lucide-react";
 import NetworkDiagram from "./NetworkDiagram";
 import { request } from "../api/client";
-import { caseCode } from "./common";
+
 
 export function Overview({ geo, items, open, start, alerts, role, t, Records }) {
   const [preview, show] = useState(null),
     [pipe, select] = useState("");
   const engineer = role === "engineer" || role === "local";
-  const recent = items.find(
-    (c) => c.plan_id && !c.origin && !c.standby?.length && c.network_id === "l-town-24h",
-  );
-  const plan = recent?.plan_id;
-  useEffect(() => {
-    if (!plan) return;
-    const controller = new AbortController();
-    const read = (phase) =>
-      request("/api/plans/" + plan + "/impact?phase=" + phase + "&seconds=0", {
-        signal: controller.signal,
-      });
-    Promise.all([read("baseline"), read("geometry")])
-      .then(([frame, model]) => {
-        if (controller.signal.aborted) return;
-        const byId = new Map(geo.links.map((l) => [l.id, l]));
-        const matches =
-          model.links.length === geo.links.length &&
-          model.links.every(({ id, source, target, diameter }) => {
-            const link = byId.get(id);
-            return (
-              link && link.source === source && link.target === target && link.diameter === diameter
-            );
-          });
-        show(matches ? { frame, model } : null);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) show(null);
-      });
-    return () => controller.abort();
-  }, [plan, geo]);
-
+  const [tick, at]=useState(0),[retry,refresh]=useState(0),[error,fail]=useState(false);
+  const hour=new Date(tick*1000).toISOString().slice(11,16);
+  useEffect(()=>{
+    const ctl=new AbortController();
+    show(null);fail(false);
+    request("/api/normal?seconds="+tick,{signal:ctl.signal}).then(data=>{
+      if(!ctl.signal.aborted){
+        if(data.frame.time_seconds!==tick || !geo.links.every(l=>Object.hasOwn(data.frame.flow_m3_s,l.id))) throw Error();
+        show(data);
+      }
+    }).catch(()=>{if(!ctl.signal.aborted)fail(true)});
+    return ()=>ctl.abort();
+  },[geo,tick,retry]);
   return (
     <>
       <div className="cols home">
         <NetworkDiagram
-          geo={preview?.model || geo}
+          geo={geo}
           frame={preview?.frame}
           onPipe={select}
           t={t}
           sourceLabel={
             preview
-              ? t("Mô phỏng nền", "Baseline") + " · " + caseCode(recent) + " · 00:00"
+              ? t("Bình thường", "Normal") + " · WNTR " +preview.versions.wntr+" · "+hour
               : t("Sơ đồ kết nối", "Connectivity")
           }
         />
         <div className="desk">
+          <section className="block">
+            <h2>{t("Cấp nước bình thường","Normal supply")}</h2>
+            <label>{t("Giờ mô phỏng","Model time")} · {hour}
+            <input type="range" min={0} max={86100} step={300} value={tick} onChange={e=>at(+e.target.value)} style={{width:"100%"}}/></label>
+            {error?<p role="alert">{t("Thiếu kết quả WNTR. Chỉ hiện kết nối.","No WNTR data. Connectivity only.")} <button onClick={()=>refresh(retry+1)}>{t("Thử lại","Retry")}</button></p>:preview?<small>{preview.frame.counts.ok} {t("điểm đủ nước · chọn ống để xem áp lực và lưu lượng","supplied points · select a pipe for pressure and flow")}</small>:<p role="status">{t("Đang chuẩn bị mô phỏng nền…","Preparing baseline…")}</p>}
+          </section>
           {engineer ? (
             <section className="starters">
               <h2>{pipe ? t("Xử lý ống ", "Work on ") + pipe : t("Bắt đầu công việc", "Start work")}</h2>
@@ -124,8 +112,8 @@ export function Overview({ geo, items, open, start, alerts, role, t, Records }) 
             {preview && (
               <p>
                 {t(
-                  "Vệt sáng chỉ chiều và vận tốc tương đối. Chọn ống để đọc lưu lượng và vận tốc tại 00:00.",
-                  "Pulses show direction and relative speed. Select a pipe for flow and velocity at 00:00.",
+                  "Vệt sáng chỉ chiều và vận tốc tương đối. Chọn ống để đọc lưu lượng và vận tốc tại mốc đã chọn.",
+                  "Pulses show direction and relative speed. Select a pipe for flow and velocity at the selected time.",
                 )}
               </p>
             )}

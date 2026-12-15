@@ -56,8 +56,8 @@ Giữ các mã ban đầu. PL14 luôn đứng cuối. Cập nhật dòng của t
 
 | Phiên | Phụ thuộc và công việc | Kiểm chứng | Tiến độ |
 |---|---|---|---|
-| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Chờ |
-| PL04A | PL04 · nền WNTR độc lập, cache và bản đồ FR23–24 | DB mới, lỗi, đúng khung, local và EC2 | Chờ |
+| PL04 | PL01 · trạng thái quản trị | Phân quyền, runtime và lỗi | Đã thêm đo runtime, giao diện quản trị ghép cùng PL05. Chờ thử tích hợp |
+| PL04A | PL04 · nền WNTR độc lập, cache và bản đồ FR23–24 | DB mới, lỗi, đúng khung, local và EC2 | DB trống đã có 289 mốc WNTR, 782 nút, dòng có dấu và lần đọc lại cùng khóa. Chờ kiểm tra EC2 |
 | PL05 | PL02 · tài khoản, mời, thu hồi | Phiên riêng, phân quyền, di trú | Chờ |
 | PL06 | PL05 · giao theo danh tính | A nhận, B bị chặn, đổi người | Chờ |
 | PL06A | PL06 · phiếu điện tử, ảnh và nghiệm thu FR21–22 | Sáu trạng thái, đo lại, trả lại, tự nhận người | Chờ |
