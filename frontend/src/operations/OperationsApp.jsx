@@ -11,6 +11,7 @@ import {
   ArrowRight,
   MapPin,
   LoaderCircle,
+  Presentation,
 } from "lucide-react";
 import { languages, translate } from "../i18n";
 import { request, getNetwork } from "../api/client";
@@ -23,6 +24,8 @@ import Ticket from "./Ticket";
 import { Archive } from "./Archive";
 import { Role, SignOut } from "./Access";
 import Replay from "./Replay";
+import { Examples } from "./Guide";
+import Inbox from "./Inbox";
 
 function Records({ items, t, open, title }) {
   const names = labels(t);
@@ -67,7 +70,7 @@ export default function OperationsApp() {
   const [urgent, setUrgent] = useState(false),
     [refresh, update] = useState(0);
   const [page, route] = useState(
-      requested.get("page") === "map"
+      requested.get("page") === "guide" ? "guide" : requested.get("page") === "map"
         ? "map"
         : requested.get("page") === "history"
           ? "history"
@@ -231,6 +234,7 @@ export default function OperationsApp() {
     alerts: t("Cảnh báo", "Alerts"),
     ticket: t("Phiếu công việc", "Work case"),
     history: t("Hồ sơ", "Cases"),
+    guide: t("Minh họa", "Walkthrough"),
   };
   const current = page === "ticket";
   const title = record
@@ -289,6 +293,7 @@ export default function OperationsApp() {
         <nav>
           {[
             [House, "home"],
+            [Presentation, "guide"],
             [Map, "map"],
             [Bell, "alerts"],
             [ClipboardList, "ticket"],
@@ -348,6 +353,7 @@ export default function OperationsApp() {
                 {t("Tin khẩn", "Emergency")}
               </button>
             )}
+            <Inbox {...{t,role,open}} revision={record?.revision}/>
             <SignOut t={t} />
           </div>
           {((current && !record?.plan_id) || page === "alerts") && (
@@ -457,6 +463,10 @@ export default function OperationsApp() {
             <Overview {...{ geo, items, open, start, role, t, Records }} alerts={() => nav("alerts")} />
           )}
           {page === "history" && <Archive {...{ items, open, t, Records }} />}
+          {page === "guide" && <Examples t={t} copy={engineer ? c => {
+            if (nav("ticket") === false) return;
+            fill({...formData(c),request_id:crypto.randomUUID()});
+          } : null} />}
           {geo && engineer && page === "alerts" && (
             <Replay {...{ geo, t, open, manual }} resume={location.search.includes("alert=")} />
           )}

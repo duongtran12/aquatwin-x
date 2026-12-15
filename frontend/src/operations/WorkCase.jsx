@@ -9,6 +9,7 @@ import { Exports } from "./Archive";
 import { Coordination, ShiftLog } from "./Coordination";
 import { taskNames } from "./WorkQueue";
 import { stamp } from "./time";
+import Guide from "./Guide";
 
 function step(c) {
   if (c.state === "closed") return ["viewer", "closed", "impact"];
@@ -60,6 +61,7 @@ export default function WorkCase(props) {
   const tabs = [
     ["prepare", t("Chuẩn bị", "Prepare"), !c.plan_id && !c.needs_reconciliation],
     ["impact", t("Tác động", "Impact"), c.plan_id],
+    ["guide", t("Giải thích từng bước","Walkthrough"), c.plan_id],
     ["review", t("Phương án", "Plan"), c.plan_id],
     ["dispatch", t("Giao nhận", "Dispatch"), work || c.needs_reconciliation],
     ["log", t("Hiện trường", "Field"), work],
@@ -155,6 +157,7 @@ export default function WorkCase(props) {
             {t("Chờ kỹ sư hoàn thiện phiếu", "Awaiting engineer")} · {c.pipe_id} · {c.notes}
           </div>
         ))}
+      {tab === "guide" && <Guide record={c} t={t} {...{engineer, busy, locked}} run={props.run} open={props.open}/>}
       {tab === "impact" && (
         <>
           {c.state === "simulated" && (

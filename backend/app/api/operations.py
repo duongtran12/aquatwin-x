@@ -1,5 +1,6 @@
 from typing import Literal
-from fastapi import Query, APIRouter, Depends, HTTPException, Response
+from datetime import date
+from fastapi import Query, APIRouter, Depends, HTTPException, Response, File, Form, UploadFile
 import json
 import zlib
 from threading import BoundedSemaphore
@@ -8,7 +9,7 @@ from uuid import uuid4
 
 from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
-from backend.app.services import replay
+from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift
 from backend.app.services import reports
@@ -18,6 +19,9 @@ from simulation.ltown.options import isolate_case, rank, search
 from simulation.ltown.config import NETWORK
 from backend.app.services.operations import Operations, encode, now
 from simulation.ltown.impact import calculate
+from contextlib import closing
+import sqlite3
+from simulation.ltown.config import DATA
 
 router = APIRouter(tags=["L-Town operations"])
 
@@ -229,6 +233,35 @@ def observe(key: str, body: field.Observation, store=Depends(operations)):
     return field.record(store, key, body)
 
 
+@router.get("/inbox")
+def inbox(store=Depends(operations)):
+    return evidence.inbox(store)
+
+
+@router.post("/inbox/{message}/read")
+def mark_read(message: str, store=Depends(operations)):
+    return evidence.mark_read(store,message)
+
+
+@router.post("/cases/{key}/photos")
+def attach_photo(key: str, event: str = Form(...), checksum: str = Form(...),
+                 kind: Literal["before","after","meter"] = Form(...),
+                 photo: UploadFile = File(...), store=Depends(operations)):
+    require_role("field")
+    return evidence.attach(store,key,event,checksum,kind,photo.file.read(evidence.LIMIT+1))
+
+
+@router.get("/cases/{key}/photos")
+def list_photos(key: str, store=Depends(operations)):
+    return evidence.images(store,key)
+
+
+@router.get("/cases/{key}/photos/{image_id}")
+def get_photo(key: str, image_id: str, thumbnail: bool=False, store=Depends(operations)):
+    return Response(evidence.images(store,key,image_id,thumbnail),media_type="image/jpeg",
+                    headers={"Cache-Control":"private, no-store"})
+
+
 @router.post("/cases/{key}/decision")
 def decision(key: str, body: workflow.Decision, store=Depends(operations)):
     require_role("engineer" if body.action == "submit" else "lead")
@@ -251,6 +284,64 @@ def export_report(key: str, revision: int, format: str="json", store=Depends(ope
     if format == "csv":
         return StreamingResponse(reports.node_csv(store, report), media_type="text/csv")
     return report
+
+
+def example_reader():
+    path = DATA / "ltown-examples.db"
+    if not path.is_file():
+        raise HTTPException(503, "Chưa dựng ca mẫu / Examples not installed")
+    return closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True))
+
+
+@router.get("/examples")
+def examples():
+    with example_reader() as db:
+        rows = db.execute("SELECT payload FROM operation_cases ORDER BY rowid")
+        items = [dict(json.loads(row[0]), example=True) for row in rows]
+        for case in items:
+            if case.get("alert"):
+                record = db.execute("SELECT payload FROM operation_replays WHERE id=?",
+                                    (case["alert"]["id"],)).fetchone()
+                if record:
+                    replay_data = json.loads(record[0])
+                    case["signal"] = {k: replay_data[k] for k in ("samples", "channels")}
+        return items
+
+
+@router.get("/insights")
+def case_insights(source: Literal["example","exercise","legacy"], start: date | None = None,
+                  end: date | None = None, kind: str = "", pipe: str = "", status: str = "",
+                  network: str = NETWORK, store=Depends(operations)):
+    if start and end and end < start:
+        raise HTTPException(422, "Khoảng ngày không hợp lệ / Invalid date range")
+    examples = source == "example"
+    with (example_reader() if examples else store.transaction()) as db:
+        db.execute("BEGIN")
+        return insights.summarize(db, examples=examples, source=source, start=start, end=end,
+                                  kind=kind, pipe=pipe.strip(), status=status, network=network)
+
+
+@router.post("/cases/{key}/explain")
+def explain_case(key: str, body: explanation.Question, store=Depends(operations)):
+    with (example_reader() if body.example else store.transaction()) as db:
+        db.row_factory = sqlite3.Row
+        case = store.get(db, key)
+        subject, facts = explanation.explain(db, case, body)
+    return explanation.answer(subject, facts, body)
+
+
+@router.get("/examples/{key}/impact")
+def example_impact(key: str, phase: str = "plan", seconds: int | None = None):
+    with example_reader() as db:
+        if seconds is not None:
+            if phase not in ("baseline", "failure", "plan", "geometry"):
+                raise HTTPException(404, "Unknown phase")
+            return workflow.get_frame(db, key, phase, seconds)
+        row = db.execute("SELECT result_json FROM run_history WHERE run_id=? AND run_type='operation'",
+                         (key,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Plan not found")
+        return json.loads(row[0])
 
 
 @lru_cache(maxsize=64)

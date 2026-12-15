@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { labels, caseCode, clock } from "./common";
 import { request } from "../api/client";
 import { download } from "./Handover";
+import Insights from "./Insights";
 
 export function Archive({ items, open, t, Records }) {
+  const [summary,toggle]=useState(false);
   const [query, filter] = useState("");
   const [status, setStatus] = useState("");
   const [source, setSource] = useState("");
@@ -27,8 +29,14 @@ export function Archive({ items, open, t, Records }) {
       text.includes(query.toLowerCase().trim())
     );
   });
+  const tabs=<div className="row wrap">
+    <button aria-pressed={!summary} onClick={()=>toggle(false)}>{t("Danh sách ca","Case list")}</button>
+    <button aria-pressed={summary} onClick={()=>toggle(true)}>{t("Tổng kết","Summary")}</button>
+  </div>;
+  if(summary)return <>{tabs}<Insights t={t}/></>;
   return (
     <>
+      {tabs}
       <div className="row wrap panel block">
         <label>
           {t("Mã ca, ống hoặc giờ", "Case, pipe or time")}

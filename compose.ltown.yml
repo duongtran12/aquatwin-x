@@ -4,9 +4,11 @@ services:
       context: .
       dockerfile: docker/backend.Dockerfile
     image: aquatwin-ltown-runtime:${LT_TAG:-local}
-    environment: &threads
-      OPENBLAS_NUM_THREADS: 1
-      OMP_NUM_THREADS: 1
+    environment:
+      <<: &threads
+        OPENBLAS_NUM_THREADS: 1
+        OMP_NUM_THREADS: 1
+      AQUATWIN_PREPARE_EXAMPLES: "1"
     volumes:
       - ${LT_DATA:-./data}:/app/data
     command: ["python","-m","simulation.ltown.admin","setup"]

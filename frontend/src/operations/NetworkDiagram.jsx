@@ -1,3 +1,4 @@
+import { legs } from "./hydraulicView";
 import React, { useState, useRef, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import { Plus, Minus, Maximize, LocateFixed, Pause, Play } from "lucide-react";
 import { colors, labels } from "./common";
@@ -7,25 +8,6 @@ const PipeScene = lazy(() => import("./PipeScene"));
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const mix = (a, b, f) => a.map((x, i) => x + (b[i] - x) * f);
 const empty = [];
-function legs(link, frame, position) {
-  const flow = frame?.flow_m3_s;
-  const split = link.id + "_LEAK_SEGMENT";
-  const ids = flow?.[split] != null ? [link.id, split] : [link.id];
-  return ids.map((id, i) => {
-    const q = flow?.[id],
-      closed = !!frame?.closed.includes(id);
-    const velocity =
-      link.diameter > 0 && q != null ? (4 * Math.abs(q)) / (Math.PI * link.diameter ** 2) : null;
-    return {
-      id,
-      q,
-      closed,
-      velocity,
-      from: i ? position : 0,
-      to: i === 0 && ids.length === 2 ? position : 1,
-    };
-  });
-}
 function Inspector({ link, frame, position, t }) {
   const values = legs(link, frame, position);
   return (
@@ -379,7 +361,7 @@ export default function NetworkDiagram({
               const mark = (f) =>
                 "translate(" + (x + f * (X - x)) + " " + (y + f * (Y - y)) + ") rotate(" + angle + ")";
               const path = "M" + x + " " + y + "L" + X + " " + Y;
-              const flows = !closed && Math.abs(q) > 1e-9 && length > 14;
+              const flows = !closed && q !== null && Math.abs(q) > 1e-9 && length > 14;
               return (
                 <g
                   key={id}

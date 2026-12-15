@@ -26,5 +26,7 @@ async def identify(request: Request):
     if role is None:
         raise HTTPException(401, "Cần đăng nhập / Sign in required")
     current.set(role)
-    if request.method not in ("GET","HEAD","OPTIONS") and request.scope["route"].name not in ("decision","observe","coordinate_shift"):
+    if request.method not in ("GET","HEAD","OPTIONS") and request.scope["route"].name not in (
+        "decision", "observe", "coordinate_shift", "explain_case", "mark_read", "attach_photo"
+    ):
         require_role("engineer")

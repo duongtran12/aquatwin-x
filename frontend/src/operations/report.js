@@ -4,6 +4,18 @@ import fonts from "pdfmake/build/vfs_fonts";
 import { caseCode, clock, labels } from "./common";
 pdfMake.addVirtualFileSystem(fonts);
 
+export function summaryPDF(filters,columns,rows,t) {
+  pdfMake.createPdf({
+    pageOrientation:"landscape", defaultStyle:{fontSize:10},
+    content:[
+      {text:t("AquaTwin-X · Tổng kết ca","AquaTwin-X · Shift summary"),fontSize:20,bold:true},
+      {text:filters+" · "+new Date().toISOString(),margin:[0,10,0,12]},
+      {text:t("Diễn tập L-Town · Phút-nút mất cấp dự báo, không quy đổi số hộ.","L-Town exercise · Predicted outage node-minutes, no household mapping."),margin:[0,0,0,10]},
+      {table:{headerRows:1,widths:columns.map(()=>"*"),body:[columns,...rows].map(row=>[...row])},layout:"lightHorizontalLines"}
+    ],
+  }).download("AquaTwin-X.pdf");
+}
+
 export function pdf(report) {
   const { case: c, summary: s } = report;
   const vi = labels((v) => v);

@@ -2,6 +2,8 @@ import { stamp, inputTime, elapsed, dateText } from "./time";
 import React, { useState } from "react";
 import { clock, send } from "./common";
 import { Role } from "./Access";
+import FieldPhotos from "./FieldPhotos";
+import {request} from "../api/client";
 
 export function Field({ record: c, t, run, open, busy, readOnly }) {
   const work = c.work;
@@ -30,6 +32,18 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   if (state.stuck) steps = [];
   steps.push("replan");
   const role = React.useContext(Role);
+  const [photos,setPhotos]=useState([]);
+  const [refresh,update]=useState(0);
+  const [photoError,photoFail]=useState("");
+  React.useEffect(()=>{
+    if(role==="viewer" || !c.field?.length)return;
+    const ctrl=new AbortController();
+    photoFail("");
+    request("/api/cases/"+c.id+"/photos",{signal:ctrl.signal})
+      .then(data=>{if(!ctrl.signal.aborted)setPhotos(data)})
+      .catch(e=>{if(!ctrl.signal.aborted)photoFail(e.message)});
+    return ()=>ctrl.abort()
+  },[c.id,c.revision,refresh,role]);
   if (role !== "local") steps = steps.filter((s) => role === (s === "close" ? "lead" : "field"));
   if (readOnly) steps = [];
   const storage = "field:" + c.id;
@@ -276,7 +290,8 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
             </fieldset>
           </form>
         )}
-        <details open={readOnly || !steps.length}>
+        {photoError && <button onClick={()=>update(v=>v+1)}>{t("Tải lại ảnh","Reload photos")} · {photoError}</button>}
+        <details open={readOnly || !steps.length || !!log.length}>
           <summary>
             {t("Thao tác đã ghi", "Saved entries")} · {log.length}
           </summary>
@@ -301,6 +316,8 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 <small>
                   {t("Đồng bộ", "Synced")} {dateText(e.at, true)} UTC+7
                 </small>
+                <FieldPhotos record={c} event={e} photos={photos} t={t} reload={()=>update(v=>v+1)}
+                 editable={["field","local"].includes(role) && c.state==="active" && !c.handoff && work.checksum===e.checksum}/>
               </div>
             ))}
         </details>

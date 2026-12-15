@@ -1,3 +1,6 @@
+from contextlib import asynccontextmanager
+from threading import Event, Thread
+
 from fastapi import FastAPI, Request, Depends
 from backend.app.access import identify, current
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +18,29 @@ from simulation.engine.simulator import HydraulicConvergenceError
 
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app):
+    from backend.app.services import cloud
+    from backend.app.dependencies import get_history_store, get_aquatwin_service
+    from backend.app.api.operations import operations
+    stop = Event()
+    worker = None
+    if cloud.enabled("sns") or cloud.enabled("s3"):
+        store = operations(get_history_store(), get_aquatwin_service())
+        worker = Thread(target=cloud.worker, args=(store, stop), daemon=True)
+        worker.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        if worker:
+            worker.join(timeout=5)
+
+
 app = FastAPI(
+    lifespan=lifespan,
     dependencies=[Depends(identify)],
     title="AquaTwin-X API",
     description="API mô phỏng và hỗ trợ phục hồi mạng lưới cấp nước",

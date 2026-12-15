@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 from backend.app.access import current
+from backend.app.services import evidence
 
 from backend.app.schemas.operations import CaseInput
 from simulation.ltown.config import LEAK, NETWORK, digest, versions
@@ -25,6 +26,7 @@ class Operations:
         self.path = history.database_path
         self.service = service
         with self.transaction() as db:
+            evidence.initialize(db)
             db.execute("""CREATE TABLE IF NOT EXISTS operation_urgent (
                 request_id TEXT PRIMARY KEY, payload TEXT NOT NULL)""")
             db.execute("""CREATE TABLE IF NOT EXISTS operation_cases (
@@ -83,6 +85,8 @@ class Operations:
         db.execute("UPDATE operation_cases SET revision=?, payload=? WHERE id=?",
                    (case["revision"], snapshot, case["id"]))
         db.execute("INSERT INTO operation_events VALUES(?,?,?)", (case["id"], case["revision"], snapshot))
+        if self.path.name != "ltown-examples.db":
+            evidence.changed(db,case)
         return case
 
     def create(self, db, body, alert=None):
@@ -95,7 +99,7 @@ class Operations:
         if not alert and body.request_id.startswith("alert:"):
             raise HTTPException(422, "Reserved request id")
         case = {**body.model_dump(), "id": uuid4().hex, "revision": 0, "versions": self.validate(body),
-                "state": "draft", "alert": alert, "created_at": now(),
+                "state": "draft", "alert": alert, "created_at": now(), "source": "exercise",
                 "verified_at": now() if body.type == "leak" else None}
         db.execute("INSERT INTO operation_cases VALUES(?,?,?,?,0,'{}')",
                    (case["id"], body.request_id, fingerprint, alert["id"] if alert else None))

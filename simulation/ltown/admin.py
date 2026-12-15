@@ -1,5 +1,6 @@
 """Local rehearsal installation and offline recovery, never overwrite an existing store."""
 import argparse
+import os
 from contextlib import closing
 import json
 from pathlib import Path
@@ -36,6 +37,9 @@ def setup():
         with keys.open("x") as f:
             json.dump({role:secrets.token_urlsafe(24) for role in ROLES},f,indent=2)
         keys.chmod(0o600)
+    if os.getenv("AQUATWIN_PREPARE_EXAMPLES") == "1":
+        from .examples import prepare_examples
+        prepare_examples()
 
 
 def hashes(root):

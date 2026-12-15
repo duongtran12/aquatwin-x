@@ -15,6 +15,7 @@ data/benchmark/api
 simulation/outputs
 optimization/outputs
 **/.env*
+**/geminikey.txt
 **/*.pem
 **/ltown-keys.json
 **/*.db*

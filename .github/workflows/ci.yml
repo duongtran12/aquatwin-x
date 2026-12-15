@@ -176,6 +176,7 @@ jobs:
         run: |
           docker compose up -d --wait --wait-timeout 120 --no-build --no-deps api web
           python3 scripts/demo_smoke.py "$LT_TAG"
+          LT_KEYS="$LT_DATA/ltown-keys.json" LT_API=http://127.0.0.1:8021/api LT_OUT="$RUNNER_TEMP/mh" python3 scripts/check_explanations.py
       - name: Package the tested images for local CD
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
