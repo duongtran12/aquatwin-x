@@ -28,6 +28,9 @@ async function run(browser, pipe) {
   const leak = pipe === "p257";
   const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: "vi-VN" });
   p.setDefaultTimeout(15000);
+  p.on("dialog", (dialog) =>
+    /Duyệt và khóa|Chốt ca và khóa/.test(dialog.message()) ? dialog.accept() : dialog.dismiss(),
+  );
   p.on("pageerror", (e) => errors.push(e.message));
   const click = (name) => p.getByRole("button", { name, exact: true }).click();
   const label = (name) => p.getByLabel(name, { exact: true });

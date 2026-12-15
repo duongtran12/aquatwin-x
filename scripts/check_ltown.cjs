@@ -107,8 +107,26 @@ async function run(browser) {
       assert.equal(f.counts.ok, leak && name === "during" ? 742 : 747);
       assert.ok(Object.values(f.valve_closed).every((val) => val === (name === "during")));
       if (leak) {
+        if (name === "before") {
+          const geometry = await read(route + "?phase=geometry&seconds=0");
+          const { diameter } = geometry.links.find((link) => link.id === c.pipe_id);
+          const readings = await p.locator(".inspection .reading").allInnerTexts();
+          assert.equal(readings.length, 2);
+          for (const [i, id] of ["p257", "p257_LEAK_SEGMENT"].entries()) {
+            const q = f.flow_m3_s[id];
+            const ends = i ? ["Điểm rò", "n351"] : ["n350", "Điểm rò"];
+            if (q < 0) ends.reverse();
+            assert.ok(readings[i].includes(ends.join(" → ")));
+            assert.ok(readings[i].includes((1000 * Math.abs(q)).toFixed(3) + " L/s"));
+            const velocity = (4 * Math.abs(q)) / (Math.PI * diameter ** 2);
+            assert.ok(readings[i].includes(velocity.toFixed(3) + " m/s"));
+          }
+        } else if (name === "during") {
+          assert.equal(await p.locator('[data-pipe="p257"] .current').count(), 0);
+        }
         for (const id of ["n350", "n1"]) {
-          await label("Chọn nút").selectOption(id);
+          await label("Chọn nút").fill(id);
+          await label("Chọn nút").press("Enter");
           const expected = name === "during" ? "out" : "ok";
           assert.equal(f.nodes[id].status, expected);
           assert.equal(
@@ -233,7 +251,7 @@ async function run(browser) {
     await page.screenshot({ path: url("lt09-" + mode + ".png") });
   }
   await page.getByRole("button", { name: "Phiếu công việc" }).click();
-  await page.getByLabel("Mã ống").fill("p257");
+  await page.getByLabel("Mã ống", { exact: true }).fill("p257");
   await page.getByText("Giả lập van kẹt mở").click();
   await page.getByLabel("V_p257_END").check();
   await page.getByRole("button", { name: "Xác định van cô lập" }).click();

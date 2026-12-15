@@ -45,7 +45,28 @@ export function Field({ record: c, t, run, open, busy }) {
   }
   function submit(e) {
     e.preventDefault();
+    if (
+      ["replan", "close"].includes(op) &&
+      !window.confirm(
+        op === "close"
+          ? t("Chốt ca và khóa nhật ký hiện trường?", "Close this case and lock the log?")
+          : t("Lưu phiếu cũ và quay lại lập phương án?", "Archive this order and replan?"),
+      )
+    )
+      return;
     const fields = Object.fromEntries(new FormData(e.currentTarget));
+    if (
+      op === "reading" &&
+      (fields.supplied === "false" || Number(fields.pressure_m) < work.required_m) &&
+      !fields.owner.trim()
+    ) {
+      const owner = e.currentTarget.elements.owner;
+      owner.setCustomValidity(
+        t("Nhập người xử lý cho điểm chưa đủ nước.", "Enter the person following up on this point."),
+      );
+      owner.reportValidity();
+      return;
+    }
     const payload = {
       ...fields,
       action: op,
@@ -58,7 +79,7 @@ export function Field({ record: c, t, run, open, busy }) {
     sync(payload);
   }
   return (
-    <section className="panel">
+    <section className="panel" id="field" tabIndex="-1">
       <h2>
         {t("Nhật ký hiện trường", "Field log")}
         <small>{t("Diễn tập · phút từ 00:00", "Exercise · minutes since 00:00")}</small>
@@ -99,6 +120,10 @@ export function Field({ record: c, t, run, open, busy }) {
               t("Phiên bản đã đổi. Đối chiếu nhật ký.", "Revision changed. Review log.")}
             <button
               onClick={() => {
+                if (
+                  !window.confirm(t("Xóa bản ghi chưa gửi trên máy này?", "Discard this unsent entry?"))
+                )
+                  return;
                 localStorage.removeItem(storage);
                 save(null);
               }}
@@ -107,8 +132,21 @@ export function Field({ record: c, t, run, open, busy }) {
             </button>
           </div>
         )}
+        {steps.length > 0 && c.state !== "closed" && (
+          <p className="muted">
+            {state.stuck
+              ? t(
+                  "Van bị kẹt. Lập lại phương án để kỹ sư kiểm tra.",
+                  "Valve stuck. Replan for engineering review.",
+                )
+              : t(
+                  "Nhập phút tính từ 00:00, ví dụ 120 là 02:00.",
+                  "Enter minutes after midnight, e.g. 120 means 02:00.",
+                )}
+          </p>
+        )}
         {!saved && steps.length > 0 && c.state !== "closed" && (
-          <form onSubmit={submit}>
+          <form onSubmit={submit} onInput={(e) => e.currentTarget.elements.owner?.setCustomValidity("")}>
             <fieldset disabled={!!busy} className="row wrap">
               <label>
                 {t("Ghi nhận", "Event")}

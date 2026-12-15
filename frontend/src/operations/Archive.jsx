@@ -31,7 +31,12 @@ export function Archive({ items, open, t, Records }) {
       <div className="row wrap panel block">
         <label>
           {t("Mã ca, ống hoặc giờ", "Case, pipe or time")}
-          <input value={query} onChange={(e) => filter(e.target.value)} />
+          <input
+            type="search"
+            placeholder={t("Ví dụ p257…", "e.g. p257…")}
+            value={query}
+            onChange={(e) => filter(e.target.value)}
+          />
         </label>
         <label>
           {t("Nguồn", "Source")}
@@ -53,11 +58,22 @@ export function Archive({ items, open, t, Records }) {
             ))}
           </select>
         </label>
+        {(query || status || source) && (
+          <button
+            onClick={() => {
+              filter("");
+              setStatus("");
+              setSource("");
+            }}
+          >
+            {t("Xóa bộ lọc", "Clear filters")}
+          </button>
+        )}
       </div>
       {rows.length ? (
-        <Records items={rows} open={open} t={t} />
+        <Records title={t("Hồ sơ", "Cases") + " (" + rows.length + ")"} items={rows} open={open} t={t} />
       ) : (
-        <p>{t("Không có hồ sơ phù hợp", "No matching cases")}</p>
+        <p role="status">{t("Không có hồ sơ phù hợp", "No matching cases")}</p>
       )}
     </>
   );
@@ -71,7 +87,7 @@ export function Exports({ record: c, run, t }) {
     pdf(await request(url));
   }
   return (
-    <section className="panel block">
+    <section id="exports" tabIndex="-1" className="panel block">
       <div className="row wrap">
         <button
           onClick={() => run(async () => show(history.length ? [] : (await request(url)).history))}

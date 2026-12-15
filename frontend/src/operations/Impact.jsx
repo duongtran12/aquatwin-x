@@ -8,6 +8,7 @@ import {
   FilePenLine,
   CheckCircle2,
 } from "lucide-react";
+import { Lookup } from "./Lookup";
 import NetworkDiagram from "./NetworkDiagram";
 import { clock, labels, colors } from "./common";
 import { request } from "../api/client";
@@ -121,6 +122,7 @@ export default function Impact({ record: c, t, edit }) {
             <NetworkDiagram
               geo={geo}
               pipe={c.pipe_id}
+              position={(c.position_percent ?? 50) / 100}
               frame={frame}
               actions={summary.actions}
               area={c.isolation.disconnected}
@@ -208,6 +210,17 @@ export default function Impact({ record: c, t, edit }) {
                 {t("Tác động tại", "Impact at")} {clock(frame.time_seconds)}
                 <small>WNTR · PDD</small>
               </h2>
+              <p className="finding">
+                {stats.out || stats.weak || stats.short || stats.unknown
+                  ? t(
+                      "Kiểm tra các nút bị ảnh hưởng và thời gian gián đoạn bên dưới.",
+                      "Check affected nodes and interruption times below.",
+                    )
+                  : t(
+                      "Tất cả nút có nhu cầu đều được cấp đủ nước.",
+                      "All demand nodes have full supply.",
+                    )}
+              </p>
               <div className="stats">
                 {["ok", "weak", "out", "short", "monitor", "unknown"].map((s) => (
                   <div key={s}>
@@ -230,15 +243,14 @@ export default function Impact({ record: c, t, edit }) {
               <h2>
                 <Activity />
                 {t("Chi tiết nút", "Node details")}
-                <select
-                  aria-label={t("Chọn nút", "Choose node")}
+                <Lookup
+                  items={Object.keys(frame.nodes).map((id) => ({ id }))}
                   value={node}
-                  onChange={(e) => pick(e.target.value)}
-                >
-                  {Object.keys(frame.nodes).map((id) => (
-                    <option key={id}>{id}</option>
-                  ))}
-                </select>
+                  onPick={pick}
+                  label={t("Chọn nút", "Choose node")}
+                  hint={t("Tìm nút…", "Find node…")}
+                  t={t}
+                />
               </h2>
               {n && (
                 <>

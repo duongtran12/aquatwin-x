@@ -32,7 +32,7 @@ export default function Comparison({ record: c, t, run, open, busy, engineer }) 
   };
   if (!c.options?.length || (!editable && c.options.length < 2 && !c.rejected?.length)) return null;
   return (
-    <section className="panel block">
+    <section id="alternatives" tabIndex="-1" className="panel block">
       {(valid.length > 1 || (valid.length === 1 && valid[0].plan_id !== c.plan_id)) && (
         <>
           <b>

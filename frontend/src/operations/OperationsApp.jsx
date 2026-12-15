@@ -8,16 +8,12 @@ import {
   Check,
   ChevronRight,
   ArrowRight,
-  Wrench,
-  RadioTower,
-  Activity,
-  Network,
   MapPin,
   LoaderCircle,
 } from "lucide-react";
 import { languages, translate } from "../i18n";
 import { request, getNetwork } from "../api/client";
-import NetworkDiagram from "./NetworkDiagram";
+import { Overview, NextStep } from "./Overview";
 import { labels, draft, formData, caseCode, clock } from "./common";
 import Ticket from "./Ticket";
 import Impact from "./Impact";
@@ -28,13 +24,13 @@ import { Archive, Exports } from "./Archive";
 import { Role, SignOut } from "./Access";
 import Replay from "./Replay";
 
-function Records({ items, t, open }) {
+function Records({ items, t, open, title }) {
   const names = labels(t);
   return (
     <section className="panel">
       <h2>
         <History />
-        {t("Hồ sơ gần đây", "Recent cases")}
+        {title || t("Hồ sơ gần đây", "Recent cases")}
       </h2>
       {!items.length && (
         <p className="block">
@@ -53,7 +49,7 @@ function Records({ items, t, open }) {
           <span>
             {clock(c.planned_start)} – {clock(c.planned_end)}
           </span>
-          <span className="pill">{names[c.state]}</span>
+          <span className={"pill " + c.state}>{names[c.state]}</span>
           <ChevronRight />
         </button>
       ))}
@@ -66,22 +62,60 @@ export default function OperationsApp() {
   const engineer = ["local", "engineer"].includes(role);
   const [lang, language] = useState(() => localStorage.getItem("aquatwin_language") || "vi");
   const t = (vi, en) => (lang === "vi" ? vi : en || translate(lang, vi));
-  const [page, route] = useState(location.search.includes("alert=") ? "alerts" : "home"),
+  const requested = new URLSearchParams(location.search);
+  const newTicket = engineer && requested.get("page") === "ticket";
+  const [page, route] = useState(
+      requested.get("page") === "history"
+        ? "history"
+        : engineer && (requested.has("alert") || requested.get("page") === "alerts")
+          ? "alerts"
+          : newTicket
+            ? "ticket"
+            : "home",
+    ),
     [items, list] = useState([]),
     [geo, network] = useState(null);
   const [record, select] = useState(null),
-    [initial, fill] = useState(null),
+    [initial, fill] = useState(() =>
+      newTicket
+        ? {
+            ...draft(history.state?.kind === "leak" ? "leak" : "maintenance"),
+            pipe_id: history.state?.pipe || "",
+          }
+        : null,
+    ),
     [editing, edit] = useState(false);
   const [error, fail] = useState(""),
     [busy, wait] = useState(""),
     [reload, retry] = useState(0);
   const names = labels(t);
   function nav(target, c = null) {
+    if (
+      !c &&
+      document.querySelector("[data-dirty=true]") &&
+      !window.confirm(t("Rời phiếu và bỏ thay đổi chưa lưu?", "Leave and discard unsaved changes?"))
+    )
+      return false;
     route(target);
     fail("");
     select(c);
     edit(false);
-    window.history.replaceState(null, "", location.pathname + (c ? "?case=" + c.id : ""));
+    const path = location.pathname + (c ? "?case=" + c.id : target === "home" ? "" : "?page=" + target);
+    if (location.pathname + location.search !== path)
+      window.history[location.search === "?page=ticket" && c ? "replaceState" : "pushState"](
+        null,
+        "",
+        path,
+      );
+    if (record?.work && c?.work && record.id === c.id && c.state !== "closed") {
+      requestAnimationFrame(() => {
+        const field = document.getElementById("field");
+        field?.focus({ preventScroll: true });
+        field?.scrollIntoView({ block: "start" });
+      });
+      return;
+    }
+    requestAnimationFrame(() => document.querySelector("h1")?.focus({ preventScroll: true }));
     window.scrollTo(0, 0);
   }
   function open(c) {
@@ -90,8 +124,10 @@ export default function OperationsApp() {
     nav("ticket", c);
   }
   function start(type, pipe_id = "") {
-    fill({ ...draft(type), pipe_id });
-    nav("ticket");
+    if (nav("ticket") !== false) {
+      history.replaceState({ kind: type, pipe: pipe_id }, "", "?page=ticket");
+      fill({ ...draft(type), pipe_id });
+    }
   }
   async function run(fn, simulation = false) {
     fail("");
@@ -138,6 +174,25 @@ export default function OperationsApp() {
       alive = false;
     };
   }, [reload]);
+  useEffect(() => {
+    const back = () => {
+      if (location.pathname + location.search === currentPath) return;
+      location.reload();
+    };
+    const currentPath = location.pathname + location.search;
+    const unload = (e) => {
+      if (document.querySelector("[data-dirty=true]")) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    };
+    window.addEventListener("popstate", back);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener("popstate", back);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, [page, record]);
   const modes = {
     home: t("Tổng quan", "Overview"),
     alerts: t("Cảnh báo", "Alerts"),
@@ -176,6 +231,9 @@ export default function OperationsApp() {
   );
   return (
     <div className="ops">
+      <a href="#workspace" className="skip">
+        {t("Đến nội dung", "Skip to content")}
+      </a>
       <aside>
         <div className="brand">
           <svg width="32" height="40" viewBox="0 0 32 40">
@@ -201,17 +259,25 @@ export default function OperationsApp() {
             [Bell, "alerts"],
             [ClipboardList, "ticket"],
             [History, "history"],
-          ].map(([Icon, key]) => (
-            <button
-              disabled={!!busy || (!engineer && ["ticket", "alerts"].includes(key))}
-              key={key}
-              aria-current={key === page ? "page" : undefined}
-              onClick={() => (key === "ticket" ? !current && start("maintenance") : nav(key))}
-            >
-              <Icon />
-              {modes[key]}
-            </button>
-          ))}
+          ].map(([Icon, key]) =>
+            !engineer && ["ticket", "alerts"].includes(key) ? null : (
+              <button
+                disabled={!!busy}
+                key={key}
+                aria-current={key === page ? "page" : undefined}
+                onClick={() =>
+                  key === "ticket"
+                    ? current
+                      ? document.querySelector("h1")?.focus()
+                      : start("maintenance")
+                    : nav(key)
+                }
+              >
+                <Icon />
+                {modes[key]}
+              </button>
+            ),
+          )}
           {engineer && (
             <a href="?tools">
               <FlaskConical />
@@ -219,17 +285,12 @@ export default function OperationsApp() {
             </a>
           )}
         </nav>
-        <div className="aside-end">
-          <Network /> L-Town
-          <br />
-          WNTR · EPANET<small>{t("Van giả định", "Virtual valves")}</small>
-        </div>
       </aside>
-      <main>
+      <main id="workspace" tabIndex="-1">
         <header>
           <div className="head">
             <div>
-              <h1>{title}</h1>
+              <h1 tabIndex="-1">{title}</h1>
               <span>
                 <MapPin /> L-Town · {t("Dữ liệu mô phỏng", "Simulated data")}
                 {" · " + t("Van giả định", "Virtual valves")}
@@ -266,7 +327,13 @@ export default function OperationsApp() {
                       aria-current={stage === i ? "step" : undefined}
                       className={stage > i ? "done" : ""}
                     >
-                      <b>{stage > i ? <Check /> : i + (current && !record?.alert ? 0 : 1)}</b>
+                      <b>
+                        {stage > i || record?.state === "closed" ? (
+                          <Check />
+                        ) : (
+                          i + (current && !record?.alert ? 0 : 1)
+                        )}
+                      </b>
                       {s}
                     </span>
                     {i < 5 && <ArrowRight />}
@@ -308,83 +375,7 @@ export default function OperationsApp() {
             </div>
           )}
           {geo && page === "home" && (
-            <>
-              {engineer && (
-                <div className="starters">
-                  <button onClick={() => nav("alerts")}>
-                    <RadioTower />
-                    <div>
-                      <b>{t("Kiểm tra nghi rò", "Investigate a possible leak")}</b>
-                      {t(
-                        "Phát dữ liệu cảm biến và xác minh cảnh báo",
-                        "Replay readings and verify alerts",
-                      )}
-                    </div>
-                    <ChevronRight />
-                  </button>
-                  <button onClick={() => start("maintenance")}>
-                    <Wrench />
-                    <div>
-                      <b>{t("Lên lịch bảo trì", "Schedule maintenance")}</b>
-                      {t(
-                        "Chọn ống, thử đóng van và xem nơi thiếu nước",
-                        "Pick a pipe and check service impact",
-                      )}
-                    </div>
-                    <ChevronRight />
-                  </button>
-                </div>
-              )}
-              <div className="cols home">
-                <NetworkDiagram
-                  t={t}
-                  geo={geo}
-                  onPipe={engineer ? (id) => start("maintenance", id) : null}
-                />
-                <div className="stack">
-                  <section className="panel">
-                    <h2>
-                      <Activity />
-                      {t("Mạng đang xét", "Active network")}
-                    </h2>
-                    <div className="stats">
-                      {[
-                        ["junction", t("Nút", "Nodes")],
-                        ["pipe", t("Ống", "Pipes")],
-                        ["reservoir", t("Hồ", "Reservoirs")],
-                      ].map(([type, l]) => (
-                        <div key={type}>
-                          {l}
-                          <strong>
-                            {
-                              (type === "pipe" ? geo.links : geo.nodes).filter((v) => v.type === type)
-                                .length
-                            }
-                          </strong>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="line">
-                      <span>
-                        {t("Chờ duyệt", "Pending")} · {items.filter((c) => c.state === "pending").length}
-                      </span>
-                      <span>
-                        {t("Đang thực hiện", "In progress")} ·{" "}
-                        {items.filter((c) => c.state === "active").length}
-                      </span>
-                    </div>
-                    <p className="block">
-                      {t(
-                        "Chọn ống trên sơ đồ để lập phiếu. Xem nơi có thể mất nước, nước yếu và thời gian bị ảnh hưởng trước khi sửa.",
-                        "Pick a pipe to check where and how long supply may be affected.",
-                      )}
-                    </p>
-                  </section>
-                  {engineer && manual}
-                </div>
-              </div>
-              <Records items={items.slice(0, 4)} open={open} t={t} />
-            </>
+            <Overview {...{ geo, items, open, start, role, t, Records }} alerts={() => nav("alerts")} />
           )}
           {page === "history" && <Archive {...{ items, open, t, Records }} />}
           {geo && engineer && page === "alerts" && (
@@ -393,6 +384,7 @@ export default function OperationsApp() {
           {current &&
             (record?.plan_id && !editing ? (
               <React.Fragment key={record.plan_id}>
+                <NextStep c={record} role={role} t={t} editing={editing} />
                 <Comparison {...{ record, t, run, open, busy, engineer }} />
                 <Impact record={record} edit={engineer && geo ? () => edit(true) : null} t={t} />
                 <Handover {...{ record, t, run, open, busy }} />

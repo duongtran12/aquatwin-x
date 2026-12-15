@@ -3,36 +3,51 @@ import { ClipboardList, Save, Waypoints, Play, FilePenLine, ShieldCheck } from "
 import { formData, clock, seconds, send } from "./common";
 import NetworkDiagram from "./NetworkDiagram";
 
+import { Lookup } from "./Lookup";
+
 export function PipeField({ geo, value, change, t, locked }) {
+  const pipes = geo.links.filter((l) => l.type === "pipe");
+  const invalid = value && !pipes.some((l) => l.id === value);
   return (
-    <label>
-      {t("Tuyến cần dừng", "Pipe to isolate")}
-      <input
-        aria-label={t("Mã ống", "Pipe ID")}
-        required
-        disabled={locked}
-        placeholder={t("Tìm mã ống L-Town", "Find an L-Town pipe")}
-        list="pipes"
+    <div className="pipe-input">
+      <b>{t("Tuyến cần dừng", "Pipe to isolate")}</b>
+      <Lookup
+        items={pipes}
         value={value}
-        onChange={(e) => change(e.target.value.trim())}
+        onPick={change}
+        onType={change}
+        t={t}
+        locked={locked}
+        required
+        label={t("Mã ống", "Pipe ID")}
+        hint={t("Nhập mã, ví dụ p123…", "Pipe ID, e.g. p123…")}
       />
-      <datalist id="pipes">
-        {geo?.links
-          .filter((l) => l.type === "pipe")
-          .map((l) => (
-            <option key={l.id} value={l.id} />
-          ))}
-      </datalist>
-    </label>
+      <small className={invalid ? "warn" : ""}>
+        {invalid
+          ? t("Chọn mã có trên mạng L-Town.", "Select a valid L-Town pipe.")
+          : locked
+            ? t("Ống đã được xác minh trong cảnh báo.", "Verified in the alert.")
+            : t("Hoặc chọn trực tiếp trên bản đồ.", "Or select a pipe on the map.")}
+      </small>
+    </div>
   );
 }
 
 export default function Ticket({ initial, record: c, geo, t, open, run, busy, editing, edit }) {
   const [form, set] = useState(initial);
-  const update = (changes) => set({ ...form, ...changes });
+  const [dirty, mark] = useState(false);
+  const update = (changes) => {
+    mark(true);
+    set({ ...form, ...changes });
+  };
   const leak = form.type === "leak";
   const link = geo?.links.find((l) => l.id === form.pipe_id && l.type === "pipe");
   const iso = !editing && c?.isolation;
+  const invalidTime =
+    form.planned_start <= 0 ||
+    form.planned_end <= form.planned_start ||
+    form.planned_end >= form.duration ||
+    (leak && form.start_time > form.planned_start);
   const path = "cases/" + c?.id;
   async function save(alsoIsolate) {
     const saved = c
@@ -55,7 +70,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
     </label>
   );
   return (
-    <div className="cols">
+    <div className="cols ticket">
       {iso ? (
         <section className="panel">
           <h2>
@@ -99,7 +114,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
             )}
             <p className="muted">
               {t(
-                "BFS kiểm tra đường cấp. Chạy WNTR để biết mức cấp tại từng nút.",
+                "Đây là kiểm tra kết nối. Áp lực từng nút được tính ở bước mô phỏng.",
                 "BFS checks connectivity. Run WNTR to assess supply.",
               )}
             </p>
@@ -111,9 +126,11 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
         </section>
       ) : (
         <form
+          data-dirty={dirty}
           className="panel"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!link || invalidTime) return;
             run(() => save(e.nativeEvent.submitter?.value !== "draft"));
           }}
         >
@@ -127,6 +144,14 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
               {time("planned_start", t("Đóng van", "Close"))}
               {time("planned_end", t("Mở lại", "Reopen"))}
             </div>
+            {invalidTime && (
+              <p role="alert">
+                {t(
+                  "Chọn giờ đóng sau 00:00, từ lúc rò nếu có. Giờ mở lại phải sau giờ đóng và trước khi kết thúc mô phỏng.",
+                  "Close after midnight and at or after leak onset. Reopen before the simulation ends.",
+                )}
+              </p>
+            )}
             <label>
               {t("Thời lượng mô phỏng", "Simulation duration")}
               <select value={form.duration} onChange={(e) => update({ duration: +e.target.value })}>
@@ -243,11 +268,11 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
                 </label>
               )}
             </details>
-            <button disabled={!link} value="draft">
+            <button disabled={!link || invalidTime} value="draft">
               <Save />
               {t("Lưu nháp", "Save draft")}
             </button>
-            <button disabled={!link} className="primary" value="isolate">
+            <button disabled={!link || invalidTime} className="primary" value="isolate">
               <Waypoints />
               {t("Xác định van cô lập", "Find isolation valves")}
             </button>
@@ -256,6 +281,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
       )}
       <div className="stack">
         <NetworkDiagram
+          searchable={!!iso || !!c?.alert}
           geo={geo}
           pipe={form.pipe_id}
           actions={iso?.actions}
@@ -264,23 +290,16 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
           t={t}
         />
         <section className="panel block">
-          <strong>
-            {link
-              ? link.id +
-                " · " +
-                link.source +
-                " ↔ " +
-                link.target +
-                " · " +
-                link.length?.toFixed(1) +
-                " m"
-              : t("Chọn một tuyến trên sơ đồ", "Select a pipe on the map")}
-          </strong>
           <span className="muted">
-            {t(
-              "Van hai đầu ống là giả định. Chỉ dùng để diễn tập.",
-              "Pipe-end valves are hypothetical. Exercise only.",
-            )}
+            {iso
+              ? t(
+                  "Mô phỏng để xem khu nào thiếu nước khi cô lập.",
+                  "Simulate to check supply during isolation.",
+                )
+              : t(
+                  "Chọn đoạn ống và giờ dừng để kiểm tra các van cần đóng.",
+                  "Choose a pipe and schedule to check which valves to close.",
+                )}
           </span>
           {iso && (
             <button

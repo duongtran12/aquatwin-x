@@ -4,13 +4,17 @@ export const Role = React.createContext("local");
 export function Access({ children }) {
   const [role, setRole] = useState("");
   const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
   const en = localStorage.getItem("aquatwin_language") === "en";
   async function authenticate() {
+    wait(true);
     try {
       const session = await request("/api/session");
       setRole(session.role);
     } catch (e) {
       fail(e);
+    } finally {
+      wait(false);
     }
   }
   useEffect(() => {
@@ -28,9 +32,8 @@ export function Access({ children }) {
       </div>
     );
   return (
-    <div className="ops">
+    <div className="ops signin">
       <form
-        style={{ maxWidth: 420, margin: "12vh auto" }}
         className="panel block"
         onSubmit={(e) => {
           e.preventDefault();
@@ -38,13 +41,33 @@ export function Access({ children }) {
           authenticate();
         }}
       >
-        <h1>AquaTwin-X · L-Town</h1>
+        <h1>AquaTwin-X</h1>
+        <b>{en ? "L-Town water operations" : "Vận hành mạng cấp nước L-Town"}</b>
+        <p>
+          {en
+            ? "Use the access key for your shift role."
+            : "Dùng mã được cấp cho vai trò của bạn trong ca trực."}
+        </p>
         <label>
           {en ? "Role access key" : "Mã truy cập theo vai trò"}
-          <input name="token" type="password" autoComplete="current-password" />
+          <input
+            required
+            pattern=".*\S.*"
+            name="token"
+            type="password"
+            autoComplete="current-password"
+          />
         </label>
-        <button className="primary">{en ? "Sign in" : "Đăng nhập"}</button>
-        {sessionStorage.getItem("lt-access") && <div role="alert">{error.message}</div>}
+        <button disabled={busy} className="primary">
+          {busy ? "…" : en ? "Sign in" : "Đăng nhập"}
+        </button>
+        {!busy && sessionStorage.getItem("lt-access") && (
+          <div role="alert">
+            {en
+              ? "Invalid key. Check your role key and try again."
+              : "Mã chưa đúng. Kiểm tra mã theo vai trò rồi thử lại."}
+          </div>
+        )}
       </form>
     </div>
   );
@@ -62,6 +85,15 @@ export function SignOut({ t }) {
     <button
       type="button"
       onClick={() => {
+        const dirty = document.querySelector("[data-dirty=true]");
+        if (
+          dirty &&
+          !window.confirm(
+            t("Đăng xuất và bỏ thay đổi chưa lưu?", "Sign out and discard unsaved changes?"),
+          )
+        )
+          return;
+        if (dirty) dirty.dataset.dirty = "false";
         sessionStorage.removeItem("lt-access");
         location.reload();
       }}

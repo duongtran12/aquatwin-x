@@ -34,7 +34,15 @@ export default function Handover({ record: c, t, run, open, busy }) {
     ["local", pending ? "lead" : "engineer"].includes(role);
   function submit(e) {
     e.preventDefault();
-    const action = e.nativeEvent.submitter.value;
+    const action = e.nativeEvent.submitter?.value;
+    if (!action) return;
+    if (
+      action === "approve" &&
+      !window.confirm(
+        t("Duyệt và khóa phương án cho ", "Approve and lock the plan for ") + c.pipe_id + "?",
+      )
+    )
+      return;
     run(async () =>
       open(
         await send(path + "decision", {
@@ -48,7 +56,7 @@ export default function Handover({ record: c, t, run, open, busy }) {
     );
   }
   return (
-    <section className="panel">
+    <section id="review" tabIndex="-1" className="panel">
       <h2>
         <ClipboardCheck />
         {t("Duyệt và bàn giao", "Review and handover")}

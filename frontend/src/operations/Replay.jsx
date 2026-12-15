@@ -132,6 +132,16 @@ export default function Replay({ geo, t, open, manual, resume }) {
     e.preventDefault();
     play(false);
     act(async () => {
+      if (
+        decision === "confirmed" &&
+        !geo.links.some((link) => link.type === "pipe" && link.id === pipe)
+      )
+        throw new Error(t("Chọn đúng mã ống L-Town.", "Choose a valid L-Town pipe."));
+      if (
+        decision === "false_alarm" &&
+        !window.confirm(t("Đóng cảnh báo này là báo nhầm?", "Close this as a false alarm?"))
+      )
+        return;
       const saved = await send("alerts/" + r.id + "/verification", {
         operator,
         note,
@@ -146,29 +156,39 @@ export default function Replay({ geo, t, open, manual, resume }) {
     <div className="stack">
       {error && <div role="alert">{error}</div>}
       <div className="panel row controls">
-        <select
-          aria-label={t("Nguồn phát", "Replay source")}
-          value={mode}
-          disabled={busy || playing}
-          onChange={(e) => {
-            modeChange(e.target.value);
-            set(null);
-            window.history.replaceState(null, "", location.pathname);
-          }}
-        >
-          {Object.entries(modes).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
-        <select aria-label={t("Tốc độ", "Speed")} value={speed} onChange={(e) => rate(+e.target.value)}>
-          {[1, 2, 4, 8].map((s) => (
-            <option key={s} value={s}>
-              {s}×
-            </option>
-          ))}
-        </select>
+        <label>
+          {t("Kịch bản", "Scenario")}
+          <select
+            aria-label={t("Nguồn phát", "Replay source")}
+            value={mode}
+            disabled={busy || playing}
+            onChange={(e) => {
+              modeChange(e.target.value);
+              set(null);
+              window.history.replaceState(null, "", "?page=alerts");
+            }}
+          >
+            {Object.entries(modes).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Tốc độ", "Speed")}
+          <select
+            aria-label={t("Tốc độ", "Speed")}
+            value={speed}
+            onChange={(e) => rate(+e.target.value)}
+          >
+            {[1, 2, 4, 8].map((s) => (
+              <option key={s} value={s}>
+                {s}×
+              </option>
+            ))}
+          </select>
+        </label>
         {!r ? (
           <button className="primary" disabled={busy} onClick={restart}>
             <Play />
@@ -352,7 +372,7 @@ export default function Replay({ geo, t, open, manual, resume }) {
         </div>
       </div>
       {alerted && !closed && decision === "confirmed" && (
-        <NetworkDiagram geo={geo} t={t} pipe={pipe} onPipe={choose} />
+        <NetworkDiagram searchable={false} geo={geo} t={t} pipe={pipe} onPipe={choose} />
       )}
     </div>
   );
