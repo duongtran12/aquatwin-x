@@ -1,0 +1,45 @@
+services:
+  setup:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    image: aquatwin-ltown-runtime:${LT_TAG:-local}
+    environment:
+      <<: &threads
+        OPENBLAS_NUM_THREADS: 1
+        OMP_NUM_THREADS: 1
+      AQUATWIN_PREPARE_EXAMPLES: "1"
+    volumes:
+      - ${LT_DATA:-./data}:/app/data
+    command: ["python","-m","simulation.ltown.admin","setup"]
+    healthcheck:
+      disable: true
+  api:
+    image: aquatwin-ltown-runtime:${LT_TAG:-local}
+    environment:
+      <<: *threads
+      AQUATWIN_BUILD_COMMIT: ${LT_TAG:-local}
+      AQUATWIN_ACCESS_FILE: /app/data/ltown-keys.json
+      AQUATWIN_CORS_ORIGINS: http://127.0.0.1:${LT_WEB:-5191}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LT_API_PORT:-8021}:8000"
+    volumes:
+      - ${LT_DATA:-./data}:/app/data
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+  web:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        LT_REVISION: ${LT_TAG:-local}
+        VITE_API_URL: http://127.0.0.1:${LT_API_PORT:-8021}
+    image: aquatwin-ltown-web:${LT_TAG:-local}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LT_WEB:-5191}:80"
+    depends_on:
+      api:
+        condition: service_healthy

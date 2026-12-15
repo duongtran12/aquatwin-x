@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaTwin-X · Diễn tập một ca p257</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eff3f4;color:#142f3b;font:16px/1.55 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102f40;color:white}header div,main{max-width:1240px;margin:auto;padding:18px 32px}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font-size:20px;letter-spacing:-.7px}header span{color:#b9ebeb;font-size:14px}main{padding-top:32px}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.3vw,42px);letter-spacing:-1.3px;line-height:1.18}h2{font-size:26px;letter-spacing:-.6px;line-height:1.2}h3{font-size:16px}
+p{margin:9px 0;color:#435e6c}small,.cap{font-size:13px;color:#40626e}.cap{letter-spacing:1.2px;font-weight:bold;color:#086864;margin-bottom:8px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:26px 0 20px}button{cursor:pointer;font:inherit;text-align:left;border:0;border-top:3px solid #afc4ca;color:inherit;background:#e3ebed;padding:13px 11px;min-height:46px}button b,button small{display:block}button b{font-size:15px}button:hover{background:#d2e6e8}button:focus-visible{outline:3px solid #ae5100;outline-offset:1px}button[aria-current]{background:#006861;color:white;border-color:#38c3b6}button[aria-current] small{color:#d7ffff}
+article,aside{background:white;border:1px solid #cbd9dd;border-radius:6px;overflow:hidden;min-width:0}
+section{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(295px,1fr);gap:18px;align-items:start}
+article>div,aside{padding:24px}.bar{background:#f8fafb;border-bottom:1px solid #d5dfe3;font-size:14px;padding:14px 24px}
+strong{color:#04635e}.facts{border-top:1px solid #d8e2e6;margin:20px 0 0}.facts div{display:grid;grid-template-columns:30% 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #d8e2e6;font-size:15px}.facts span{color:#516977}
+.note{padding:15px 18px;background:#e8f6f2;border-left:4px solid #01776a;margin-top:18px}aside p{margin:4px 0 20px}aside p:last-child{margin-bottom:0}aside h3{margin-top:14px}
+svg{width:100%;display:block;margin-top:16px;background:#f2f7f8}footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px}footer button{border:0;background:#163c4f;color:white;border-radius:4px;padding:10px 18px}footer button:hover{background:#00655e}
+@media(max-width:860px){nav{grid-template-columns:repeat(3,1fr)}section{grid-template-columns:1fr}main,header div{padding:16px}article>div,aside,.bar{padding:17px}}
+@media(max-width:540px){nav{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}button{padding:8px}button b{font-size:14px}.facts div{grid-template-columns:1fr;gap:3px}h2{font-size:21px}.row{gap:3px}footer{margin-bottom:24px}}
+</style>
+<header><div><b>AquaTwin-X</b><span>PRD 01　/　L-Town　·　Diễn tập</span></div></header>
+<main>
+<div class="cap">THEO DÕI MỘT CA RÒ</div>
+<h1>Mỗi người mở đúng việc của mình</h1>
+<p>Chọn từng bước để xem ai đang giữ việc, họ thấy gì và khi nào có thể bàn giao.</p>
+<nav aria-label="Chọn bước diễn tập"></nav>
+<section aria-live="polite"><article><div class="bar row"><strong id="who"></strong><span id="where"></span></div><div id="body"></div></article><aside id="aside"></aside></section>
+<footer><small>Bản minh họa tương tác · Số đo hiện trường là tình huống giả định · Không ghi dữ liệu</small><button id="next"></button></footer>
+</main>
+<script>
+const data=[
+['Kỹ sư','Kiểm tra nghi rò','Việc trong ca','Có dấu hiệu rò lúc 01:00','Hàng chờ mở đúng cảnh báo cần xác minh. Mã ống còn trống cho đến khi có thông tin kiểm tra.',
+[['Nguồn','Phát lại 33 kênh áp lực và 3 kênh lưu lượng'],['Kết luận có thể chọn','Theo dõi thêm · Báo nhầm · Xác nhận rò'],['Thẻ hiện trường','Đội kiểm tra báo rò tại p257, giữa n350 và n351.']],
+'Ghi xác nhận p257 và lập phiếu','Cảnh báo có đủ bằng chứng để lập phiếu chưa?','Chỉ mở bản đồ khi cần đối chiếu vị trí. Điểm AI không xác định ống.','Kỹ sư tiếp tục trên phiếu đã liên kết. Nếu chưa rõ, giữ việc và đặt giờ kiểm tra lại.'],
+['Kỹ sư','Đánh giá tác động','Phiếu p257 · 02:00–04:00','5 nút dự kiến mất nước trong 2 giờ','Mở bản đồ tại p257 sau khi kiểm tra cô lập. So sánh trạng thái trước, trong và sau khi sửa.',
+[['01:55','Chưa có nút mất cấp'],['02:00','5 nút mất cấp · 742 nút đủ · 35 nút chỉ đo'],['04:00','Dự báo 0 nút mất cấp sau khôi phục']],
+'Trình phương án kèm lý do','Phạm vi nào cần thông báo? Có điểm ưu tiên nào bị ảnh hưởng?','Khi có lựa chọn khác, xem trước chênh lệch rồi mới ghi lựa chọn. Nếu còn đường cấp vào đoạn sửa, quay lại kiểm tra cô lập.','Trưởng ca nhận bản tóm tắt, có thể mở lại bản đồ ở đúng mốc 02:00.'],
+['Trưởng ca','Duyệt và giao','Chờ duyệt · p257','Duyệt phương án và giao đội','Trưởng ca thấy phạm vi ảnh hưởng và điều kiện tái cấp trước khi khóa đúng bản.',
+[['Lịch dự kiến','02:00–04:00 · giờ diễn tập'],['Phiếu dự kiến','V_p257_END · 1 van giả định'],['Phạm vi','5 nút mất cấp · 6 điểm cần đo lại, gồm n351'],['Thông báo','Bản nháp nội bộ, chưa có liên kết địa chỉ']],
+'Duyệt và khóa → Giao đội','Phương án có đủ căn cứ để giao việc chưa?','Nếu cần sửa, trả lại kèm yêu cầu cụ thể. Duyệt và giao là hai sự kiện riêng.','Trưởng ca theo dõi việc chờ nhận cho đến khi đội xác nhận đúng bản.'],
+['Hiện trường','Nhận và ghi','Điện thoại · p257','Nhận đúng phiếu trước khi ghi','Màn hình nhỏ chỉ hiện bước hiện hành, tài sản liên quan và trạng thái đồng bộ.',
+[['Bước 1','Xác nhận nhận việc theo bản đã duyệt'],['Bước 2','Ghi thao tác thực hiện theo phiếu'],['Bước 3','Ghi sửa xong khi đủ điều kiện'],['Bước 4','Xác nhận khôi phục về trạng thái ban đầu']],
+'Ghi nhận bước vừa thực hiện','Phiếu còn hiệu lực và tình trạng thực tế có khớp không?','Van kẹt sẽ dừng luồng thường. Nếu mất kết nối, giữ bản ghi tại máy và hiện “Chờ gửi”.','Đội hiện trường giữ việc tới khi hoàn thành đo kiểm.'],
+['Hiện trường','Kiểm tra cấp lại','Điện thoại · Tình huống giả định','Còn 1 trong 6 điểm chưa đạt','Mô hình dự báo đã cấp lại lúc 04:00. Đội hiện trường vẫn cần kiểm tra từng điểm.',
+[['Đã đạt','n1, n347, n348, n349, n351'],['Cần xử lý','n350 · ví dụ 12 m so với mức 15 m của bài tập'],['Việc còn lại','Ghi người phụ trách, xử lý và đo lại n350']],
+'Ghi lần đo lại tại n350','Có bằng chứng cấp lại ở tất cả điểm chưa?','Không lấy số dự báo điền thay giá trị đo. Còn một điểm chưa đạt thì chưa thể chốt.','Ở bước tiếp theo giả định n350 đã có nước và đo lại đạt 17 m.'],
+['Trưởng ca','Chốt hồ sơ','Chờ chốt · Tình huống giả định','Đã có đủ 6 điểm đạt','Trưởng ca đối chiếu dự báo, thao tác và các lần đo. Số đo cũ vẫn còn trong nhật ký.',
+[['Khôi phục','Đã ghi đủ thao tác khôi phục'],['Kiểm tra','6/6 đạt · n350 từ 12 m lên 17 m, đã có nước'],['Hồ sơ','Quyết định, phiếu, nhật ký, số đo và báo cáo']],
+'Chốt ca và khóa nhật ký','Còn điểm chưa đạt, ghi nhận chờ gửi hay phiếu bị thay thế không?','Sau chốt, mở ở chế độ chỉ đọc. Mọi tài liệu xuất đều truy được bản đã duyệt.','Việc chuyển sang Đã xong. Ca bảo trì bỏ qua bước cảnh báo và dùng chung quy trình từ lúc chọn đoạn.']
+];
+const sketch='<svg viewBox="0 0 460 126" role="img" aria-label="Sơ đồ rút gọn p257. Năm nút đỏ mất nước, n351 còn nước."><path d="M30 76V49H294L410 49H460" stroke="#557687" stroke-width="5" fill="none"/><path d="M294 49H410" stroke="#c35815" stroke-width="8"/><g font-size="14" text-anchor="middle" fill="#153442"><text x="352" y="27">p257</text>'+['n1','n347','n348','n349','n350','n351'].map((v,i)=>'<circle cx="'+[30,74,147,220,294,410][i]+'" cy="'+(i?49:76)+'" r="7" stroke="white" stroke-width="2" fill="'+(i===5?'#037466':'#b41f38')+'"/><text x="'+[30,74,147,220,294,410][i]+'" y="'+(i?80:101)+'">'+v+'</text>').join('')+'<text x="260" y="113" font-size="12">Sơ đồ rút gọn · 02:00 · đỏ là mất cấp</text></g></svg>';
+const el=id=>document.getElementById(id),nav=document.querySelector("nav");let active=0;
+data.forEach(([role,step],i)=>{let b=document.createElement("button");b.innerHTML='<small>0'+(i+1)+' · '+role+'</small><b>'+step+'</b>';b.onclick=()=>show(i);nav.appendChild(b)});
+function show(i){
+ active=i;
+ Array.from(nav.children).forEach((b,k)=>k===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current"));
+ const [role,step,where,title,desc,rows,action,question,guard,handoff]=data[i];
+ el("who").textContent=role;el("where").textContent=where;
+ el("body").innerHTML='<h2>'+title+'</h2><p>'+desc+'</p>'+(i===1?sketch:'')+'<div class="facts">'+rows.map(([key,value])=>'<div><span>'+key+'</span><b>'+value+'</b></div>').join('')+'</div><div class="note"><small>Hành động trong ứng dụng</small><br><strong>'+action+'</strong></div>';
+ el("aside").innerHTML='<div class="cap">QUYẾT ĐỊNH CỦA BƯỚC '+(i+1)+'</div><h2>'+question+'</h2><h3>Điều cần kiểm tra</h3><p>'+guard+'</p><h3>Bàn giao</h3><p>'+handoff+'</p>';
+ el("next").textContent=i===5?'Xem lại từ đầu ↺':'Tiếp theo · '+data[i+1][1]+' →'
+}
+el("next").onclick=()=>{show((active+1)%data.length);nav.children[active].focus({preventScroll:true});nav.scrollIntoView({block:'start'})};show(0)
+</script></html>

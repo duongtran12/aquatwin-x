@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1000" viewBox="0 0 1360 1000" role="img" aria-labelledby="title desc" lang="vi">
+  <title id="title">Sửa p123, làm sao để n159 vẫn có nước?</title>
+  <desc id="desc">L-Town. Ban đầu p84 và p570 đóng. Đóng một đầu p123 làm n159 mất nước. Chỉ mở thêm p84 khiến nước có đường vào chỗ sửa. Cô lập cả hai đầu p123 và mở p84 giúp n159 đủ nước trong mô phỏng.</desc>
+  <defs>
+    <style>
+      text {font-family:"Segoe UI",Arial,sans-serif;fill:#122e43;font-size:20px}
+      .label {font-size:17px;fill:#446077;font-weight:600}
+      .heading {font-weight:700;font-size:28px}
+      .water {stroke:#047abc;fill:none;stroke-width:11;stroke-linecap:round}
+      .route {stroke:#fff;fill:none;stroke-width:3.5;stroke-dasharray:7 16;animation:flow 1.35s linear infinite}
+      @keyframes flow { to { stroke-dashoffset:-46 } }
+      @media (prefers-reduced-motion:reduce) { .route {animation:none} }
+      .panel {fill:#fff;stroke:#d3e0e6}
+    </style>
+    <g id="shut">
+      <rect x="-15" y="-15" width="30" height="30" rx="6" fill="#a83326" stroke="#fff" stroke-width="3"/>
+      <path d="M-6 -6L6 6M6 -6L-6 6" stroke="#fff" stroke-width="3.5"/>
+    </g>
+    <g id="open">
+      <circle r="14" fill="#007c68" stroke="#fff" stroke-width="3"/>
+      <path d="M-7 0H7" stroke="white" stroke-width="4"/>
+    </g>
+    <g id="base">
+      <rect class="panel" width="1264" height="214" rx="18"/>
+      <path d="M70 107H465M465 42V173" stroke="#b9c9d4" fill="none" stroke-width="11" stroke-linecap="round"/>
+      <path d="M70 107H145" class="water"/>
+      <circle cx="70" cy="107" r="10" fill="white" stroke="#047abc" stroke-width="5"/>
+      <text x="70" y="81" text-anchor="middle" class="label">n155</text>
+      <text x="273" y="81" text-anchor="middle" class="label">p123 · đoạn sửa</text>
+      <text x="273" y="153" text-anchor="middle" class="label">Dừng 02:00 – 04:00</text>
+      <text x="497" y="40" class="label">n162</text>
+      <text x="425" y="72" class="label" text-anchor="end">p84</text>
+      <text x="425" y="169" class="label" text-anchor="end">p570</text>
+      <text x="497" y="181" class="label">n551</text>
+      <text x="497" y="114" font-weight="700">n159</text>
+      <use href="#shut" x="145" y="107"/>
+      <use href="#shut" x="465" y="146"/>
+      <path d="M608 23V191" stroke="#d8e4ea"/>
+    </g>
+    <g id="bypass">
+      <path d="M465 34V107" class="water"/>
+      <path d="M465 34V107" class="route"/>
+      <use href="#open" x="465" y="55"/>
+      <path d="M454 75L465 88 476 75Z" fill="#00558e" stroke="#fff" stroke-width="1.5"/>
+      <circle cx="465" cy="107" r="11" fill="white" stroke="#047abc" stroke-width="6"/>
+    </g>
+  </defs>
+  <rect width="1360" height="1000" fill="#eef4f6"/>
+  <rect width="1360" height="167" fill="#0a293e"/>
+  <text x="50" y="40" style="fill:#66e4d0;font-size:18px;font-weight:700;letter-spacing:1.4px">AQUATWIN-X    /    DIỄN TẬP L-TOWN</text>
+  <text x="48" y="94" style="fill:white;font-size:41px;font-weight:700">Sửa ống p123, làm sao để n159 vẫn có nước?</text>
+  <text x="51" y="137" style="fill:#d9eaf0;font-size:21px">Ban đầu, hai nhánh dự phòng p84 và p570 đều đóng. Điểm n159 nhận nước qua p123.</text>
+  <g transform="translate(48 188)">
+    <use href="#base"/>
+    <use href="#shut" x="465" y="55"/>
+    <use href="#open" x="400" y="107"/>
+    <circle cx="465" cy="107" r="12" fill="#fff" stroke="#b63c31" stroke-width="6"/>
+    <text x="642" y="45" class="label" style="fill:#ab372a">A   /   1 THAO TÁC</text>
+    <text x="642" y="88" class="heading">Đóng van phía n155</text>
+    <text x="642" y="128">Chỗ sửa đã tách khỏi nguồn. Cả hai nhánh khác</text>
+    <text x="642" y="157">vẫn đóng, nên n159 mất đường cấp duy nhất.</text>
+    <text x="642" y="192" font-weight="700" style="fill:#ab372a">WNTR dự báo n159 mất nước 120 phút.</text>
+  </g>
+  <g transform="translate(48 414)">
+    <use href="#base"/>
+    <path d="M465 107H260" stroke="#bd6400" stroke-width="11" stroke-dasharray="10 6"/>
+    <path d="M275 94L252 107 275 120Z" fill="#ae5700"/>
+    <use href="#bypass"/>
+    <use href="#open" x="400" y="107"/>
+    <text x="642" y="45" class="label" style="fill:#995000">THỬ MỞ THÊM p84   /   BỊ LOẠI</text>
+    <text x="642" y="88" class="heading">Nước có thể chảy ngược vào chỗ sửa</text>
+    <text x="642" y="128">Từ n162 có đường qua p84 tới n159. Van ở phía</text>
+    <text x="642" y="157">n159 vẫn mở nên nước có thể vào lại p123.</text>
+    <text x="642" y="192" font-weight="700" style="fill:#995000">Kiểm tra đường nối đã đủ để loại cách này.</text>
+  </g>
+  <g transform="translate(48 640)">
+    <use href="#base"/>
+    <use href="#bypass"/>
+    <use href="#shut" x="400" y="107"/>
+    <text x="642" y="45" class="label" style="fill:#006e5f">B   /   3 THAO TÁC TÍNH TỪ BAN ĐẦU</text>
+    <text x="642" y="88" class="heading">Đóng hai đầu p123 và mở nhánh p84</text>
+    <text x="642" y="128">Van phía n159 chặn đường quay lại chỗ sửa.</text>
+    <text x="642" y="157">Nhánh p84 vẫn có thể cấp nước cho n159.</text>
+    <text x="642" y="192" font-weight="700" style="fill:#006e5f">WNTR dự báo n159 đủ nước suốt hai giờ.</text>
+  </g>
+  <g transform="translate(68 895)">
+    <use href="#shut"/><text x="27" y="7">Van đóng</text>
+    <use href="#open" x="190"/><text x="217" y="7">Van mở</text>
+    <path d="M356 0H408" class="water"/><text x="425" y="7">Hướng cấp minh họa</text>
+    <path d="M693 0H748" stroke="#bd6400" stroke-width="8" stroke-dasharray="9 5"/>
+    <text x="764" y="7">Đường có thể cấp ngược</text>
+  </g>
+  <text x="50" y="945" class="label">Ba cấu hình độc lập trên cùng sơ đồ rút gọn. Đây là kết quả diễn tập với van giả định, không phải trình tự thao tác hiện trường.</text>
+  <text x="50" y="975" class="label">Nguồn · L-Town 24h, BattLeDIM 2020, Vrachimis và cộng sự, CC BY 4.0 · AquaTwin-X, ca so sánh LT10.</text>
+</svg>

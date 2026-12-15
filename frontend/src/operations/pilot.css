@@ -1,0 +1,132 @@
+.ops .head .mh-inbox {
+  width: auto;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.ops .at-dialog {
+  box-sizing: border-box;
+  width: min(92vw, 660px);
+  max-height: 86dvh;
+  border: 1px solid #b7d3df;
+  border-radius: 18px;
+  padding: 22px;
+  color: #143346;
+  background: white;
+  box-shadow: 0 16px 56px #07273940;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.at-dialog::backdrop {
+  background: #0a253d75;
+}
+.ops .at-dialog form,
+.ops .at-dialog label {
+  display: grid;
+  gap: 7px;
+  margin: 12px 0;
+}
+.ops .at-dialog input,
+.ops .at-dialog select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #bdd3de;
+  border-radius: 8px;
+}
+.ops .at-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid #dae6ec;
+  padding: 10px 0;
+}
+.ops .at-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.at-grid > div {
+  padding: 12px;
+  border-radius: 10px;
+  background: #edf6fb;
+}
+.ops .at-dialog p {
+  white-space: pre-line;
+  line-height: 1.65;
+}
+.ops .at-stale {
+  position: fixed;
+  bottom: 20px;
+  left: 15%;
+  z-index: 99;
+  background: #fff0c6;
+  color: #623607;
+}
+.ops .at-docs {
+  padding: 12px 18px;
+  margin: 10px 0;
+  border: 1px solid #cadde7;
+  background: white;
+  border-radius: 12px;
+}
+.ops .at-docs summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.ops .at-docs select {
+  max-width: 100%;
+  padding: 8px;
+}
+.ops .at-pdf {
+  width: 100%;
+  height: 60dvh;
+  border: none;
+}
+@media print {
+  .at-dialog button {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .ops main header .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .ops main header .head > div:first-child {
+    width: 100%;
+  }
+  .ops main header .head > button,
+  .ops main header .head > select {
+    max-width: 100%;
+    padding: 7px;
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .ops .home .desk {
+    display: contents;
+  }
+  .ops .home .desk > .block:first-child {
+    grid-row: 1;
+    padding: 12px;
+  }
+  .ops .home .desk > .block:first-child h2 {
+    margin: 0;
+  }
+  .ops .home .desk > .block:first-child label {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .ops .home .desk > .block:first-child input {
+    margin: 0;
+  }
+  .ops .at-dialog {
+    padding: 14px;
+  }
+}

@@ -11,6 +11,8 @@ dist/
 
 # Environment
 .env
+geminikey.txt
+/deploy/pilot/private.json
 !.env.example
 
 # IDE and operating system
@@ -20,7 +22,9 @@ dist/
 Thumbs.db
 
 # Generated project data
+/output/playwright/
 data/*.db
+data/ltown-keys.json
 data/*.db-shm
 data/*.db-wal
 simulation/outputs/*

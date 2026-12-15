@@ -1,0 +1,125 @@
+{
+  "site": "http://127.0.0.1:5192/",
+  "api": "http://127.0.0.1:8022/api/",
+  "access": [
+    {
+      "route": "cases",
+      "role": null,
+      "status": 401
+    },
+    {
+      "route": "cases",
+      "role": "field",
+      "status": 403
+    },
+    {
+      "route": "cases",
+      "role": "viewer",
+      "status": 403
+    },
+    {
+      "route": "cases",
+      "role": "lead",
+      "status": 403
+    },
+    {
+      "route": "cases/b55f1ebb38b246958e15a6b9394b186f/decision",
+      "role": "engineer",
+      "status": 403
+    },
+    {
+      "route": "cases/b55f1ebb38b246958e15a6b9394b186f/isolation",
+      "role": "engineer",
+      "status": 409
+    },
+    {
+      "route": "cases/b55f1ebb38b246958e15a6b9394b186f/field",
+      "role": "lead",
+      "status": 409
+    },
+    {
+      "route": "cases/5ca2951c92e5455280b989621d2df031/decision",
+      "role": "engineer",
+      "status": 403
+    },
+    {
+      "route": "cases/5ca2951c92e5455280b989621d2df031/isolation",
+      "role": "engineer",
+      "status": 409
+    }
+  ],
+  "cases": [
+    {
+      "id": "b55f1ebb38b246958e15a6b9394b186f",
+      "pipe": "p257",
+      "plan": "a9fc48b85cf74b20bcb2ff2dc6294fcf",
+      "frames": {
+        "01:55": {
+          "ok": 747,
+          "monitor": 35
+        },
+        "02:00": {
+          "out": 5,
+          "ok": 742,
+          "monitor": 35
+        },
+        "04:00": {
+          "ok": 747,
+          "monitor": 35
+        }
+      },
+      "seconds": 22.8858455,
+      "revision": 19,
+      "points": [
+        "n1",
+        "n347",
+        "n348",
+        "n349",
+        "n350",
+        "n351"
+      ],
+      "checksum": "1be83d400dcd97c1d049d142eab89244bb70a25da031239810157e2aa2064216",
+      "versions": {
+        "network_id": "l-town-24h",
+        "inp_hash": "d70a7c75318fca3bd6b703331c188f3bdf59d87e9a5985f886e9bbd20e8ec5ca",
+        "sensor_version": "faa35ae26728f51b7ee892d98fdae35496edf5b5ab26fec0ac6eb7ea5d7518f1",
+        "simulation_config_hash": "309c8f2aba00ed4fc9d5967e7c902da5c2ec22a82b3a62055ad0cad50df2f4a3",
+        "valve_version": "fe1f62e99e8d081ef1e1e3068821ec579579d6280201f55e8f8a3ba7139cb07f"
+      }
+    },
+    {
+      "id": "5ca2951c92e5455280b989621d2df031",
+      "pipe": "p123",
+      "plan": "07ae2dda865141baa862355e45b24921",
+      "frames": {
+        "01:55": {
+          "ok": 747,
+          "monitor": 35
+        },
+        "02:00": {
+          "ok": 747,
+          "monitor": 35
+        },
+        "04:00": {
+          "ok": 747,
+          "monitor": 35
+        }
+      },
+      "seconds": 9.729874899999995,
+      "revision": 15,
+      "points": [
+        "n155",
+        "n159"
+      ],
+      "checksum": "9b4cbd1e9feaffbc07021c6a96f0fd24f0b1766c8551ab20a585dde333900375",
+      "versions": {
+        "network_id": "l-town-24h",
+        "inp_hash": "d70a7c75318fca3bd6b703331c188f3bdf59d87e9a5985f886e9bbd20e8ec5ca",
+        "sensor_version": "faa35ae26728f51b7ee892d98fdae35496edf5b5ab26fec0ac6eb7ea5d7518f1",
+        "simulation_config_hash": "309c8f2aba00ed4fc9d5967e7c902da5c2ec22a82b3a62055ad0cad50df2f4a3",
+        "valve_version": "fe1f62e99e8d081ef1e1e3068821ec579579d6280201f55e8f8a3ba7139cb07f"
+      }
+    }
+  ],
+  "errors": []
+}

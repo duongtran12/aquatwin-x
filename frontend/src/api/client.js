@@ -1,8 +1,10 @@
 const API_URL = import.meta.env?.VITE_API_URL || "http://localhost:8000";
 
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
+  const token = globalThis.sessionStorage?.getItem("lt-access");
+  if (token) headers.set("Authorization", "Bearer " + token);
   if (!(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
@@ -10,12 +12,17 @@ async function request(path, options = {}) {
     ...options,
     headers,
   });
+  if (options.blob && response.ok) return response.blob();
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && (token || import.meta.env?.VITE_INVITE_PILOT==="1") && path !== "/api/session" &&
+        token === globalThis.sessionStorage?.getItem("lt-access")) {
+      globalThis.dispatchEvent?.(new Event("lt-session-expired"));
+    }
     const detail = Array.isArray(payload.detail)
       ? payload.detail.map((item) => item.msg || String(item)).join("; ")
       : payload.detail;
-    throw new Error(detail || `Request failed with status ${response.status}`);
+    throw Object.assign(new Error(detail || `Request failed with status ${response.status}`), {status: response.status});
   }
   return payload;
 }

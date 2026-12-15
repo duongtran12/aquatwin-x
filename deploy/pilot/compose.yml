@@ -1,0 +1,34 @@
+services:
+  api:
+    image: aquatwin-ltown-runtime:f75a68fa9e1041bbf0a5e91ac99560a55fe32f82
+    pull_policy: never
+    command: ["python","-m","uvicorn","pilot:app","--host","0.0.0.0","--port","8000","--no-access-log"]
+    user: "10001:10001"
+    restart: unless-stopped
+    ports: ["127.0.0.1:18261:8000"]
+    cpus: 0.60
+    mem_limit: 640m
+    memswap_limit: 640m
+    pids_limit: 96
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=96M,mode=1777"]
+    logging:
+      driver: json-file
+      options:
+        max-size: "4m"
+        max-file: "2"
+    environment:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MPLCONFIGDIR: /tmp/mpl
+      AQUATWIN_BUILD_COMMIT: f75a68fa9e1041bbf0a5e91ac99560a55fe32f82
+      AQUATWIN_ACCESS_FILE: /app/data/ltown-keys.json
+      AQUATWIN_CORS_ORIGINS: https://aquatwinx.vanhoang.online
+      AQUATWIN_GEMINI_ENABLED: ${AQUATWIN_GEMINI_ENABLED:-0}
+      AQUATWIN_GEMINI_FILE: /run/secrets/gemini
+    volumes:
+      - ./data:/app/data
+      - ./pilot.py:/app/pilot.py:ro
+      - /run/aquatwin-private:/run/secrets:ro
