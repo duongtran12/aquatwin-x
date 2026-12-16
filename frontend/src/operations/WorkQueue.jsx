@@ -20,6 +20,10 @@ import "./shift.css";
 export function taskNames(t) {
   return {
     ...labels(t),
+    point:t("Điểm đo","Reading"),
+    point_assigned:t("Nhận điểm đo","Accept point"),
+    point_accepted:t("Đo lại","Recheck"),
+    point_hold:t("Điểm chờ đối chiếu","Point on hold"),
     survey:t("Khảo sát","Survey"),
     survey_accept:t("Nhận khảo sát","Accept survey"),
     survey_return:t("Trả kết quả khảo sát","Submit survey findings"),
@@ -149,7 +153,7 @@ export function Emergency({ t, onClose }) {
   );
 }
 
-export default function WorkQueue({ survey, go, role, t, start, alerts, open, run, refresh }) {
+export default function WorkQueue({ point, survey, go, role, t, start, alerts, open, run, refresh }) {
   const engineer = ["local", "engineer"].includes(role);
   const key = "ct-list-" + role;
   const defaults = {
@@ -223,6 +227,7 @@ export default function WorkQueue({ survey, go, role, t, start, alerts, open, ru
     };
   }, [f, retry, refresh, role]);
   const enter = (item) => {
+    if(item.source==="point")return point(item.id);
     if (item.source === "survey") return survey(item.id);
     if (item.source === "investigation") return go(item.id);
     if (item.detail || (item.source === "alert" && !engineer)) {
@@ -286,7 +291,7 @@ export default function WorkQueue({ survey, go, role, t, start, alerts, open, ru
             onChange={(e) => change({ kind: e.target.value })}
           >
             <option value="">{t("Mọi loại việc", "All types")}</option>
-            {["alert", "investigation", "survey", "leak", "maintenance", "returned", "emergency"].map((k) => (
+            {["alert", "investigation", "survey", "point", "leak", "maintenance", "returned", "emergency"].map((k) => (
               <option key={k} value={k}>
                 {names[k]}
               </option>

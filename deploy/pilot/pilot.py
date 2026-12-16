@@ -29,6 +29,7 @@ GROUPS = {
     "alerts",
     "investigations",
     "surveys",
+    "point-jobs",
     "examples",
     "insights",
     "replays",

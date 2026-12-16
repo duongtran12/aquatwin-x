@@ -183,11 +183,11 @@ def queue(store, bucket, query, kind, day, cursor, limit):
     def add(c, source, task, owner, due=None, suffix="", person="", detail=None):
         closed = owner is None
         mine = role in ("local", owner)
-        if identity.get() and task == "receive":
+        if identity.get() and task in ("receive","point_accepted","point_assigned") and owner=="field":
             mine = mine and person == identity.get()
         tab = "done" if closed else "mine" if mine else "waiting"
         key = c["id"]
-        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC","investigation":"XM","survey":"KS"}[source]+"-"+key[:6].upper()
+        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC","investigation":"XM","survey":"KS","point":"ĐO"}[source]+"-"+key[:6].upper()
         time = c.get("updated_at") or c.get("verified_at") or c["created_at"]
         due_at = datetime.fromisoformat(due) if due else None
         overdue = not closed and due_at is not None and due_at < stamp
@@ -210,7 +210,9 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             return
         if query.strip().casefold() not in " ".join([code,key,c.get("pipe_id",""),person,task,c.get("location","")]).casefold():
             return
-        if source == "survey":
+        if source=="point":
+            url="?point="+key
+        elif source == "survey":
             url = "?survey="+key
         elif source == "investigation":
             url = "?investigation="+key
@@ -231,6 +233,11 @@ def queue(store, bucket, query, kind, day, cursor, limit):
         db.execute("BEGIN")
         for row in db.execute("SELECT payload FROM operation_cases"):
             c = json.loads(row[0])
+            from .point_work import pending as points
+            for j in points(c):
+                late=datetime.fromisoformat(j["due"])<=stamp
+                manager=j["state"]=="hold" or (role=="lead" and (late or j["recipient"] not in (directory.get() or {})))
+                add(dict(j,pipe_id=j["asset"]),"point","point_"+j["state"],"lead" if manager else "field",j["due"],person=j["recipient"])
             if not visible(c):
                 continue
             owner, task = stage(c)

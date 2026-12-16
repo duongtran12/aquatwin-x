@@ -5,7 +5,7 @@ import { send, caseCode } from "./common";
 import { taskNames } from "./WorkQueue";
 import { dateText } from "./time";
 
-export default function Inbox({ t, role, open, revision, survey }) {
+export default function Inbox({ t, role, open, revision, survey, point }) {
   const [rows, show] = useState([]);
   const [active, toggle] = useState(false);
   const [refresh, reload] = useState(0);
@@ -59,10 +59,11 @@ export default function Inbox({ t, role, open, revision, survey }) {
     )
       return;
     try {
-      const c = item.revoked || item.survey_id ? null : await request("/api/cases/" + item.case_id);
+      const c = item.revoked || item.point_id || item.survey_id ? null : await request("/api/cases/" + item.case_id);
       await send("inbox/" + item.id + "/read", {});
       reload((n) => n + 1);
       toggle(false);
+      if(item.point_id)return point(item.point_id);
       if(item.revoked) return;
       if(item.survey_id) survey(item.survey_id);
       else open(c);
@@ -104,7 +105,7 @@ export default function Inbox({ t, role, open, revision, survey }) {
                 {names[r.task]} · {r.pipe}
               </b>
               <small>
-                {r.survey_id ? "KS-"+r.survey_id.slice(0,6).toUpperCase() : caseCode({ ...r, id: r.case_id })} ·{" "}
+                {r.point_id ? "ĐO-"+r.point_id.slice(0,6).toUpperCase() : r.survey_id ? "KS-"+r.survey_id.slice(0,6).toUpperCase() : caseCode({ ...r, id: r.case_id })} ·{" "}
                 {dateText(r.created, true)} · {names[r.role]}
               </small>
               {r.latest !== r.revision && (

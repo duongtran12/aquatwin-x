@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations, surveys
+from backend.app.services import field, shift, investigations, surveys, point_work
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -305,14 +305,27 @@ def observe(key: str, body: field.Observation, store=Depends(operations)):
     return field.record(store, key, body)
 
 
+@router.get("/point-jobs/{key}")
+def point_detail(key:str,store=Depends(operations)):
+    with store.transaction() as db:
+        return point_work.detail(*point_work.lookup(db,key))
+
+
+@router.post("/point-jobs/{key}")
+def point_reply(key:str,body:point_work.Reply,store=Depends(operations)):
+    return point_work.reply(store,key,body)
+
+
 @router.get("/me/inbox")
 @router.get("/inbox")
 def inbox(store=Depends(operations)):
-    return surveys.messages(store) + evidence.inbox(store)
+    return point_work.messages(store) + surveys.messages(store) + evidence.inbox(store)
 
 
 @router.post("/inbox/{message}/read")
 def mark_read(message: str, store=Depends(operations)):
+    if message.startswith("point-"):
+        return point_work.mark(store,message)
     if message.startswith("survey-"):
         return surveys.mark(store,message[7:])
     return evidence.mark_read(store,message)

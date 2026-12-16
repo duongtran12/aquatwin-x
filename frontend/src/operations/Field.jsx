@@ -1,5 +1,6 @@
+import {PointOwner} from "./PointJob";
 import { Identity } from "./Access";
-import { stamp, inputTime, elapsed, dateText } from "./time";
+import { stamp, inputTime, elapsed, dateText, localISO } from "./time";
 import React, { useState } from "react";
 import { clock, send } from "./common";
 import { Role } from "./Access";
@@ -63,6 +64,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   const latest=log.find(e=>e.event_id===state.effective?.[point]);
   const [operator, setOperator] = useState(user || (role === "lead" ? "" : log.at(-1)?.operator || ""));
   const [correcting,correct]=useState(false);
+  const [supply,setSupply]=useState("");
   const [pressure,measure]=useState("");
   const [tip,warn]=useState("");
   function sync(payload) {
@@ -90,6 +92,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
       if (fields[k]) fields[k] = elapsed(c, fields[k]) / 60 + Number(fields[k + "_day"] || 0) * 1440;
       delete fields[k + "_day"];
     }
+    if(fields.point_due)fields.point_due=localISO(fields.point_due);
     if(op==="reading"){
       if(correcting && latest){
         fields.corrects=latest.event_id;
@@ -106,7 +109,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     if (
       op === "reading" &&
       (fields.supplied === "false" || Number(fields.pressure_m) < work.required_m) &&
-      !fields.owner.trim()
+      !user && !fields.owner.trim()
     ) {
       const owner = e.currentTarget.elements.owner;
       owner.setCustomValidity(
@@ -183,6 +186,10 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
             {t("điểm đã đạt", "checks passed")} · {t("Ngưỡng", "Target")} {work.required_m} m
           </div>
         )}
+        {Object.values(c.point_jobs||{}).map(j=><p key={j.id}>
+          <b>{j.asset} · {j.pressure_m} m</b> · {j.holder} {j.state==="assigned"&&" → "+j.recipient} · {j.state==="done"?t("Đã đạt","Passed"):dateText(j.due,true)}
+          {j.state!=="done"&&(role==="lead"||[j.holder,j.recipient].includes(user))&&<a href={"?point="+j.id}> · {t("Xem việc đo lại","View recheck")}</a>}
+        </p>)}
         {state.repaired && pending.length > 0 && (
           <div className="warn">
             {t("Còn kiểm tra", "Pending")} · {pending.map((n) => n + " " + state.pending[n]).join(", ")}
@@ -282,7 +289,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                   </label>
                   <label>
                     {t("Tình trạng cấp", "Supply")}
-                    <select required name="supplied" defaultValue="">
+                    <select required name="supplied" defaultValue="" onChange={e=>setSupply(e.target.value)}>
                       <option value="">—</option>
                       <option value="true">{t("Có nước", "Supplied")}</option>
                       <option value="false">{t("Mất nước", "Outage")}</option>
@@ -297,10 +304,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                     <label>{t("Căn cứ giờ đo khi trùng hoặc gửi muộn","Reason for same time or late reading")}<input name="time_reason" maxLength="500"/></label>
                   </>}
                   {tip&&<p role="alert" className="warn">{tip}</p>}
-                  <label>
-                    {t("Người xử lý nếu thiếu", "Owner if insufficient")}
-                    <input name="owner" />
-                  </label>
+                  <PointOwner t={t} user={user} needed={supply==="false"||!!pressure&&(Number(pressure)<rule.required_m||Number(pressure)>rule.max_m)}/>
                 </>
               )}
               <label>

@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 7/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 8/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -81,7 +81,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi xử lý đúng 12, 15, 17, 170 m theo bộ quy tắc thử, thiếu cấp dù áp cao, hai người cùng giờ, nhập giờ qua ngày và gửi chậm. Số 170 m bị giữ để xác minh. Người dùng xem được cả lịch sử và giá trị đang được tính.
 
-- [ ] **VH08 · Giao xử lý điểm chưa đạt** — Sau VH06, VH07 · FR09.
+- [x] [Bàn giao](vh08-handoff.md) **VH08 · Giao xử lý điểm chưa đạt** — Sau VH06, VH07 · FR09.
 
   Thay `owner` tự do bằng việc có ID người phụ trách, hạn, hành động nhận và quyền giới hạn. Cập nhật `progress`, `stage`, `visible` và cách chọn người nhận tin. Dùng quy tắc chuyển người của VH06.
 
