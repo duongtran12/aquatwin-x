@@ -217,6 +217,13 @@ def answer(db, store, q):
         msg += f"\n{sum(r['first_pass'] or 0 for r in rows)}/{measured} " + t(
             "điểm đạt lần đầu", "first readings passed"
         )
+    if len(known)==1:
+        record=known[0]
+        times=[node+" "+record["confirmed"][node] for node in record["retries"] if node in record["confirmed"]]
+        if times:
+            msg+="\n"+t("Xác nhận đạt sau đo lại · ","Passed on recheck · ")+", ".join(times)
+        if record["pending_review"]:
+            msg+="\n"+t("Cần kiểm tra lại sau đính chính","Follow-up pending")
     if measured and re.search(r"du bao|chenh lech|forecast|sai so|doi chieu", text):
         # Avoid rounding an observation to an unrelated hydraulic time.
         from .workflow import get_frame

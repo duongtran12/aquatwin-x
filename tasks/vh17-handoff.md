@@ -1,0 +1,6 @@
+# VH17 · Thống nhất dự báo và số đo theo phiên bản hồ sơ
+
+Đầu vào `62fab30` · FR05,13,15,18,19 · T01,10,11. Trước đây tổng hợp lấy ngưỡng chung, XLSX lẫn phiếu cũ, thời điểm chốt và cập nhật chưa tách. `outcomes.py` lọc đúng phiếu, áp dụng ngưỡng từng điểm và đính chính đã duyệt, giữ nhật ký gốc. Giờ xác nhận đạt là lúc đo. Phút-nút là dự báo, không quy đổi sang hộ hay giờ gián đoạn thực. Pilot ưu tiên hồ sơ diễn tập, không buộc mở mẫu khi thử mù.
+
+- `pytest -q backend/tests/test_rehearsal_features.py backend/tests/test_shift.py backend/tests/test_operations.py` 30 đạt. Vite pilot, sandbox nâng cấp từ VH10. Trong `output/van-hanh/VH17` chạy `scripts/vh/reports.py` và `scripts/vh/results.cjs`. `reports.log` kiểm 5 loại PDF, mã QR đúng ID, tải lặp trùng byte, khác phạm vi 403. Phụ lục sau chốt từ v20 đến v22 không đổi bản gốc, chỉ tính 1 ca. JSON, CSV, XLSX, PDF kết ca mới và trợ lý cục bộ cùng 600 phút-nút, 5/6, n350 lúc 04:05. Không suy đoán hộ khi thiếu bảng ghép. `results.log`, `summary-390.png`, `summary-1440.png` VI/EN, bàn phím. Thêm mặc định nguồn sau lượt UI, kiểm lại build kế tiếp.
+- Không đổi schema SQLite. Không tái tạo PDF cũ đã đóng dấu. Khi lùi giữ bảng và tệp gốc, ngừng xuất tổng hợp nếu mã cũ chưa hiểu phụ lục. VH18 tách thí nghiệm chỉ đọc trọng số hiện hành.

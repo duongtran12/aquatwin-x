@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 16/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 17/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -137,7 +137,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi sáu mục gặp một xung đột thì năm mục hợp lệ đến đúng một lần. Thử rớt phản hồi sau khi đã lưu, ảnh tới chậm, thu hồi giữa lượt và phiếu bị thay thế. Bản cũ không được ghi đè. Chặn chốt khi tổ chưa xác nhận gửi đủ.
 
-- [ ] **VH17 · Đối chiếu dự báo và kết quả trong báo cáo** — Sau VH10–14, VH16 · FR05, FR13, FR15, FR18, FR19.
+- [x] [Bàn giao](vh17-handoff.md) **VH17 · Đối chiếu dự báo và kết quả trong báo cáo** — Sau VH10–14, VH16 · FR05, FR13, FR15, FR18, FR19.
 
   Cập nhật `documents.py`, `insights.py`, `assistant.py`, `explanation.py`, báo cáo cấu trúc và giao diện. Lưu nguồn, liên kết điều tra, phiên bản, lịch thực hiện và đo kiểm. Khi chỉ biết giờ xác nhận đạt thì ghi đúng ý nghĩa này. Tách dữ liệu mẫu, diễn tập và quan sát.
 

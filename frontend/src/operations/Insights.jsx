@@ -22,7 +22,7 @@ function csv(columns, rows) {
 
 export default function Insights({ t }) {
   const [filters, setFilters] = useState({
-    source: "example",
+    source: import.meta.env.VITE_INVITE_PILOT==="1"?"exercise":"example",
     kind: "",
     status: "",
     pipe: "",
@@ -104,7 +104,7 @@ export default function Insights({ t }) {
   );
   const columns = [
     t("Mã ca", "Case"),
-    t("Ngày", "Date"),
+    t("Cập nhật", "Updated"),
     t("Ống", "Pipe"),
     t("Trạng thái", "State"),
     t("Phút-nút", "Node-min"),
@@ -118,7 +118,7 @@ export default function Insights({ t }) {
     names[r.state] || r.state,
     r.outage ?? "—",
     r.measured == null ? "—" : r.first_pass + "/" + r.measured,
-    r.retries.join(", ") || "—",
+    r.retries.map(n=>n+" "+(r.confirmed?.[n]||"—")).join(", ") || "—",
   ]);
   const sources = {
     example: t("Ca mẫu", "Examples"),
@@ -327,6 +327,12 @@ export default function Insights({ t }) {
               <span>
                 {r.day} · {names[r.state]} · {values[i][4]} {t("phút-nút", "node-min")}
               </span>
+              {r.measured!=null&&<span>
+                v{r.revision} · {t("Đạt lần đầu","First pass")} {values[i][5]} · {t("Chưa đo","Not measured")} {r.missing}
+                {r.retries.length>0&&<> · {t("Xác nhận đạt sau đo lại","Passed on recheck")} {values[i][6]}</>}
+                {r.closed_at&&<> · {t("Chốt","Closed")} {new Date(r.closed_at).toLocaleString()}</>}
+                {r.pending_review&&<b> · {t("Cần kiểm tra lại","Follow-up pending")}</b>}
+              </span>}
               {r.readings.map((e) => (
                 <button key={e.event_id} disabled={loading} onClick={() => view(r, e.event_id)}>
                   {clock(e.minute * 60)} · {e.node} · {e.pressure} m {e.passed ? "✓" : "!"}

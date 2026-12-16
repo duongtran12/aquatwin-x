@@ -183,9 +183,15 @@ def explain(db, case, body):
         readings = [e for e in entries if e["action"] == "reading" and e["asset"] == body.node]
         for i, e in enumerate(readings[-2:]):
             at = display_time(case, e["minute"] * 60)
+            annex=next((a for a in reversed(case.get("amendments",[])) if a["decision"]=="approve"
+                        and a["proposal"].get("reading")==e["event_id"]),None)
+            if annex:
+                e={**e, "pressure_m":annex["proposal"]["pressure_m"],"supplied":annex["proposal"]["supplied"]}
+                at+=f" · v{annex['version']}"
             value = e["pressure_m"]
-            limit = work["required_m"]
-            passed = e["supplied"] and value >= limit
+            from .measurement import policy,status
+            limit = policy(work,body.node)["required_m"]
+            passed = status(work,e)=="pass"
             result = "đạt" if passed else "chưa đạt, cần xử lý và đo lại"
             en = "passed" if passed else "failed, follow up and recheck"
             add(
@@ -195,6 +201,10 @@ def explain(db, case, body):
                 f"{at} · {body.node} measured {value:g} m, target {limit:g} m. Result: {en}.",
                 event_id=e["event_id"],
             )
+    elif subject=="reading" and work and case["state"]=="closed" and body.plan_id==case["plan_id"]:
+        from .outcomes import outcome,line
+        r=outcome(case,summary)
+        add("outcome","measure",line(r),f"v{case['revision']} · Forecast {r['outage']} node-minutes · First pass {r['first_pass']}/{r['measured']} · Confirmed "+", ".join(n+" "+t for n,t in r["confirmed"].items()))
     elif subject == "compare":
         same = [
             o for o in options if all(o[k] == option[k] for k in ("planned_start", "planned_end"))

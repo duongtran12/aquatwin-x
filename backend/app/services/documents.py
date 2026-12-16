@@ -572,6 +572,14 @@ def render(row, c, s, geo, photos):
                     para(e["request"]["operator"] + " · " + e["request"]["reason"])
                 )
     if kind in ("CV", "NT", "KC"):
+        from .outcomes import outcome,line
+        metrics=outcome(c,s)
+        title("Đối chiếu · L-Town · diễn tập")
+        flow.append(para(line(metrics)))
+        flow.append(para("Giờ đạt là mốc đo xác nhận. Giờ chốt " + str(metrics["closed_at"] or "—") +
+                         " · Hồ sơ khảo sát " + str(metrics["investigation"] or "—")))
+        flow.append(para("Nhật ký gốc theo thời điểm ghi. Xem phụ lục nếu có đính chính."))
+        from .measurement import status as grade
         title(
             f"Đo hiện trường   /   Yêu cầu {work['required_m']:g} m   /   {len(readings) - len(set(e['asset'] for e in readings))} lần đo lại"
         )
@@ -584,7 +592,7 @@ def render(row, c, s, geo, photos):
                         e["asset"],
                         e["pressure_m"],
                         "Đạt"
-                        if e["supplied"] and e["pressure_m"] >= work["required_m"]
+                        if grade(work,e)=="pass"
                         else "Đo lại",
                         e["operator"],
                     ]
@@ -680,10 +688,20 @@ def workbook(report):
                 x["loss_m3"],
             ]
         )
+    metrics=report["outcome"]
+    review=book.create_sheet("Đối chiếu")
+    review.append(["L-Town", metrics["source"],"Phiên bản",metrics["revision"]])
+    review.append(["WNTR phút-nút",metrics["outage"],"Đạt lần đầu",f"{metrics['first_pass']}/{metrics['measured']}"])
+    review.append(["Chốt",metrics["closed_at"],"Cập nhật",metrics["updated_at"]])
+    review.append(["Chưa đo",metrics["missing"],"Tin",metrics["investigation"]])
+    review.append(["Nút","Giờ xác nhận đạt","Phút đo","Áp lực (m)","Kết quả","Phụ lục"])
+    for value in metrics["readings"]:
+        review.append([value["node"],metrics["confirmed"].get(value["node"]),value["minute"],
+                       value["pressure"],value["quality"],value["amendment"]])
     log = book.create_sheet("Đo hiện trường")
     log.append(["Nút", "Phút", "Áp lực (m)", "Có nước"])
     for e in c.get("field", []):
-        if e["action"] == "reading":
+        if e["action"] == "reading" and e["checksum"]==(c.get("work") or {}).get("checksum"):
             log.append([e["asset"], e["minute"], e["pressure_m"], e["supplied"]])
     for sheet in book:
         sheet.freeze_panes = "A2"

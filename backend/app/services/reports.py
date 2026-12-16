@@ -39,7 +39,8 @@ def report(store, key, revision):
                     source = inputs(store, case)
                 except (ValueError, FileNotFoundError):
                     pass
-    return dict(schema=1, case=case, history=history, summary=summary, inputs=source, replay=replay,
+    from .outcomes import outcome
+    return dict(schema=1, outcome=outcome(case,summary), case=case, history=history, summary=summary, inputs=source, replay=replay,
                 assumptions="L-Town · dữ liệu mô phỏng · van giả định · WNTR PDD · SI",
                 source="BattLeDIM 2020 · CC BY 4.0 · 10.5281/zenodo.4017659")
 
@@ -66,7 +67,9 @@ def _csv_chunks(report, rows):
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["case_id", "run_id", "time_s", "node", "status", "connected", "pressure_m",
-                     "requested_m3_s", "delivered_m3_s", "source", "forecast_at", "revision"])
+                     "requested_m3_s", "delivered_m3_s", "source", "forecast_at", "revision",
+                     "forecast_outage_node_min","first_pass_points","measured_points","confirmed_at_node","closed_at","updated_at"])
+    metrics=report.get("outcome",{})
     yield "\ufeff" + output.getvalue()
     for seconds, raw in rows:
         forecast_at = display_time(case, seconds)
@@ -75,5 +78,7 @@ def _csv_chunks(report, rows):
         for node, value in json.loads(zlib.decompress(raw))["nodes"].items():
             writer.writerow([summary["case_id"], summary["run_id"], seconds, node, value["status"],
                              value["connected"], value["pressure_m"], value["requested_m3_s"],
-                             value["delivered_m3_s"], report["assumptions"], forecast_at, case["revision"]])
+                             value["delivered_m3_s"], report["assumptions"], forecast_at, case["revision"],
+                             metrics.get("outage"),metrics.get("first_pass"),metrics.get("measured"),
+                             metrics.get("confirmed",{}).get(node),metrics.get("closed_at"),metrics.get("updated_at")])
         yield output.getvalue()
