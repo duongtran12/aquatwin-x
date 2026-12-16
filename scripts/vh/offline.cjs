@@ -5,7 +5,7 @@ const origin='http://127.0.0.1:8137'
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.LT_CHROME||undefined})
  try{
-  const p=await browser.newPage({viewport:{width:390,height:844}})
+  const p=await (await browser.newContext({viewport:{width:390,height:844}})).newPage()
   p.setDefaultTimeout(8500)
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))

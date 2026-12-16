@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 21/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 22/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -170,7 +170,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt kỹ thuật** khi phục hồi vào thư mục mới, kiểm tra SQLite, số ca, đầu mối, ảnh, PDF, QR, quyền, việc chờ, thiết bị và phiên cần thu hồi. Thử gói thiếu hoặc hỏng. Ghi thời gian và giao dịch cuối có thể khôi phục. Nếu phục hồi cùng máy, ghi rõ giới hạn và chờ xác nhận độc lập ở VH23.
 
-- [ ] **VH22 · Hồi quy và bản ứng viên** — Sau VH10–21, chấp nhận kết luận giữ tắt ở VH19.
+- [x] [Bàn giao](vh22-handoff.md) **VH22 · Hồi quy và bản ứng viên** — Sau VH10–21, chấp nhận kết luận giữ tắt ở VH19.
 
   Nếu thiếu bài thử với người dùng, giữ gợi ý tắt đến khi có kết quả ở VH23. Chạy ma trận mục 5 bằng cài sạch và nâng cấp từ bản cũ. Dùng build pilot đúng biến môi trường, WNTR thật, push giả lập và Gemini tắt cho dữ liệu nội bộ. Kiểm tra hành vi khi cả AI lẫn Gemini không khả dụng. Cập nhật hướng dẫn theo vai, giới hạn, bản ghi thay đổi và cách lùi.
 

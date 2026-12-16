@@ -1,6 +1,11 @@
 const assert=require('node:assert/strict')
 module.exports=async({p,ctx,c,api,origin,unlock,errors})=>{
   await ctx.setOffline(false)
+  const live=await ctx.newPage()
+  await live.goto(origin+'/?case='+c.id)
+  await live.getByText(/Còn bản ngoại tuyến cần xử lý/).waitFor({timeout:12000})
+  const transfer=live.locator('.case-tabs').getByText('Giao ca',{exact:true})
+  assert.equal(await transfer.count(),0)
   const path=origin+'/api/cases/'+c.id
   const remote=c.work.points.at(-1)
   const r=await api.post(path+'/field',{data:{revision:c.revision,event_id:crypto.randomUUID(),checksum:c.work.checksum,action:'reading',
@@ -46,6 +51,8 @@ module.exports=async({p,ctx,c,api,origin,unlock,errors})=>{
   await p.getByText('Đã đối chiếu, giữ bản máy chủ').click()
   await p.locator('summary').filter({hasText:'Đã đối chiếu'}).waitFor()
   assert.equal(await marker(),null)
+  await transfer.waitFor({timeout:9000})
+  console.log("Second tab transfer blocked until resolution")
   assert.deepEqual(errors,[])
   console.log('5 received once, 1 conflict, 22 m preserved, 1 delayed photo, finish blocked, review OK')
 }

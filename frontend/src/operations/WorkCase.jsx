@@ -54,7 +54,15 @@ export default function WorkCase(props) {
     locked = !!(c.handoff || c.hold || c.stop_review),
     closed = c.state === "closed";
   const user=React.useContext(Identity);
-  const unsent = !!localStorage.getItem("field:" + (user?user+":":"") + c.id);
+  const marker="at-pending:"+localStorage.getItem("at-user")+":"+c.id;
+  const pending=React.useSyncExternalStore(
+    notify=>{
+      window.addEventListener("storage",notify);
+      return ()=>window.removeEventListener("storage",notify);
+    },
+    ()=>Boolean(user&&localStorage.getItem(marker))
+  );
+  const unsent = pending || !!localStorage.getItem("field:" + (user?user+":":"") + c.id);
   const canTransfer = mine && !closed && !locked && task !== "accept" && !unsent;
   const change = (k) => {
     if (
@@ -66,7 +74,8 @@ export default function WorkCase(props) {
     set(k);
     view(null);
   };
-  const previewCase = preview ? { ...c, ...preview } : c;
+  // A plan stores intervals by priority node. The map needs the case's node IDs.
+  const previewCase = preview ? { ...c, ...preview, priority: c.priority ?? [] } : c;
   const picked = c.options?.find((o) => o.plan_id === c.plan_id);
   const tabs = [
     ["prepare", t("Chuẩn bị", "Prepare"), !c.plan_id && !c.needs_reconciliation],
@@ -179,7 +188,8 @@ export default function WorkCase(props) {
           {c.notice_due && t("Cần rà soát thông báo.", "Review notice required.")}
         </div>
       )}
-      {unsent && tab !== "log" && (
+      {pending&&tab!=="log"&&<a href="/offline.html">{t("Mở gói ngoại tuyến trước khi bàn giao","Review offline entries before transfer")}</a>}
+      {unsent && !pending && tab !== "log" && (
         <p role="alert">
           {t(
             "Có ghi nhận chưa đồng bộ trên máy. Mở Hiện trường để đối chiếu.",
@@ -285,7 +295,7 @@ export default function WorkCase(props) {
           readOnly={!canAct || !c.dispatch?.accepted || (task === "close" && c.notice_due)}
         />
       )}
-      {tab === "transfer" && coord("transfer")}
+      {tab === "transfer" && canTransfer && coord("transfer")}
       {tab === "receive" && !c.stop_review && c.handoff && <>
         {mine && (!user||user===c.handoff.recipient) ? <>{coord("receive")}
           <details><summary>{names.decline}</summary>{coord("decline")}</details></> :

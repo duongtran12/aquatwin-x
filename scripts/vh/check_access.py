@@ -66,9 +66,18 @@ assert (
     .raise_for_status()
     .content.startswith(b"%PDF")
 )
-for actor in (viewer, ht, other, ks):
-    assert "zz-no-such-person" not in actor.get("work-items?bucket=done").text
-assert "zz-no-such-person" in tc.get("work-items?bucket=done").text
+# An old referral without a resolution remains open, even if the external recipient was invalid.
+for actor in (viewer, ht, other, ks, tc):
+    buckets = {
+        tab: actor.get("work-items", params={"bucket": tab, "kind": "emergency"})
+        .raise_for_status()
+        .text
+        for tab in ("mine", "waiting", "done")
+    }
+    assert "zz-no-such-person" not in buckets["done"]
+    assert any("zz-no-such-person" in value for value in buckets.values()) == (
+        actor is tc
+    )
 print("Historical urgency, photos, reports, assistant, QR, notice PDF OK")
 
 body = {
