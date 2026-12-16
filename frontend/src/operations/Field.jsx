@@ -185,6 +185,9 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
           {t("Dự kiến", "Planned")} · {stamp(c, work.start)} → {stamp(c, work.end)} · {work.required_m} m
         </b>
 
+        {user&&role==="field"&&!readOnly&&state.repaired&&!state.restore.length&&<p>
+          <a href={"/offline.html?case="+c.id}>{t("Chuẩn bị ghi ngoại tuyến","Prepare offline readings")}</a>
+        </p>}
         {state.repaired && (
           <div className="note">
             {work.points.length - pending.length}/{work.points.length}{" "}

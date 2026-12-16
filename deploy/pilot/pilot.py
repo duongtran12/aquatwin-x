@@ -80,7 +80,7 @@ migrate()
 
 def lookup(db, session):
     return db.execute(
-        """SELECT m.username,m.role,m.expires FROM sessions s JOIN members m USING(username)
+        """SELECT m.username,m.role,min(m.expires,s.expires) FROM sessions s JOIN members m USING(username)
         WHERE s.id=? AND m.enabled=1 AND min(m.expires,s.expires)>unixepoch()""",
         (session,),
     ).fetchone()
@@ -139,7 +139,10 @@ async def pilot_access(request: Request, call_next):
         if group == "admin" and role != "admin":
             return JSONResponse({"detail": "Admin only"}, 403)
         if login:
-            result = JSONResponse({"username": name, "role": role, "expires": expiry})
+            team = db.execute("SELECT team FROM teams WHERE username=?",(name,)).fetchone()
+            limit = db.execute("SELECT expires FROM sessions WHERE id=?",(session,)).fetchone()
+            result = JSONResponse({"username": name, "role": role, "expires": min(expiry,limit[0]) if limit else expiry,
+                "scope": digest(json.dumps([team[0] if team else "",name,role,"l-town-24h"]))})
             if issued:
                 result.set_cookie(
                     COOKIE,

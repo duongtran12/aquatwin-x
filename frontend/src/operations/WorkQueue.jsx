@@ -268,6 +268,7 @@ export default function WorkQueue({ point, survey, go, role, t, start, alerts, o
                 {names[k]} <b>{data?.counts[k] ?? "–"}</b>
               </button>
             ))}
+          {role==="field"&&<a href="/offline.html">{t("Gói ngoại tuyến","Offline work")}</a>}
           <button
             className="q-reload"
             title={t("Cập nhật", "Refresh")}

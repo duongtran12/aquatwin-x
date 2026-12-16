@@ -13,6 +13,10 @@ export function Access({ children }) {
     wait(true);
     try {
       const session = await request("/api/session");
+      if(session.scope){
+        if(localStorage.getItem("at-user")!==session.scope)localStorage.removeItem("at-active");
+        localStorage.setItem("at-user",session.scope);
+      }
       setUsername(session.username||"");
       if(session.username)sessionStorage.removeItem("lt-access");
       setRole(session.role);
@@ -24,6 +28,7 @@ export function Access({ children }) {
   }
   useEffect(() => {
     function expired() {
+      localStorage.removeItem("at-active");
       sessionStorage.removeItem("lt-access");
       setRole("");
       fail({ status: 401, expired: true });
@@ -114,6 +119,7 @@ export function SignOut({ t }) {
           return;
         if (dirty) dirty.dataset.dirty = "false";
         sessionStorage.removeItem("lt-access");
+        if (user) localStorage.removeItem("at-active");
         if (user) request("/api/session",{method:"DELETE"}).then(()=>location.reload()).catch(()=>alert(t("Không thể đăng xuất. Kiểm tra mạng.","Could not sign out. Check connection.")));
         else location.reload();
       }}

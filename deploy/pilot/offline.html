@@ -1,4 +1,10 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AquaTwin-X · Ngoại tuyến</title>
-<style>body{font:18px/1.55 system-ui;color:#103444;background:#eef5f5;margin:14vh auto;max-width:30em;padding:1.5em}a{background:#00675e;color:white;padding:.6em 1em;border-radius:8px;text-decoration:none}</style>
-<b>AquaTwin-X</b><h1>Đang mất kết nối</h1><p>Chưa thể kiểm tra trạng thái mới nhất. Hãy kết nối lại và kiểm tra nhật ký trước khi gửi lại thao tác.</p><br><a href="/">Kết nối lại</a></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AquaTwin-X · Gói ngoại tuyến</title><link rel="stylesheet" href="/offline.css"></head>
+<body><header><b>AquaTwin-X</b><a href="/">Về ứng dụng</a></header>
+<main><h1>Gói ngoại tuyến</h1><p id="status" role="status">Đang kiểm tra phiên…</p>
+<p id="error" role="alert"></p>
+<form id="login" hidden><label>Cụm mở khóa riêng trên thiết bị<input name="pass" required minlength="10" type="password" autocomplete="off"></label>
+<p>Chỉ dùng trên máy cá nhân được phép. Lần đầu hãy đặt cụm riêng từ 10 ký tự, khác mã đăng nhập. Quên cụm này sẽ không khôi phục được bản nháp.</p>
+<button id="enter">Mở gói</button></form><section id="work"></section>
+<p>Chỉ ghi bản nháp trong ca diễn tập. Khi mất mạng, thiết bị chưa nhận được thay đổi quyền. Kết nối lại trước khi xác nhận, bàn giao hoặc chốt ca.</p>
+</main><script type="module" src="/offline.js"></script></body></html>

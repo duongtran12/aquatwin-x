@@ -4,11 +4,12 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 (async () => {
  const dest=path.resolve(process.argv[2]);
- for(const f of ["manifest.webmanifest","offline.html","sw.js","register.js"]){
+ for(const f of ["manifest.webmanifest","offline.html","offline.js","offline.css","vault.js","sw.js","register.js"]){
    fs.copyFileSync(path.join(__dirname,f),path.join(dest,f));
  }
  const index=path.join(dest,"index.html");
- const html=fs.readFileSync(index,"utf8").replace("</head>",`
+ const original=fs.readFileSync(index,"utf8");
+ const html=original.includes('src="/register.js"')?original:original.replace("</head>",`
    <meta name="theme-color" content="#103444">
    <meta name="apple-mobile-web-app-capable" content="yes">
    <link rel="apple-touch-icon" href="/water-192.png">

@@ -128,7 +128,9 @@ export default function Survey({id,t,geo}){
     finally{wait(false)}
   }
   return <div className="stack">
-    <section className="panel block inquiry"><Visit v={v} t={t}/></section>
+    <section className="panel block inquiry"><Visit v={v} t={t}/>
+      {v.state==="accepted"&&<a href={"/offline.html?survey="+v.id}>{t("Chuẩn bị khảo sát ngoại tuyến","Prepare offline survey")}</a>}
+    </section>
     {geo&&<NetworkDiagram geo={geo} t={t} survey={v.pipes} surveyed={v.state==="accepted"?checked:v.checked} searchable={false}/>}
     <form key={v.revision} className="panel block inquiry" onSubmit={submit}>
       {v.state==="assigned"&&<>

@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 14/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 15/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -125,7 +125,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi thử hai ca cùng ống, khác ống dùng chung nhánh, ca qua ngày, hai khoảng liền kề, hai lần duyệt đồng thời, ca đầu gia hạn và phiếu hủy. Kiểm tra danh sách đang giữ tài sản sau khởi động lại.
 
-- [ ] **VH15 · Bộ việc ngoại tuyến trên PWA** — Sau VH04, VH08, VH09 · FR11.
+- [x] [Bàn giao](vh15-handoff.md) **VH15 · Bộ việc ngoại tuyến trên PWA** — Sau VH04, VH08, VH09 · FR11.
 
   Nâng cấp bản nháp cũ sang kho theo danh tính và lượt giao. Lưu tối thiểu danh sách việc, phép đo, ghi chú, phạm vi khảo sát và ảnh chờ. Đặt giới hạn dung lượng, khóa khi đổi tài khoản. Hỗ trợ mở lại ứng dụng khi mất mạng trên thiết bị đã chuẩn bị. Kiểm soát phiên bản service worker và bộ nhớ đệm.
 
