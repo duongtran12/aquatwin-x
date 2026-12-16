@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend, zones
+from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend, zones, offline
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -334,6 +334,11 @@ def compare(key: str, body: Compare, store=Depends(operations)):
         for summary, rows in pending:
             archive(db, case, summary, rows)
         return store.save(db, case)
+
+
+@router.post("/cases/{key}/offline")
+def offline_reading(key: str, body: offline.Pending, store=Depends(operations)):
+    return offline.submit(store,key,body)
 
 
 @router.post("/cases/{key}/field")

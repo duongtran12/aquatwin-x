@@ -36,8 +36,13 @@ async function api(path,options={}){
     lock()
     throw Error("Hết phiên. Đăng nhập lại, các bản nháp được giữ.")
   }
+  if(res.status===429||res.status>=500)throw new TypeError("Tạm thời chưa gửi được")
   if(!res.ok){
     const message=(await res.json().catch(()=>({}))).detail
+    if(message?.server){
+      const s=message.server
+      throw Error(message.message+" Máy chủ · "+s.operator+" · "+s.at+" · "+s.action+" · "+(s.instrument||"—")+" · "+clock(s.minute)+" · "+(s.pressure_m??"—")+" m")
+    }
     throw Error(res.status===403?"Quyền truy cập đã đổi. Giữ bản để đối chiếu.":typeof message==="string"?message:"Kiểm tra dữ liệu và phiên bản trên máy chủ.")
   }
   return res.json()
@@ -159,15 +164,32 @@ function render(){
     el(card,"h2",p.user+" · "+(p.pipe||p.location||"Khảo sát")+" · "+p.items.length+" mục")
     el(card,"p",p.ref+" · v"+p.revision+" · Tải lúc "+new Date(p.synced).toLocaleString())
     el(card,"p",p.points?"Điểm đo "+p.points.join(", ")+" · Mốc "+(p.origin||"00:00 diễn tập"):p.question+" · "+p.pipes.join(", "))
+    if(p.items.some(i=>["pending","photo"].includes(i.status))){
+      el(card,"button","Gửi mục đang chờ").onclick=()=>sync(p.id)
+    }
     if(expired)el(card,"p","Gói hết hạn. Mở lại phiếu khi có mạng để cập nhật.")
     else if(p.points||!p.items.length)form(card,p)
     for(const i of p.items){
       const row=el(card,"details")
       row.className="entry"
-      const label=i.status==="synced"?"Đã gửi":i.status==="review"?"Cần đối chiếu":"Chờ gửi"
+      const label=i.status==="synced"?"Đã gửi":i.status==="photo"?"Chờ ảnh":i.status==="discarded"?"Đã đối chiếu":i.status==="review"?"Cần đối chiếu":"Chờ gửi"
       el(row,"summary",label+" · "+(i.asset?i.asset+" · "+i.pressure_m+" m · ngày "+Math.floor(i.minute/1440)+" "+clock(i.minute):i.result||i.action))
       el(row,"p",i.checked?"Đã xem "+i.checked.join(", ")+" · Còn "+p.pipes.filter(n=>!i.checked.includes(n)).join(", ")+" · Nghi "+(i.candidate||"—"):(i.supplied?"Có nước":"Mất nước")+" · "+(i.device||""))
       el(row,"p",i.note)
+      if(i.info)el(row,"p",i.info)
+      if(i.status==="review"){
+        row.open=true
+        el(row,"p","Đối chiếu với người giữ việc. Nếu cần đo lại, ghi lần mới trên phiếu hiện hành.")
+        el(row,"button","Đã đối chiếu, giữ bản máy chủ").onclick=async()=>{
+          if(!confirm("Ngừng gửi mục này và giữ lại bản nháp để tra cứu?"))return
+          try{
+            if((await api("session")).scope!==vault.scope){lock();return}
+            i.status="discarded"
+            await vault.save(data)
+            render()
+          }catch(e){show(e)}
+        }
+      }
       if(i.photo){
         const photo=el(row,"img")
         photo.alt="Ảnh "+label
@@ -181,4 +203,52 @@ function render(){
       try{await vault.save({...data,packages:data.packages.filter(x=>x.id!==p.id)});render()}catch(e){show(e)}
     }
   }
+}
+
+function post(path,data){
+  return api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
+}
+async function sync(id){
+  const buttons=Array.from(work.querySelectorAll("button"))
+  buttons.forEach(b=>b.disabled=true)
+  try{
+    show()
+    const current=vault,data=current.data,p=data.packages.find(x=>x.id===id)
+    if(!navigator.onLine)throw Error("Chưa có mạng. Bản nháp vẫn trên máy.")
+    for(const i of p.items){
+      if(!["pending","photo"].includes(i.status))continue
+      const user=await api("session")
+      if(!vault||user.scope!==current.scope||user.username!==p.user){lock();return}
+      const path="cases/"+encodeURIComponent(p.ref)
+      try{
+        if(p.kind==="survey"){
+          await post("surveys/"+encodeURIComponent(p.ref),{action:"return",request_id:i.event_id,revision:i.revision,
+            note:i.note,result:i.result,candidate:i.candidate,checked:i.checked,photo:i.photo.split(",")[1]||""})
+        }else{
+          const {event_id,revision,grant,basis,asset,minute,pressure_m,supplied,device,note,time_reason}=i
+          const ack=await post(path+"/offline",{event_id,revision,grant,basis,asset,minute,pressure_m,supplied,
+            device,note,time_reason,checksum:p.checksum})
+          if(ack.event!==event_id)throw Error("Mã phản hồi khác, đối chiếu lại phiếu")
+          if(i.photo){
+            i.status="photo"
+            await current.save(data)
+            const form=new FormData()
+            form.append("event",event_id)
+            form.append("kind","meter")
+            form.append("checksum",p.checksum)
+            form.append("photo",await (await fetch(i.photo)).blob(),"meter")
+            await api(path+"/photos",{method:"POST",body:form})
+          }
+        }
+        i.status="synced"
+        i.info="Máy chủ xác nhận · "+new Date().toLocaleString()+" · "+i.event_id
+      }catch(e){
+        if(e instanceof TypeError||!vault)throw e
+        i.status="review"
+        i.info=e.message
+      }
+      await current.save(data)
+    }
+  }catch(e){show(e instanceof TypeError?Error("Mất kết nối. Gửi lại các mục còn chờ khi có mạng."):e)}
+  finally{if(vault)render()}
 }

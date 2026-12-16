@@ -54,6 +54,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   if (role !== "local") steps = steps.filter((s) => role === (s === "close" ? "lead" : "field"));
   if (readOnly) steps = [];
   const user=React.useContext(Identity);
+  const pendingKey="at-pending:"+localStorage.getItem("at-user")+":"+c.id;
   const storage = "field:" + (user?user+":":"") + c.id;
   const [saved, save] = useState(() => JSON.parse(localStorage.getItem(storage) || "null"));
   React.useEffect(() => {
@@ -83,6 +84,10 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   }
   function submit(e) {
     e.preventDefault();
+    if(op==="finish"&&user&&localStorage.getItem(pendingKey)){
+      warn(t("Hãy gửi hoặc đối chiếu các bản ngoại tuyến trước.","Review offline entries before confirming."));
+      return;
+    }
     if (
       ["replan", "close"].includes(op) &&
       !window.confirm(
@@ -186,6 +191,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
         </b>
 
         {user&&role==="field"&&!readOnly&&state.repaired&&!state.restore.length&&<p>
+          {localStorage.getItem(pendingKey)&&<a role="alert" href="/offline.html">{t("Còn bản ngoại tuyến cần xử lý. ","Review pending offline entries. ")}</a>}
           <a href={"/offline.html?case="+c.id}>{t("Chuẩn bị ghi ngoại tuyến","Prepare offline readings")}</a>
         </p>}
         {state.repaired && (

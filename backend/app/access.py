@@ -86,6 +86,7 @@ async def identify(request: Request):
     ].name not in (
         "decision",
         "observe",
+        "offline_reading",
         "coordinate_shift",
         "update_report",
         "survey_reply",

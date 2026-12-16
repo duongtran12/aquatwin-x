@@ -1,5 +1,5 @@
 // Only the generic shell is cached. No API responses, photos or credentials.
-const cacheName = "aquatwin-offline-v2";
+const cacheName = "aquatwin-offline-v3";
 const files=["/offline.html","/offline.js","/offline.css","/vault.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files))));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{

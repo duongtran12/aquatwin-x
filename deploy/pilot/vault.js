@@ -63,7 +63,13 @@ export async function openVault(scope,pass){
       tx.onabort=()=>fail(Error(tx.error?.name==="QuotaExceededError"?"Thiết bị hết chỗ. Dữ liệu cũ được giữ.":"Gói bị khóa hoặc đã đổi ở cửa sổ khác. Mở lại để đối chiếu."))
     })
     version++
-    data=next
+    const refs=new Set([...data.packages,...next.packages].map(p=>p.ref))
+    data=structuredClone(next)
+    for(const ref of refs){
+      const marker="at-pending:"+scope+":"+ref
+      if(next.packages.some(p=>p.ref===ref&&p.items.some(i=>!["synced","discarded"].includes(i.status))))localStorage.setItem(marker,"1")
+      else localStorage.removeItem(marker)
+    }
   }
   return {get data(){safe(scope);return structuredClone(data)},save,scope}
 }
