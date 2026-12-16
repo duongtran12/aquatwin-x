@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 19/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 20/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -158,7 +158,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt phiên** khi có số liệu độc lập hoặc bằng chứng cụ thể về dữ liệu thiếu, quyết định bật thử hay giữ tắt, phép thử quay lại xác minh thủ công và giới hạn từng vùng. Có thể chuẩn bị bản tách riêng để thử với người dùng tại VH23. Nếu chưa vượt điều kiện, không đưa gợi ý lên luồng chính. VH20–24 vẫn tiếp tục khi tính năng này tắt.
 
-- [ ] **VH20 · Đo tải và giảm chờ** — Sau VH14, VH16, VH17 · FR22.
+- [x] [Bàn giao](vh20-handoff.md) **VH20 · Đo tải và giảm chờ** — Sau VH14, VH16, VH17 · FR22.
 
   Đo 100/500/1.000 hồ sơ và 1/5/10 phiên trên dữ liệu thử cùng cấu trúc. Đo riêng hàng việc, đồng bộ, tải PDF và mô phỏng cạnh tranh. Lọc quyền, sắp xếp và phân trang trước giải mã hồ sơ, bổ sung chỉ mục khi cần. Giới hạn lượt WNTR, báo bận và thời điểm thử lại.
 

@@ -246,8 +246,8 @@ def queue(store, bucket, query, kind, day, cursor, limit):
 
     with store.transaction() as db:
         db.execute("BEGIN")
-        for row in db.execute("SELECT payload FROM operation_cases"):
-            c = json.loads(row[0])
+        from .queue_index import cases
+        for c in cases(db):
             from .point_work import pending as points
             for j in points(c):
                 late=datetime.fromisoformat(j["due"])<=stamp
@@ -255,7 +255,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                 add(dict(j,pipe_id=j["asset"]),"point","point_"+j["state"],"lead" if manager else "field",j["due"],person=j["recipient"])
             if not visible(c):
                 continue
-            owner, task = stage(c)
+            owner, task = c.get("stage") or stage(c)
             shift = c.get("handoff")
             dispatch = c.get("dispatch") or {}
             holder = c.get("shift_holder") or {}

@@ -3,7 +3,8 @@ from datetime import date
 from fastapi import Query, APIRouter, Depends, HTTPException, Response, File, Form, UploadFile
 import json
 import zlib
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
+from concurrent.futures import Future
 from functools import lru_cache
 from uuid import uuid4
 
@@ -216,6 +217,33 @@ def simulate(key: str, body: Revision, store=Depends(operations)):
     store.check(case, body.revision)
     if case["state"] != "isolated_plan" or not case["isolation"]["feasible"]:
         raise HTTPException(409, "Check isolation first")
+    token=(str(store.path),key,body.revision,person.get(),current.get())
+    with pending_lock:
+        future=pending.get(token)
+        if future is None:
+            future=pending[token]=Future()
+            winner=True
+        else:
+            winner=False
+    if not winner:
+        return future.result()
+    try:
+        result=simulate_once(store,key,body,case)
+        future.set_result(result)
+        return result
+    except Exception as error:
+        future.set_exception(error)
+        raise
+    finally:
+        with pending_lock:
+            pending.pop(token,None)
+
+
+pending_lock=Lock()
+pending={}
+
+
+def simulate_once(store,key,body,case):
     summary, rows = compute(store, case)
     case.update(plan_id=summary["run_id"], state="simulated", options=[rank(summary, case)])
     with store.transaction(True) as db:
@@ -232,7 +260,7 @@ def compute(store, case):
     if not slots.acquire(blocking=False):
         with monitor.guard:
             monitor.stats["rejected"]+=1
-        raise HTTPException(429, "Đang tính hai ca. Hãy thử lại sau.")
+        raise HTTPException(429, "Đang tính hai ca. Thử lại sau 10 giây.", headers={"Retry-After":"10"})
     try:
         return monitor.compute(compute_once,store,case)
     finally:

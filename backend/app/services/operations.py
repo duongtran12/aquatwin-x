@@ -46,6 +46,8 @@ class Operations:
             zones_init(db)
             from .calendar import initialize as calendar_init
             calendar_init(db)
+            from .queue_index import initialize as queue_init
+            queue_init(db)
             from .investigations import initialize
             initialize(db)
 
@@ -108,6 +110,8 @@ class Operations:
         snapshot = encode(case)
         db.execute("UPDATE operation_cases SET revision=?, payload=? WHERE id=?",
                    (case["revision"], snapshot, case["id"]))
+        from .queue_index import write as project
+        project(db,case)
         db.execute("INSERT INTO operation_events VALUES(?,?,?)", (case["id"], case["revision"], snapshot))
         if self.path.name != "ltown-examples.db":
             evidence.changed(db,case)
