@@ -28,6 +28,7 @@ GROUPS = {
     "work-items",
     "alerts",
     "investigations",
+    "surveys",
     "examples",
     "insights",
     "replays",

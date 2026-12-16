@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations
+from backend.app.services import field, shift, investigations, surveys
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -28,6 +28,32 @@ router = APIRouter(tags=["L-Town operations"])
 
 def operations(history=Depends(get_history_store), service=Depends(get_aquatwin_service)):
     return Operations(history, service)
+
+
+@router.post("/investigations/{key}/surveys")
+def assign_survey(key:str,body:surveys.Assignment,store=Depends(operations)):
+    return surveys.assign(store,key,body)
+
+
+@router.get("/surveys/{key}")
+def show_survey(key:str,store=Depends(operations)):
+    with store.transaction() as db:
+        return surveys.lookup(db,key)[1]
+
+
+@router.post("/surveys/{key}")
+def survey_reply(key:str,body:surveys.Answer,store=Depends(operations)):
+    return surveys.answer(store,key,body)
+
+
+@router.get("/surveys/{key}/image")
+def survey_image(key:str,store=Depends(operations)):
+    with store.transaction() as db:
+        surveys.lookup(db,key)
+        row=db.execute("SELECT image FROM survey_images WHERE id=?",(key,)).fetchone()
+        if not row:
+            raise HTTPException(404)
+        return Response(row[0],media_type="image/jpeg",headers={"Cache-Control":"private,no-store"})
 
 
 @router.post("/investigations")
@@ -275,11 +301,13 @@ def observe(key: str, body: field.Observation, store=Depends(operations)):
 @router.get("/me/inbox")
 @router.get("/inbox")
 def inbox(store=Depends(operations)):
-    return evidence.inbox(store)
+    return surveys.messages(store) + evidence.inbox(store)
 
 
 @router.post("/inbox/{message}/read")
 def mark_read(message: str, store=Depends(operations)):
+    if message.startswith("survey-"):
+        return surveys.mark(store,message[7:])
     return evidence.mark_read(store,message)
 
 

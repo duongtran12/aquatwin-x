@@ -59,6 +59,8 @@ export default function NetworkDiagram({
   actions = empty,
   area = empty,
   remaining = empty,
+  survey,
+  surveyed = empty,
   t,
   children,
   position = 0.5,
@@ -74,7 +76,7 @@ export default function NetworkDiagram({
   const [view, move] = useState(null),
     [detail, inspect] = useState(""),
     [hover, over] = useState("");
-  const [three, toggle] = useState(() => !remaining.length && !matchMedia("(max-width: 767px)").matches),
+  const [three, toggle] = useState(() => !survey && !remaining.length && !matchMedia("(max-width: 767px)").matches),
     [supported, support] = useState(true);
   const fallback = useCallback(() => {
     support(false);
@@ -133,7 +135,8 @@ export default function NetworkDiagram({
     };
   }
   const full = fit(Object.values(nodes), 76, 10);
-  const focus = selected
+  const boundary = survey?.length ? links.filter(l=>survey.includes(l.id)).flatMap(l=>[l.a,l.b]) : [];
+  const focus = boundary.length ? fit(boundary, Math.min(170,w * 0.44),full.k*28) : selected
     ? fit(
         [selected.a, selected.b, ...[...area, ...remaining].map((id) => nodes[id]).filter(Boolean)],
         Math.min(170, w * 0.44),
@@ -179,12 +182,12 @@ export default function NetworkDiagram({
       )
         continue;
       const chosen = l.id === pipe,
-        highlight = l.id === detail;
+        highlight = survey ? survey.includes(l.id) : l.id === detail;
       for (const leg of legs(l, frame, position)) {
         const a = mix(start, end, leg.from),
           b = mix(start, end, leg.to);
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const color = remaining.includes(l.id)
+        const color = surveyed.includes(l.id) ? "#5a429c" : remaining.includes(l.id)
           ? "#b11d46"
           : leg.closed
             ? "#72818e"
@@ -202,7 +205,7 @@ export default function NetworkDiagram({
       }
     }
     return rows.sort((a, b) => Number(a.chosen || a.highlight) - Number(b.chosen || b.highlight));
-  }, [links, v.x, v.y, v.k, w, h, pipe, detail, frame, position, remaining]);
+  }, [links, v.x, v.y, v.k, w, h, pipe, detail, frame, position, remaining, survey, surveyed]);
   const tags = [],
     taken = [];
   function tag(id, [x, y], color) {
@@ -227,9 +230,9 @@ export default function NetworkDiagram({
       break;
     }
   }
-  for (const id of new Set([pipe, detail, hover])) {
+  for (const id of new Set([pipe, detail, hover, ...(survey || [])])) {
     const l = links.find((l) => l.id === id);
-    if (l) tag(id, mix(project(l.a), project(l.b), 0.5), id === pipe ? "#a53c00" : "#07586a");
+    if (l) tag(id, mix(project(l.a), project(l.b), 0.5), surveyed.includes(id) ? "#5a429c" : id === pipe ? "#a53c00" : "#07586a");
   }
   if (nodes[node]) tag(node, project(nodes[node]), "#163849");
   function keyboard(e) {
@@ -539,6 +542,8 @@ export default function NetworkDiagram({
       {!sheetOpen && info && <Inspector link={info} frame={frame} position={position} t={t} />}
       <div className="legend">
         <span>━ {t("Ống", "Pipe")}</span>
+        {surveyed.length > 0 && <span style={{color:"#5a429c"}}>━ {t("Đã kiểm tra","Checked")}</span>}
+        {survey && <span style={{color:"#007b65"}}>━ {t("Phạm vi khảo sát","Survey area")}</span>}
         {remaining.length > 0 && (
           <span style={{ color: "#b11d46" }}>━ {t("Đường còn cấp", "Remaining path")}</span>
         )}

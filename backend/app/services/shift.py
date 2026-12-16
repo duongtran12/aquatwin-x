@@ -175,7 +175,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             mine = mine and person == identity.get()
         tab = "done" if closed else "mine" if mine else "waiting"
         key = c["id"]
-        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC","investigation":"XM"}[source]+"-"+key[:6].upper()
+        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC","investigation":"XM","survey":"KS"}[source]+"-"+key[:6].upper()
         time = c.get("updated_at") or c.get("verified_at") or c["created_at"]
         due_at = datetime.fromisoformat(due) if due else None
         overdue = not closed and due_at is not None and due_at < stamp
@@ -198,7 +198,9 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             return
         if query.strip().casefold() not in " ".join([code,key,c.get("pipe_id",""),person,task,c.get("location","")]).casefold():
             return
-        if source == "investigation":
+        if source == "survey":
+            url = "?survey="+key
+        elif source == "investigation":
             url = "?investigation="+key
         elif source == "alert":
             url = "?alert="+key
@@ -232,10 +234,18 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                 add(c,c["type"],task,owner,dispatch.get("due") if task == "accept" else None,person=person)
                 if c.get("notice_due") and owner and task != "replan":
                     add(c,c["type"],"notice","lead",suffix="-notice")
+        from .surveys import pending
+        for visit,_seen in pending(db):
+            task = "survey_accept" if visit["state"]=="assigned" else "survey_return"
+            add(visit,"survey",task,"field",visit["due"],person=visit["recipient"])
         from .investigations import listing
         for item in listing(db):
             if item["state"] == "dismissed":
                 add(item, "investigation", "false_alarm", None, person=item["owner"])
+                continue
+            if item["state"] == "surveying":
+                visit = item["visits"][-1]
+                add(item,"investigation","surveying","field",visit["due"],person=visit["recipient"])
                 continue
             if item["state"] == "verified":
                 continue

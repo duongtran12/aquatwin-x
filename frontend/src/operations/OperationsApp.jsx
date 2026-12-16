@@ -23,6 +23,7 @@ import { labels, draft, formData, caseCode, clock } from "./common";
 import Ticket from "./Ticket";
 import { Archive } from "./Archive";
 import { Role, SignOut } from "./Access";
+import Survey from "./Survey";
 import { Investigation } from "./Investigation";
 import Replay from "./Replay";
 import { Examples } from "./Guide";
@@ -72,7 +73,7 @@ export default function OperationsApp() {
   const [urgent, setUrgent] = useState(false),
     [refresh, update] = useState(0);
   const [page, route] = useState(
-      requested.has("investigation") ? "investigation" : requested.get("page") === "guide" ? "guide" : requested.get("page") === "map"
+      requested.has("survey") ? "survey" : requested.has("investigation") ? "investigation" : requested.get("page") === "guide" ? "guide" : requested.get("page") === "map"
         ? "map"
         : requested.get("page") === "history"
           ? "history"
@@ -99,6 +100,11 @@ export default function OperationsApp() {
     [busy, wait] = useState(""),
     [reload, retry] = useState(0);
   const names = labels(t);
+  function survey(id) {
+    if (nav("survey")===false) return;
+    window.history.replaceState(null,"","?survey="+encodeURIComponent(id));
+    update(n=>n+1);
+  }
   function go(id) {
     if (page !== "investigation" && nav("investigation") === false) return;
     window.history.replaceState(null, "", "?investigation=" + encodeURIComponent(id));
@@ -245,6 +251,7 @@ export default function OperationsApp() {
   const modes = {
     home: t("Việc trong ca", "Shift work"),
     map: t("Bản đồ", "Map"),
+    survey: t("Khảo sát hiện trường","Field survey"),
     investigation: t("Xác minh nghi rò", "Leak investigation"),
     alerts: t("Cảnh báo", "Alerts"),
     ticket: t("Phiếu công việc", "Work case"),
@@ -369,7 +376,7 @@ export default function OperationsApp() {
               </button>
             )}
             <Live record={record} t={t} refresh={update}/><Tools t={t} record={record}/>
-            <Inbox {...{t,role,open}} revision={record?.revision}/>
+            <Inbox {...{t,role,open,survey}} revision={record?.revision}/>
             <SignOut t={t} />
           </div>
           {((current && !record?.plan_id) || page === "alerts") && (
@@ -472,7 +479,7 @@ export default function OperationsApp() {
           {page === "home" && !requested.has("case") && (
             <WorkQueue
               {...{ role, t, start, open, run, refresh }}
-              go={go}
+              go={go} survey={survey}
               alerts={(id) => nav("alerts", null, id)}
             />
           )}
@@ -484,6 +491,7 @@ export default function OperationsApp() {
             if (nav("ticket") === false) return;
             fill({...formData(c),request_id:crypto.randomUUID()});
           } : null} />}
+          {page==="survey" && <Survey key={requested.get("survey")} id={requested.get("survey")} {...{t,geo}}/>}
           {page==="investigation" && <Investigation key={requested.get("investigation")} id={requested.get("investigation")} {...{go,t,role,geo,open}}/>}
           {engineer && page === "alerts" && (
             <Replay {...{ go, t, open, manual }} resume={location.search.includes("alert=")} />

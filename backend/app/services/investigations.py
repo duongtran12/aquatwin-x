@@ -43,6 +43,8 @@ class Update(Command):
 
 
 def initialize(db):
+    from .surveys import initialize as init_surveys
+    init_surveys(db)
     db.executescript("""
       CREATE TABLE IF NOT EXISTS investigations(
         id TEXT PRIMARY KEY, revision INTEGER NOT NULL, payload TEXT NOT NULL);

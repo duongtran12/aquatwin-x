@@ -5,8 +5,12 @@ import { send, clock } from "./common";
 import "./investigation.css";
 
 const path = "investigations";
-const wallTime = (minutes=0) => new Date(Date.now() + (420+minutes)*60000).toISOString().slice(0,16);
+import {Deadline, wallTime} from "./Deadline";
+import {Assign,Visit} from "./Survey";
 const names = t => ({
+  surveying:t("Đang khảo sát","Survey in progress"),assign_survey:t("Giao khảo sát","Survey assigned"),
+  accept_survey:t("Nhận khảo sát","Survey accepted"),return_survey:t("Trả kết quả","Findings received"),
+  decline_survey:t("Từ chối khảo sát","Survey declined"),
   resident:t("Người dân","Resident"), patrol:t("Tuần tra","Patrol"), signal:t("Cảm biến mô phỏng","Simulated sensors"),
   intake:t("Tiếp nhận","Received"), link:t("Bổ sung nguồn","Source linked"), reopen:t("Mở lại","Reopened"),
   follow_up:t("Hẹn kiểm tra","Follow up"), dismiss:t("Đóng báo nhầm","Dismissed"),
@@ -68,14 +72,7 @@ export function Intake({t,signal,go}) {
   </form>
 }
 
-function Deadline({t}){
-  return <label>{t("Hẹn kiểm tra · UTC+7","Check again · UTC+7")}
-    <input type="datetime-local" name="due" defaultValue={wallTime(30)} required/>
-    <small>{t("Gợi ý 30 phút cho diễn tập. Điều chỉnh theo ca trực.","30 minute rehearsal suggestion. Adjust for your shift.")}</small>
-  </label>
-}
-
-export function Investigation({id,t,role,go}){
+export function Investigation({id,t,role,go,geo}){
   const [item,set]=useState(null);
   const [error,fail]=useState("");
   const [busy,wait]=useState(false);
@@ -119,13 +116,17 @@ export function Investigation({id,t,role,go}){
         {source.alert_id&&<p>{t("Điểm nghi rò toàn mạng","Network leak score")} {source.score.toFixed(3)} · {clock(source.detected_at)}</p>}
         <p>{source.location} {source.note}</p>
       </article>)}
+      {item.visits?.map(v=><Visit key={v.id} v={v} t={t}/>)}
       <h3>{t("Lịch sử theo dõi","History")}</h3>
       {item.history.slice().reverse().map(h=><article key={h.revision}>
         <b>{labels[h.action]} · {h.by}</b> · {dateText(h.at,true)}
         <p>{h.note}</p>
       </article>)}
     </section>
-    <form key={item.revision} onSubmit={save} className="panel block inquiry">
+    {item.state==="surveying"?<section className="panel block inquiry">
+      <p>{t("Chờ đội trả kết quả. Tin vẫn do kỹ sư theo dõi.","Waiting for survey results. The engineer retains responsibility.")}</p>
+      <button onClick={()=>location.reload()}>{t("Cập nhật","Refresh")}</button>
+    </section>:<form key={item.revision} onSubmit={save} className="panel block inquiry">
       <h2>{t("Bước tiếp theo","Next action")}</h2>
       {closed?<b>{labels.reopen}</b>:<label>{t("Hướng xử lý","Decision")}
         <select value={action} onChange={e=>act(e.target.value)}>
@@ -138,6 +139,8 @@ export function Investigation({id,t,role,go}){
       <label>{t("Căn cứ và bước cần làm","Reason and next step")}<textarea required minLength={3} maxLength={500} name="note"/></label>
       {error&&<div role="alert">{error} <button type="button" onClick={()=>location.reload()}>{t("Tải lại tin","Reload")}</button></div>}
       <button disabled={busy} className="primary">{labels[op]}</button>
-    </form>
+    </form>}
+    {item.state==="investigating" && ["engineer","local"].includes(role) &&
+      <Assign key={item.revision} {...{item,t,geo,set}}/>}
   </div>
 }

@@ -48,4 +48,4 @@ const origin = 'http://127.0.0.1:8137'
    await p.close()
   }
  }finally{await browser.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+})().catch(e=>{console.error(e.message.replace(/Bearer [^\s]+/g,'[redacted]'));process.exitCode=1})

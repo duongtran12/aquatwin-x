@@ -67,4 +67,4 @@ const response=await saved
 console.log('workflow',response.status(),(await response.json()).revision)
 }
 }finally{await b.close()}
-})().catch(e=>{console.error(e);process.exitCode=1})
+})().catch(e=>{console.error(e.message.replace(/Bearer [^\s]+/g,'[redacted]'));process.exitCode=1})

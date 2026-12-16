@@ -88,6 +88,7 @@ async def identify(request: Request):
         "observe",
         "coordinate_shift",
         "update_report",
+        "survey_reply",
         "explain_case",
         "mark_read",
         "attach_photo",

@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 3/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 4/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -57,7 +57,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi có thể tiếp nhận cả lúc model lỗi, tắt phát lại hoặc thiếu địa bàn. Kiểm tra việc quá hạn chuyển đến trưởng ca khi chưa có địa bàn, vẫn giữ người phụ trách và lý do hẹn lại. Kiểm tra sau tải lại, đổi vai và gửi lặp. Chưa có mã ống vẫn xử lý được.
 
-- [ ] **VH04 · Giao và trả khảo sát** — Sau VH03 · FR02, FR03, FR07.
+- [x] [Bàn giao](vh04-handoff.md) **VH04 · Giao và trả khảo sát** — Sau VH03 · FR02, FR03, FR07.
 
   Dùng `NetworkDiagram.jsx`, `Lookup.jsx`, `Coordination.jsx` và `Inbox.jsx`. Gắn mốc n350 hoặc vùng lựa chọn có căn cứ. Danh sách đoạn và sơ đồ cập nhật qua lại. Giao khảo sát, tiếp nhận, ghi phần đã xem, chưa xem, ảnh, lý do và yêu cầu bổ sung. Phân biệt vùng khảo sát và dự báo mất cấp.
 
