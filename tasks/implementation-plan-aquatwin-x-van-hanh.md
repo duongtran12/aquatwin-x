@@ -179,7 +179,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
 ### Mốc 4 · Người dùng và thí điểm có điều kiện
 
-- [ ] **VH23 · Thử mù và bàn giao cho người thứ hai** — Sau VH22 · CT14, MH16, FR23.
+- [ ] [Chờ xác minh](vh23-handoff.md) **VH23 · Thử mù và bàn giao cho người thứ hai** — Sau VH22 · CT14, MH16, FR23.
 
   Dùng [phiếu quan sát](../docs/ca-truc/phieu-quan-sat.html), [phiếu giải thích](../docs/ca-truc/phieu-mh16.pdf), thẻ tin giấu mã, ít nhất năm người mới và một lượt ba người phối hợp. Đảo thứ tự hai ca. Thử PWA trên Android và iOS, camera, khởi động lại khi mất mạng, push khi đóng app, in A4 và QR thật. Người vận hành thứ hai thực hiện phục hồi. Nếu VH19 đã qua kiểm thử dữ liệu, tổ chức bài so sánh có và không có gợi ý vùng theo mục 6 PRD, tách khỏi nhóm thử ca B. Ghi lại quyết định bật thử hoặc giữ tắt theo kết quả.
 
