@@ -1,3 +1,4 @@
+import {Coverage} from "./Zones";
 import Amend from "./Amend";
 import {request} from "../api/client";
 import Documents from "./Documents";
@@ -259,6 +260,7 @@ export default function WorkCase(props) {
             <p>
               {c.notes || names[c.type]} · {stamp(c, work.start)} – {stamp(c, work.end)}
             </p>
+            <Coverage option={picked} t={t}/>
             {work.groups.map((g, i) => (
               <div key={i}>
                 {names[g.status]} · {stamp(c, g.start)} – {stamp(c, g.end)} · {g.nodes.join(", ")}

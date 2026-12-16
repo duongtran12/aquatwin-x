@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend
+from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend, zones
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -120,6 +120,21 @@ def emergency_followup(key:str,body:referrals.FollowUp,store=Depends(operations)
 def forward_emergency(body: shift.Emergency, store=Depends(operations)):
     body = attributed(body)
     return shift.urgent(store,body)
+
+
+@router.get("/zones")
+def zone_catalog(store=Depends(operations)):
+    return zones.describe(store)
+
+
+@router.post("/zones/preview")
+def zone_preview(body: zones.Catalog,store=Depends(operations)):
+    return zones.preview(store,body)
+
+
+@router.post("/zones/activate")
+def zone_activate(body: zones.Activation,store=Depends(operations)):
+    return zones.activate(store,body)
 
 
 @router.post("/cases")

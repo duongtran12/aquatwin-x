@@ -30,6 +30,7 @@ GROUPS = {
     "investigations",
     "surveys",
     "point-jobs",
+    "zones",
     "examples",
     "insights",
     "replays",

@@ -42,6 +42,8 @@ class Operations:
                 PRIMARY KEY(run_id,phase,seconds))""")
             from .work_audit import migrate
             migrate(db)
+            from .zones import initialize as zones_init
+            zones_init(db)
             from .investigations import initialize
             initialize(db)
 
@@ -85,6 +87,11 @@ class Operations:
 
     def save(self, db, case):
         from .completion import attach
+        from .zones import coverage,pin,active
+        if case["state"]=="draft" and case.pop("zone_pending",None):
+            pin(case,active(db))
+        for option in case.get("options",[]):
+            option["coverage"]=coverage(case.get("zone"),option.get("affected",[]))
         attach(db,case)
         if case.get("proof"):
             case["parameter_sources"]={k:case["proof"]["parameters"] for k in ("area","position_percent","start_time")}
@@ -144,6 +151,8 @@ class Operations:
         case = {**body.model_dump(), "id": uuid4().hex, "revision": 0, "versions": self.validate(body),
                 "state": "draft", "investigation_id":investigation_id, "scope_team": unit.get(), "alert": alert, "created_at": now(), "source": "exercise",
                 "verified_at": now() if body.type == "leak" else None}
+        from .zones import pin,active
+        pin(case,active(db))
         if investigation_id:
             parent = json.loads(db.execute("SELECT payload FROM investigations WHERE id=?",(investigation_id,)).fetchone()[0])
             case["signals"]=[s["alert_id"] for s in parent["sources"] if s.get("alert_id")]
@@ -185,6 +194,10 @@ class Operations:
                 raise HTTPException(422, "Không thể đóng van trước cảnh báo")
             self.validate(body)
             case.update(body.model_dump(exclude={"revision"}))
+            if case.get("zone"):
+                from .zones import pin
+                case["manual_priority"]=[n for n in body.priority if n not in case["zone"]["priority"]]
+                pin(case,case["zone"])
             case.update(state="draft", isolation=None, plan_id=None, options=[], rejected=[])
             case.pop("search", None)
             case.pop("original_start", None)

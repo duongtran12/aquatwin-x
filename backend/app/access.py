@@ -91,6 +91,8 @@ async def identify(request: Request):
         "survey_reply",
         "point_reply",
         "amend_case",
+        "zone_preview",
+        "zone_activate",
         "emergency_followup",
         "explain_case",
         "mark_read",

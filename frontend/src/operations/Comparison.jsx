@@ -214,6 +214,7 @@ export function Tradeoff({record:c,t}){
     <b>{t("Trạng thái ban đầu","Initial conditions")} · {c.standby?.length?
       t("Đóng sẵn","Initially closed")+" "+c.standby.join(", "):t("Theo tệp mạng","Model defaults")}</b>
     {valid.length===1&&<p>{t("Một phương án đạt trong lượt này. Có thể trình sau khi kiểm tra tác động.","One valid plan in this run. Review its impact before submitting.")}</p>}
+    {c.zone&&<small>{c.zone.name} · v{c.zone.revision} · {c.zone.source}</small>}
     <p>{t("Dự báo WNTR · mốc so sánh là lần tính khả thi đầu tiên.","WNTR forecast · compared to the first feasible run.")}</p>
     {valid.map((o,i)=><p key={o.plan_id}>
       <b>{o.plan_id===c.plan_id?t("Đang chọn","Selected"):t("Đã thử","Tested")} · {o.score[3]} {t("thao tác","actions")}</b>

@@ -107,7 +107,7 @@ def normal(seconds: int = 0):
                 (token, seconds),
             ).fetchone()[0]
         return Response(
-            b'{"versions":'
+            b'{"source":"inp","simulation_only":true,"versions":'
             + json.dumps(stamp).encode()
             + b',"frame":'
             + zlib.decompress(blob)

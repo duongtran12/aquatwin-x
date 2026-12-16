@@ -58,6 +58,7 @@ export default function NetworkDiagram({
   frame,
   actions = empty,
   area = empty,
+  priority = empty,
   remaining = empty,
   survey,
   surveyed = empty,
@@ -487,6 +488,8 @@ export default function NetworkDiagram({
                 <title>
                   {n.id} {names[state]}
                 </title>
+                {priority.includes(n.id)&&<><circle cx={x} cy={y} r="15" fill="none" stroke="#5020ac" strokeWidth="2"/>
+                  <text x={x+16} y={y-7} fill="#5020ac">★ {n.id}</text></>}
                 {picked && <circle cx={x} cy={y} r="11" stroke="#173748" strokeWidth="2" fill="white" />}
                 <circle
                   cx={x}

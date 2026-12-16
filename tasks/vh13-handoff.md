@@ -1,0 +1,6 @@
+# VH13 · Danh mục diễn tập theo phiên bản và đếm đấu nối duy nhất
+
+Đầu vào `683fdb4` · FR14, FR15. Trước sửa thiếu API danh mục. Bảng bổ sung `zone_versions` theo đội, mã băm mạng, thời điểm, nguồn, người xác nhận. Kỹ sư xem trước JSON trên Bản đồ, trưởng ca mới được áp dụng. Đổi bản làm mất hiệu lực phương án mở, khóa phiếu đã duyệt chờ đối chiếu. Giữ kết quả WNTR nền từ tệp mạng và chỉ rõ đây là mô phỏng. Nút ưu tiên đánh dấu sao. Dự thảo thông báo và Tác động dùng mã đấu nối duy nhất, không suy ra số người.
+
+- `pytest -q backend/tests/test_zones.py backend/tests/test_amend.py backend/tests/test_operations.py backend/tests/test_shift.py` 22 đạt. Một đấu nối gắn n155 và n159 chỉ tính một lần, n350 chưa có liên kết hiện riêng. Thử mã trùng, mã lạ, sai mạng, kích hoạt cũ và đổi trạng thái. Vite pilot đạt. `node scripts/vh/zones.cjs` hai vai trên Edge 390 và 1440. `output/van-hanh/VH13/zones.log`, `catalog-390.png`, `catalog-1440.png`.
+- Giả lập một vùng, không có dữ liệu đơn vị. Cảnh báo quá 30 ngày là quy ước thử. Không áp van đóng khác nền bằng cách sửa lớp hiển thị, cần nhập mạng khớp. Khi lùi bảo toàn DB mới và rà vật tư đã giữ trên bản thử riêng. VH14 gắn chỉ mục tài sản, lịch và vùng.

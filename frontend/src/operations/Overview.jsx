@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { RadioTower, Wrench, ChevronRight } from "lucide-react";
+import Zones from "./Zones";
 import NetworkDiagram from "./NetworkDiagram";
 import { request } from "../api/client";
 
 
 export function Overview({ geo, items, open, start, alerts, role, t, Records }) {
+  const [zone,setZone]=useState(null);
   const [preview, show] = useState(null),
     [pipe, select] = useState("");
   const engineer = role === "engineer" || role === "local";
@@ -26,6 +28,7 @@ export function Overview({ geo, items, open, start, alerts, role, t, Records }) 
       <div className="cols home">
         <NetworkDiagram
           geo={geo}
+          priority={zone?.priority}
           frame={preview?.frame}
           onPipe={select}
           t={t}
@@ -36,6 +39,7 @@ export function Overview({ geo, items, open, start, alerts, role, t, Records }) 
           }
         />
         <div className="desk">
+          {(engineer||role==="lead")&&<Zones {...{role,t,setZone}}/>}
           <section className="block">
             <h2>{t("Cấp nước bình thường","Normal supply")}</h2>
             <label>{t("Giờ mô phỏng","Model time")} · {hour}

@@ -10,6 +10,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { Lookup } from "./Lookup";
+import {Coverage} from "./Zones";
 import NetworkDiagram from "./NetworkDiagram";
 import { clock, labels, colors } from "./common";
 import { request } from "../api/client";
@@ -126,6 +127,7 @@ export default function Impact({ record: c, t, edit }) {
               position={(c.position_percent ?? 50) / 100}
               frame={frame}
               actions={summary.actions}
+              priority={c.priority}
               area={c.isolation.disconnected}
               node={node}
               onNode={pick}
@@ -307,6 +309,7 @@ export default function Impact({ record: c, t, edit }) {
               )}
               <div className="block">
                 <b>{t("Ảnh hưởng theo lịch van", "Valve schedule impact")}</b>
+                <Coverage option={c.options?.find(o=>o.plan_id===c.plan_id)} t={t}/>
                 {Object.keys(summary.intervals).length === 0 ? (
                   <p className="success">
                     <CheckCircle2 />
