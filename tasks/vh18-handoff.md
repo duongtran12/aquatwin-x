@@ -1,0 +1,8 @@
+# VH18 · Kiểm chứng cảnh báo và công bố giới hạn phát hiện rò
+
+Đầu vào `8c55598` · FR20, T12. Trong `output/van-hanh/VH18` sao riêng bằng `scripts/vh/sandbox.py` (prepare và copy_code). Giữ `reference.json`. Chạy Python `-m simulation.ltown.validate_dataset`, `-m simulation.ltown.train evaluate` và `scripts/vh/stress.py` với PYTHONPATH trỏ bản sao. `audit.log`, `evaluate.log`, `stress.json`, `stress.log`. Đánh giá cũ trùng nội dung JSON, khác xuống dòng. Không huấn luyện lại. Bản thử đầu gặp MemoryError trong WNTR sau bài rò nhỏ, `first-run.log`. Thu hồi bộ nhớ giữa ca, giới hạn OpenBLAS một luồng và tiếp tục từ nhóm đã hoàn tất. Không loại ca lỗi khỏi kết quả sau chạy lại.
+
+- WNTR 1.5.0, seed 25704, model `789aa2b8b6`. Tách 18/6/6 cặp theo ống và chế độ nhu cầu, p257 riêng. Nhiễu độc lập σ 0,02 m và 0,00002 m³/s. Cửa sổ 7 mẫu, bước 5 phút, bỏ 6 mốc đầu mỗi chuỗi. Một đợt vượt ngưỡng tính một cảnh báo. LR ≥0,9 một mốc, quy tắc giảm áp ≥0,10298 m hai mốc theo tập chọn ngưỡng.
+- Cùng bỏ sót p310, cùng bắt 5/6. LR đạt 30/88 mốc dương, 0 báo nhầm trên 128 mốc âm (10 giờ 40), độ trễ 0 phút theo bước lấy mẫu. Quy tắc 36/88, 2 báo nhầm, trễ 5 phút. Trễ 0 không hàm ý phát hiện tức thời ngoài đời.
+- Lặp lại 6 tuyến, lỗ nhỏ 40 mm² LR 0/6, quy tắc 2/6. Nhu cầu ×1,25 và đổi giờ LR 5/6 báo nhầm 2, quy tắc 1/6 báo nhầm 11. Tăng đột ngột LR 5/6 báo nhầm 0, quy tắc 6/6 báo nhầm 6. Thử thiếu từng kênh 216/216 từ chối chấm. Replay phân biệt thiếu dữ liệu cả khi hết chuỗi, có giới hạn gắn đúng phiên bản. Pytest detector 1 đạt và Vite pilot thành công, sửa thêm lời chú thích sau build.
+- Chỉ phát lại diễn tập, luôn giữ tiếp nhận thủ công. Không đủ căn cứ phát hiện ngoài thực địa. Lùi giao diện không cần đổi model. VH19 dùng tập mới độc lập và giữ gợi ý tắt.

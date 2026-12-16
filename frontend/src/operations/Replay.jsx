@@ -232,9 +232,13 @@ export default function Replay({ go, t, open, manual, resume }) {
                 }
                 threshold={r.threshold}
               />
-              <small>
+              <div className="note">
                 Logistic Regression · {r.model_version.slice(0, 10)} · {r.window} {t("mẫu", "samples")}
-              </small>
+                {r.model_version.startsWith("789aa2b8b6b0c6e7632422af6fb27dba126f3241edc2f60c430abc5d7e9aef3b")&&
+                  <details><summary>{t("Giới hạn kiểm thử L-Town","L-Town test limits")}</summary>
+                    {t("Mô phỏng phát hiện 5/6 vụ, 30/88 mốc có rò. Quy tắc giảm áp cũng phát hiện 5/6. Trong 10 giờ 40 phút không rò, model báo nhầm 0 lần, quy tắc 2 lần. Thử lại với lỗ rò 40 mm², model bỏ sót cả 6 vụ. Điểm số áp dụng cho toàn mạng, không xác định vị trí hoặc lượng nước mất.",
+                       "Simulation detected 5/6 events and 30/88 leak samples. The pressure rule also detected 5/6 events. Over 10 h 40 min without leaks the model raised 0 false alerts and the rule 2. The model missed all 6 simulated 40 mm² leaks. The score cannot locate or quantify a leak.")}</details>}
+              </div>
               <small>
                 {t(
                   "Model thử nghiệm. Kỹ sư cần xác minh vị trí rò.",
@@ -268,10 +272,10 @@ export default function Replay({ go, t, open, manual, resume }) {
                   ? t("Đã đóng · Báo nhầm", "Closed · False alarm")
                   : alerted
                     ? t("Cảnh báo nghi rò", "Possible leak")
-                    : end
-                      ? t("Kết thúc · Không cảnh báo", "Finished · No alert")
-                      : last?.state === "missing"
-                        ? t("Thiếu dữ liệu", "Missing samples")
+                    : last?.state === "missing" || (end && r.samples.some(s=>s.state==="missing"))
+                      ? t("Chưa đủ dữ liệu · Kiểm tra kênh đo", "Insufficient data · Check sensors")
+                      : end
+                        ? t("Kết thúc · Không cảnh báo", "Finished · No alert")
                         : last?.state === "warmup"
                           ? t("Đang tích lũy mẫu", "Warming up")
                           : last

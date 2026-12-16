@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 17/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 18/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -146,7 +146,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
 ### Mốc 3 · Chứng minh giới hạn và khả năng phục hồi
 
-- [ ] **VH18 · Đo chất lượng phát hiện rò** — Sau VH01, VH03 · FR20.
+- [x] [Bàn giao](vh18-handoff.md) **VH18 · Đo chất lượng phát hiện rò** — Sau VH01, VH03 · FR20.
 
   Rà `dataset.py`, `detector.py`, `train.py`, `validate_dataset.py` và `Replay.jsx`. Ghi phiên bản, seed, phân chia tập, nhiễu, ca lỗi, quy tắc gộp cảnh báo và mẫu số. Giữ bộ cũ để đối chiếu. Thử thêm tăng nhu cầu, kênh lỗi, rò nhỏ, giờ cao điểm.
 
