@@ -31,7 +31,7 @@ export default function PointJob({id,t,role,run,busy}){
   if(!j)return <p>{t("Đang mở việc…","Loading…")}</p>;
   const lead=role==="lead", assigned=j.state==="assigned", hold=j.state==="hold";
   const action=lead?(hold?"release":assigned?"recall":"hold"):assigned?"accept":"reading";
-  const names={accept:t("Nhận điểm đo","Accept point"),reading:t("Gửi kết quả đo lại","Submit reading"),hold:t("Tạm giữ","Put on hold"),
+  const names={accept:t("Nhận điểm đo","Accept point"),reading:t("Xác nhận gửi đủ và trả kết quả","Confirm and return reading"),hold:t("Tạm giữ","Put on hold"),
     recall:t("Thu hồi và giao lại","Recall and reassign"),release:t("Đối chiếu và tiếp tục","Reconcile and resume"),decline:t("Từ chối nhận","Decline")};
   function submit(e){
     e.preventDefault();

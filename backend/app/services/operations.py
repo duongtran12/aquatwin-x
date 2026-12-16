@@ -82,6 +82,8 @@ class Operations:
             raise HTTPException(409, "Case, network or valves changed. Reload before continuing.")
 
     def save(self, db, case):
+        from .completion import attach
+        attach(db,case)
         if case.get("proof"):
             case["parameter_sources"]={k:case["proof"]["parameters"] for k in ("area","position_percent","start_time")}
         case["actor"] = current.get()
@@ -197,7 +199,8 @@ class Operations:
             source = db.execute("PRAGMA database_list").fetchone()[2]
             if not source.endswith("ltown-examples.db"):
                 raise HTTPException(403, "Phiếu chưa được giao cho bạn")
-        return result
+        from .completion import attach
+        return result if replay else attach(db,result)
 
     def verify(self, key, body):
         with self.transaction(True) as db:

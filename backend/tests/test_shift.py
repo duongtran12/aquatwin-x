@@ -131,6 +131,9 @@ def test_extend_review_close(api,monkeypatch,tmp_path):
     role(client,"lead")
     send(client,c,"close",409,True,minute=303)
     send(client,c,"notice",channel="internal")
+    role(client,"field")
+    send(client,c,"finish",field=True,minute=302)
+    role(client,"lead")
     send(client,c,"close",field=True,minute=303)
     assert c["state"]=="closed"
 

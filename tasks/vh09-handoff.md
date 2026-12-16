@@ -1,0 +1,7 @@
+# VH09 · Chặn chốt ca thiếu chứng cứ và giảm nhập liệu
+
+Đầu vào `7c7a521` · FR07, FR10, FR13 · T06. Ban đầu có thể chốt khi thiếu ảnh. `completion` kiểm nhật ký, điểm, lượt nhận, đối chiếu, việc con, thông báo, ảnh và mã băm trong giao dịch. `field` thêm xác nhận gửi đủ của người giữ phiếu. Tổ nhận việc con xác nhận khi trả kết quả. `workflow` chốt chính sách thử trên bản duyệt mới, ca rò cần ảnh sau sửa, bảo trì và phiếu cũ cho phép thiếu ảnh. Đây là lựa chọn diễn tập chờ đơn vị xác nhận. Các màn Field, WorkCase, hàng đợi và tài liệu dùng trạng thái mới. Lùi trên bản sao trước VH09, giữ bản gốc có xác nhận và chính sách mới, không cho bản cũ chốt thay.
+
+- `pytest -q backend/tests` 100 đạt, `npm --prefix frontend test` 33 đạt. Vite pilot thành công. `test_completion.py` thử ảnh lỗi, gửi lại, trùng, xóa ảnh trên DB thử sau xác nhận rồi chốt từ vai khác bị chặn, trả đo lại 12 → 17 m phải xác nhận lại. `verify_release.py` đã cập nhật, chạy cùng mốc tích hợp.
+- `node scripts/vh/complete.cjs` trên bản sao VH06. Từ màn đo đã khôi phục, Edge 390×844, 6 điểm mỗi điểm nhập áp, chọn có nước và nhấn lưu, tổng 18 thao tác, không nhập ghi chú hoặc đổi giờ. Thêm 1 xác nhận của tổ. Trưởng ca 1440×900 không có lựa chọn chốt trước xác nhận, sau đó chốt v22. `output/van-hanh/VH09/complete.log`, `blocked.png` và `closed.png`. Thử tốc độ nhập riêng, chưa tính khảo sát, cuộn hay thời gian chờ.
+- Không suy đoán nháp trên thiết bị khác. VH10 chạy từ bản sạch cả hai luồng, gồm chính sách ảnh mới.

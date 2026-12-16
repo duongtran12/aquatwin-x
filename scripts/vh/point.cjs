@@ -48,7 +48,7 @@ const origin='http://127.0.0.1:8137'
    await other.locator('[name=pressure_m]').fill('17')
    await other.locator('[name=supplied]').selectOption('true')
    await other.screenshot({path:'point.png',fullPage:true})
-   const completed=await submit(other,'Gửi kết quả đo lại',suffix)
+   const completed=await submit(other,'Xác nhận gửi đủ và trả kết quả',suffix)
    assert.equal(completed.state,'done')
    await other.getByText('Đã đạt và trả kết quả').waitFor()
   }

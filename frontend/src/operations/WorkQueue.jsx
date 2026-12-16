@@ -51,6 +51,7 @@ export function taskNames(t) {
     restore: t("Ghi khôi phục van", "Record restoration"),
     reading: t("Kiểm tra cấp lại", "Verify supply"),
     replan: t("Xử lý van kẹt", "Resolve stuck valve"),
+    finish:t("Xác nhận gửi đủ","Confirm submission"),
     close: t("Đối chiếu và chốt", "Review and close"),
     notice: t("Rà soát thông báo", "Review notice"),
     hold:t("Tạm giữ để đối chiếu","On hold"),

@@ -129,6 +129,7 @@ for op in ("isolate", "repair", "restore", "reading", "close"):
             )
         )["case"]
     if op == "close":
+        post(bao,"field",**common("finish"),minute=240)
         pt = work["points"][0]
         post(lead, "field", **common("recheck"), asset=pt, minute=240)
         assert pt in case["progress"]["pending"]
@@ -141,6 +142,7 @@ for op in ("isolate", "repair", "restore", "reading", "close"):
             supplied=True,
             pressure_m=18,
         )
+        post(bao,"field",**common("finish"),minute=241)
     for asset in (
         [a["valve_id"] for a in work["actions"]]
         if op in ("isolate", "restore")
@@ -154,7 +156,7 @@ for op in ("isolate", "repair", "restore", "reading", "close"):
             **common(op),
             asset=asset,
             minute=120 if op == "isolate" else (242 if op == "close" else 240),
-            **(dict(supplied=True, pressure_m=25) if op == "reading" else {}),
+            **(dict(supplied=True, pressure_m=25,device="LT-"+asset) if op == "reading" else {}),
         )
 print(case["state"], case["revision"])
 assert case["state"] == "closed"

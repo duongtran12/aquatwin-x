@@ -112,7 +112,7 @@ export default function FieldPhotos({ record, event, editable, photos, reload, t
                 aria-label={t("Loại ảnh", "Photo type")}
                 onChange={(e) => choose(e.target.value)}
               >
-                <option value="before">{t("Trước sửa", "Before")}</option>
+                {!(event.action==="repair"&&record.work.photo_policy==="repair_after")&&<option value="before">{t("Trước sửa", "Before")}</option>}
                 <option value="after">{t("Sau sửa", "After")}</option>
                 {event.action === "reading" && (
                   <option value="meter">{t("Đồng hồ", "Meter")}</option>

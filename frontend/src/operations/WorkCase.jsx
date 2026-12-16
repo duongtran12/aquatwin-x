@@ -27,6 +27,7 @@ function step(c) {
     if (!p?.repaired) return ["field", p && !p.isolate.length ? "repair" : "isolate", "log"];
     if (p.restore.length) return ["field", "restore", "log"];
     if (Object.keys(p.pending).length) return ["field", "reading", "log"];
+    if(c.closing_blocks?.some(b=>["photo","finish","point"].includes(b.code)))return ["field","finish","log"];
     return ["lead", "close", "log"];
   }
   return ["engineer", c.state, c.plan_id ? "impact" : "prepare"];
@@ -100,6 +101,21 @@ export default function WorkCase(props) {
         {engineer && c.state==="pending" && !locked && <button disabled={!geo} onClick={()=>edit(true)}>
           {t("Đính chính ống và thu hồi trình duyệt","Correct pipe and withdraw submission")}
         </button>}
+      </section>}
+      {c.closing_blocks?.length>0&&c.progress?.repaired&& <section className="panel block">
+        <b>{t("Điều kiện chốt ca","Closure checks")}</b>
+        {c.closing_blocks.map(b=><p key={b.code+b.asset}>
+          {({photo:t("Thiếu ảnh sau sửa","Repair photo missing"),finish:t("Chưa xác nhận gửi đủ","Team confirmation pending"),
+            notice:t("Chưa rà soát gia hạn","Review extension"),reading:t("Cần kiểm tra cấp lại","Verify supply"),
+            point:t("Việc đo lại đang mở","Open recheck"),restore:t("Chưa khôi phục đủ","Restore pending"),
+            handoff:t("Chờ đối chiếu","Reconciliation pending"),accept:names.accept})[b.code]}
+          {b.code!=="photo"&&" "+b.asset} · {b.owner==="lead"?names.lead:b.owner}
+          {b.code==="point"&&(isLead||c.point_jobs[b.asset]?.holder===user||c.point_jobs[b.asset]?.recipient===user)?
+            <a href={"?point="+c.point_jobs[b.asset].id}> · {t("Mở việc","View task")}</a>:
+            <button onClick={()=>{change(b.code==="notice"?"notice":"log");
+              requestAnimationFrame(()=>document.getElementById(b.code==="photo"?"proof-"+b.asset:"field")?.scrollIntoView())}}>
+              {b.code==="notice"?names.notice:t("Xem nhật ký","View log")}</button>}
+        </p>)}
       </section>}
       {task==="close"&&isLead&&!locked&&<details className="at-docs"><summary>{t("Trả phiếu để đo lại","Return for another reading")}</summary>
       <form className="at-line" onSubmit={e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));props.run(async()=>props.open(await request("/api/cases/"+c.id+"/field",{method:"POST",body:JSON.stringify({...data,operator:user||data.operator,revision:c.revision,minute:c.progress.last,event_id:crypto.randomUUID(),checksum:work.checksum,action:"recheck"})})))}}>

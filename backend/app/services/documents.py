@@ -584,6 +584,7 @@ def render(row, c, s, geo, photos):
                             "reading": "Đo",
                             "extend": "Gia hạn",
                             "recheck": "Trả đo lại",
+                            "finish": "Tổ đã gửi đủ",
                             "close": "Chốt",
                             "stuck": "Van kẹt",
                         }.get(e["action"], e["action"])

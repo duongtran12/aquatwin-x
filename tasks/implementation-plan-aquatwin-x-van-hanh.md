@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 8/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 9/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -87,7 +87,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi giao n347 cho tổ 03 có tin, xem được riêng nhiệm vụ, nhận, đo lại và trả kết quả. Tổ 02 thấy kết quả. Thử tên không tồn tại, hai điểm hai người, giao hết hạn và gửi trùng. Một lần đo không đóng nhầm điểm khác.
 
-- [ ] **VH09 · Chốt ca trên chứng cứ và rút gọn thao tác** — Sau VH07, VH08 · FR07, FR10, FR13.
+- [x] [Bàn giao](vh09-handoff.md) **VH09 · Chốt ca trên chứng cứ và rút gọn thao tác** — Sau VH07, VH08 · FR07, FR10, FR13.
 
   Tập trung quy tắc đủ điều kiện ở máy chủ, hiển thị danh sách thiếu và nút xử lý trong `WorkCase.jsx`. Sửa `FieldPhotos.jsx`, `Field.jsx`, `Coordination.jsx` và lược đồ ghi chú. Nhận thường một nút, đo đạt bỏ ghi chú bắt buộc. Giữ lý do ở ngoại lệ.
 

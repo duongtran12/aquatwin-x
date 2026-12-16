@@ -11,10 +11,10 @@ from . import measurement
 class Observation(Revision):
     event_id: str = Field(min_length=1, max_length=80)
     checksum: str
-    action: Literal["isolate", "stuck", "extend", "repair", "restore", "reading", "replan", "close", "recheck"]
+    action: Literal["isolate", "stuck", "extend", "repair", "restore", "reading", "replan", "close", "recheck", "finish"]
     operator: str = Field(min_length=1, max_length=80)
     minute: int = Field(ge=0, le=2880)
-    note: str = Field(min_length=1, max_length=500)
+    note: str = Field(default="", max_length=500)
     asset: str = ""
     pressure_m: float | None = Field(default=None, ge=0, le=1000)
     supplied: bool | None = None
@@ -74,6 +74,8 @@ def apply_event(store,db,case,body,save=True):
             "Đội hiện trường chưa nhận đúng bản duyệt")
     state = progress(case)
     op, asset = body.action, body.asset
+    if op not in ("reading","finish") and not body.note.strip():
+        raise HTTPException(422,"Cần ghi nội dung hoặc lý do")
     require(op=="reading" or body.minute >= state["last"], "Thời gian trước ghi nhận gần nhất")
     require(not state["stuck"] or op=="replan", "Van kẹt, cần lập lại phương án")
     if op in ("isolate", "restore", "stuck"):
@@ -94,17 +96,25 @@ def apply_event(store,db,case,body,save=True):
         require(not state["isolate"] and not state["repaired"], "Kiểm tra cô lập trước khi ghi sửa xong")
     elif op=="recheck":
         require(state["repaired"] and not state["restore"] and not state["pending"] and asset in work["points"], "Chọn điểm cần đo lại khi chờ nghiệm thu")
-    elif op in ("reading","close"):
+    elif op in ("reading","close","finish"):
         require(state["repaired"] and not state["restore"], "Cần xác nhận khôi phục van")
         if op == "reading":
             require(asset in work["points"] and body.pressure_m is not None and body.supplied is not None,
                     "Thiếu điểm đo, áp lực hoặc trạng thái cấp")
             measurement.check(case,entry)
+            if entry["quality"]!="pass" and not body.note.strip():
+                raise HTTPException(422,"Ghi lý do khi số đo chưa đạt")
             from .point_work import reading
             reading(case,entry)
         else:
-            require(not case.get("notice_due"), "Cần rà soát thông báo gia hạn")
-            require(not state["pending"], "Còn điểm chưa xác nhận đủ nước")
+            from .completion import check
+            blocks=check(db,case)
+            if op=="finish":
+                require(body.operator==assignment["recipient"],"Chỉ người nhận phiếu báo gửi đủ")
+                require(any(b["code"]=="finish" for b in blocks),"Tổ đã xác nhận")
+                blocks=[b for b in blocks if b["code"] not in ("finish","notice")]
+            if blocks:
+                raise HTTPException(409,"Chưa đủ căn cứ. Mở mục Điều kiện chốt ca để kiểm tra lại.")
     case.setdefault("field", []).append(dict(entry, at=now()))
     case.update(state="closed" if op=="close" else "active", progress=progress(case))
     if op == "replan":

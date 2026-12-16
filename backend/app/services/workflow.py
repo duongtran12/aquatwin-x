@@ -53,6 +53,7 @@ def handover(db, case, summary):
                    actions=summary["actions"], points=required, groups=groups,
                    start=case["planned_start"], end=case["planned_end"], required_m=summary["required_m"])
     from .measurement import policy
+    payload["photo_policy"]="repair_after" if case["type"]=="leak" else "optional"
     payload["point_rules"]={p:policy(payload,p) for p in required}
     return dict(**payload, checksum=digest(payload))
 

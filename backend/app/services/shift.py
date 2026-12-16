@@ -87,6 +87,8 @@ def stage(case):
             return "field", "restore"
         if p["pending"]:
             return "field", "reading"
+        if any(b["code"] in ("finish","photo","point") for b in case.get("closing_blocks",[])):
+            return "field","finish"
         return "lead", "close"
     if state == "simulated":
         option = next((o for o in case.get("options", []) if o["plan_id"] == case["plan_id"]), None)

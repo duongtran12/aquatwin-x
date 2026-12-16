@@ -24,13 +24,17 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     stuck: t("Van kẹt", "Stuck valve"),
     reading: t("Đo kiểm", "Check supply"),
     recheck:t("Trả đo lại","Recheck requested"),
+    finish:t("Xác nhận đã gửi đủ","Confirm all submitted"),
     close: t("Chốt ca", "Close case"),
     replan: t("Lập lại phương án", "Replan"),
   };
   const available = state.repaired ? state.restore : state.isolate;
   const pending = Object.keys(state.pending);
   let steps = state.repaired ? ["reading"] : ["repair", "extend"];
-  if (state.repaired && !pending.length) steps.unshift("close");
+  const missing=c.closing_blocks||[];
+  const needsFinish=missing.some(b=>b.code==="finish");
+  const blocked=missing.some(b=>!["notice","finish"].includes(b.code));
+  if (state.repaired && !pending.length && !blocked) steps.unshift(needsFinish?"finish":"close");
   if (available.length) steps = state.repaired ? ["restore", "stuck"] : ["isolate", "stuck", "extend"];
   if (state.stuck) steps = [];
   steps.push("replan");
@@ -67,6 +71,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
   const [supply,setSupply]=useState("");
   const [pressure,measure]=useState("");
   const [tip,warn]=useState("");
+  const exception=op==="reading"&&(supply==="false"||Number(pressure)<rule.required_m||Number(pressure)>rule.max_m||correcting);
   function sync(payload) {
     run(async () => {
       const result = await send("cases/" + c.id + "/field", payload);
@@ -253,7 +258,10 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                   ))}
                 </select>
               </label>
-              {op==="reading"&&correcting&&latest?<b>{stamp(c,latest.minute*60)} · {latest.instrument}</b> :
+              {op==="finish"?<><input type="hidden" name="minute" value={inputTime(c,state.last*60)}/>
+                {!c.origin&&<input type="hidden" name="minute_day" value={Math.floor(state.last/1440)}/>}
+                <p>{t("Chỉ xác nhận khi tổ đã gửi đủ số đo, ảnh và không còn bản nháp trên thiết bị khác.","Confirm all readings and photos are sent and no drafts remain on other devices.")}</p></>:
+                op==="reading"&&correcting&&latest?<b>{stamp(c,latest.minute*60)} · {latest.instrument}</b> :
                 timeField("minute", t("Giờ thực hiện · diễn tập", "Performed at · exercise"), op==="reading"?Math.min(2880,state.last+1):state.last || work.start / 60)}
               {["isolate", "restore", "stuck"].includes(op) && (
                 <label>
@@ -316,11 +324,11 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                   required
                 />
               </label>
-              <label>
-                {t("Ghi chú", "Note")}
-                <input required name="note" maxLength="500" />
-              </label>
-              <button className="primary">{t("Lưu nhật ký", "Save event")}</button>
+              {op!=="finish"&&<label>
+                {op==="reading"&&!exception?t("Ghi chú nếu cần","Optional note"):t("Nội dung hoặc lý do","Details or reason")}
+                <input required={op!=="reading"||exception} name="note" maxLength="500"/>
+              </label>}
+              <button className="primary">{op==="finish"?actions.finish:t("Lưu nhật ký", "Save event")}</button>
             </fieldset>
           </form>
         )}
@@ -333,7 +341,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
             .slice()
             .reverse()
             .map((e) => (
-              <div className="line" key={e.event_id}>
+              <div id={"proof-"+e.event_id} className="line" key={e.event_id}>
                 <strong>
                   {stamp(c, e.minute * 60)} · {actions[e.action]} {e.asset} {e.actual_status}
                 </strong>
@@ -354,8 +362,9 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 <small>
                   {t("Đồng bộ", "Synced")} {dateText(e.at, true)} UTC+7
                 </small>
+                {e.action==="repair"&&work.photo_policy==="repair_after"&&<small>{t("Cần ảnh sau sửa trước khi báo hoàn tất","Repair photo required before confirmation")}</small>}
                 <FieldPhotos record={c} event={e} photos={photos} t={t} reload={changed=>changed?open(changed):update(v=>v+1)}
-                 editable={["field","local"].includes(role) && c.state==="active" && !c.handoff && work.checksum===e.checksum}/>
+                 editable={["field","local"].includes(role) && c.state==="active" && !c.handoff && !c.hold && e.action!=="finish" && work.checksum===e.checksum}/>
               </div>
             ))}
         </details>
