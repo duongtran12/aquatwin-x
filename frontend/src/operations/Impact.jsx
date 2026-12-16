@@ -310,7 +310,7 @@ export default function Impact({ record: c, t, edit }) {
                 {Object.keys(summary.intervals).length === 0 ? (
                   <p className="success">
                     <CheckCircle2 />
-                    {t("Không có nút thiếu nước", "No supply deficits")}
+                    {t("Mô phỏng không ghi nhận nút thiếu nước. Có thể giữ nguyên các nhánh còn lại.", "No predicted deficits. Other branches can remain unchanged.")}
                   </p>
                 ) : (
                   <div className="node-list">

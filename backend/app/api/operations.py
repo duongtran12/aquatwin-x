@@ -260,7 +260,7 @@ def compare(key: str, body: Compare, store=Depends(operations)):
         raise HTTPException(409, "Cần mô phỏng lại")
     registry = store.service._valve_registry(NETWORK)
     pending = []
-    case["rejected"] = []
+    case["rejected"] = [v for v in case.get("rejected",[]) if v.get("reason")=="path"][-10:]
     base = case["options"][0]
     start = case.get("original_start", base["planned_start"])
     case["original_start"] = start
@@ -271,7 +271,9 @@ def compare(key: str, body: Compare, store=Depends(operations)):
         try:
             iso = isolate_case(row, registry, opened, manual)
             if not iso["feasible"]:
-                case["rejected"].append({"reason":"path", "path":iso["remaining_path"]})
+                rejected={"reason":"path", "path":iso["remaining_path"], "opened":sorted(opened),"at":at}
+                if rejected not in case["rejected"]:
+                    case["rejected"].append(rejected)
                 return None
             for prior in case["options"]:
                 if (prior["planned_start"] == at and prior["open_links"] == row["open_links"]

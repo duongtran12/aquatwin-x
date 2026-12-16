@@ -267,9 +267,11 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 <label>
                   {t("Van", "Valve")}
                   <select name="asset">
-                    {available.map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
+                    {available.map(v=>{
+                      const row=work.actions.find(a=>a.valve_id===v);
+                      const target=state.repaired?row.before:row.status;
+                      return <option key={v} value={v}>{v} · {target==="OPEN"?t("Mở","Open"):t("Đóng","Close")}</option>
+                    })}
                   </select>
                 </label>
               )}

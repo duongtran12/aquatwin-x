@@ -127,7 +127,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
             )}
             {iso.actions.map((a) => (
               <div className="valve" key={a.valve_id}>
-                <b>{a.valve_id}</b> · {t("Mở → Đóng → Mở", "Open → Closed → Open")}
+                <b>{a.valve_id}</b> · {a.status==="OPEN"?t("Đóng → Mở → Đóng","Closed → Open → Closed"):t("Mở → Đóng → Mở", "Open → Closed → Open")}
                 <p>
                   {a.endpoint === "start" ? t("Đầu", "Start") : t("Cuối", "End")} {a.link_id} ·{" "}
                   {a.reason === "endpoint"
@@ -172,6 +172,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
             {t("Thông tin phiếu", "Case details")}
           </h2>
           <fieldset disabled={busy} className="block">
+            <p className="note">L-Town · {t("Mô hình diễn tập, trạng thái đầu theo tệp mạng và các van dự phòng bên dưới. Giờ UTC+7 khi chọn ngày cụ thể.","Exercise using model defaults and closed bypasses below. Calendar times use UTC+7.")}</p>
             <PipeField geo={geo} value={form.pipe_id} change={choose} t={t} locked={false} />
             {leak && link && <>
               <p className="note">{form.pipe_id} · {link.source} ↔ {link.target} · {investigation?.location || t("Đối chiếu đúng hai đầu trên sơ đồ","Check both endpoints on the map")}</p>

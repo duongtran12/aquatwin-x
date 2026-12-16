@@ -33,9 +33,10 @@ export default function Comparison({ record: c, geo, t, run, open, busy, enginee
     uncertain: t("Thiếu dữ liệu tin cậy", "Uncertain result"),
     invalid: t("Lỗi kiểm tra", "Validation failed"),
   };
-  if (!c.options?.length || (!editable && c.options.length < 2 && !c.rejected?.length)) return null;
+  if (!c.options?.length) return null;
   return (
     <section id="alternatives" tabIndex="-1" className="panel block">
+      <Tradeoff record={c} t={t}/>
       {(valid.length > 1 || (valid.length === 1 && valid[0].plan_id !== c.plan_id)) && (
         <>
           <b>
@@ -95,6 +96,7 @@ export default function Comparison({ record: c, geo, t, run, open, busy, enginee
             </b>
             {v.path?.length && geo ? (
               <>
+                <p>{v.path.slice(-5).join(" → ")}</p>
                 <p>
                   {t(
                     "Vẫn còn nước vào ống cần sửa. Kết quả bên dưới thuộc phương án đang chọn.",
@@ -201,4 +203,26 @@ export default function Comparison({ record: c, geo, t, run, open, busy, enginee
       )}
     </section>
   );
+}
+
+export function Tradeoff({record:c,t}){
+  const valid=(c.options||[]).filter(o=>!o.reason);
+  if(!valid.length)return null;
+  const base=valid[0];
+  const nodes=[...new Set([...c.priority||[],...valid.flatMap(o=>o.affected||[])])];
+  return <section className="note wrap">
+    <b>{t("Trạng thái ban đầu","Initial conditions")} · {c.standby?.length?
+      t("Đóng sẵn","Initially closed")+" "+c.standby.join(", "):t("Theo tệp mạng","Model defaults")}</b>
+    {valid.length===1&&<p>{t("Một phương án đạt trong lượt này. Có thể trình sau khi kiểm tra tác động.","One valid plan in this run. Review its impact before submitting.")}</p>}
+    <p>{t("Dự báo WNTR · mốc so sánh là lần tính khả thi đầu tiên.","WNTR forecast · compared to the first feasible run.")}</p>
+    {valid.map((o,i)=><p key={o.plan_id}>
+      <b>{o.plan_id===c.plan_id?t("Đang chọn","Selected"):t("Đã thử","Tested")} · {o.score[3]} {t("thao tác","actions")}</b>
+      {" · "}{o.score[0]} {t("phút-nút mất cấp","outage node-min")}
+      {i>0&&" · Δ "+(o.score[3]-base.score[3])+" "+t("thao tác","actions")}
+      <br/>{o.outage_by_node&&nodes.slice(0,8).map(n=><span key={n}>{n}{c.priority?.includes(n)?" ★":""} · {o.outage_by_node[n]||0} {t("phút mất cấp","min outage")}
+        {!!i&&base.outage_by_node&&" (Δ "+((o.outage_by_node[n]||0)-(base.outage_by_node[n]||0))+")"}{"  "}</span>)}
+      {nodes.length>8&&"…"}
+      <small>{t("Tổng số nút chịu ảnh hưởng","Total affected nodes")} · {o.affected.length}</small>
+    </p>)}
+  </section>
 }

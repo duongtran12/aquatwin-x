@@ -402,7 +402,7 @@ export default function Guide({ record: c, t, initialEvent, engineer, locked, bu
             )
           : "") +
         t(
-          "Nước có thể đi ngược vào ống. Cấu hình này bị loại trước mô phỏng.",
+          "Nước có thể đi ngược vào ống. Loại trước mô phỏng. Đường còn cấp đi qua " + path.slice(-5).join(" → "),
           "A supply path still reaches the repair. This configuration fails the isolation check.",
         )
       );

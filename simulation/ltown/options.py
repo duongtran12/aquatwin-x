@@ -46,7 +46,9 @@ def rank(summary, case):
              round(summary["comparison"]["plan"]["loss_m3"], 6), len(summary["actions"])]
     return dict(plan_id=summary["run_id"], planned_start=case["planned_start"], planned_end=case["planned_end"],
                 isolation=case["isolation"], open_links=case.get("open_links", []), score=score,
-                reason=reason, affected=list(periods), priority=priority)
+                reason=reason, affected=list(periods), priority=priority,
+                outage_by_node={node:sum((p["end"]-p["start"])//60 for p in rows
+                    if p["status"]=="out") for node,rows in periods.items()})
 
 
 def search(case, alternate, evaluate, seed=42, budget=8):

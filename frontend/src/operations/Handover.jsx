@@ -1,5 +1,6 @@
 import { Identity } from "./Access";
 import { stamp } from "./time.js";
+import {Tradeoff} from "./Comparison";
 import React, { useState } from "react";
 import { ClipboardCheck, Download } from "lucide-react";
 import { request } from "../api/client";
@@ -92,6 +93,7 @@ export default function Handover({ record: c, t, run, open, busy }) {
           {" | "}
           {t("Nút ảnh hưởng", "Affected nodes")} · {selected?.affected.join(", ") || "—"}
         </div>
+        <Tradeoff record={c} t={t}/>
         {c.decisions?.map(({ request: r, at }) => (
           <div key={at}>
             {actionLabels[r.action]} · {r.operator} · {r.reason} <small>v{r.revision}</small>

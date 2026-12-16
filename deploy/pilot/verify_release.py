@@ -107,7 +107,8 @@ for recipient, receiver, denied in [("lan", lan, bao), ("bao", bao, lan)]:
     ok(receiver.get(base))
     ok(denied.get(base), 403)
     assert any(x["case_id"] == case["id"] for x in ok(receiver.get("/api/inbox")))
-    assert not any(x["case_id"] == case["id"] for x in ok(denied.get("/api/inbox")))
+    prior = [x for x in ok(denied.get("/api/inbox")) if x.get("case_id")==case["id"]]
+    assert all(x.get("revoked") and x["task"]=="revoked" and "pipe" not in x for x in prior)
 post(bao, "coordination", **common("accept"), reference=case["dispatch"]["event_id"])
 print("assignment A/B OK")
 for op in ("isolate", "repair", "restore", "reading", "close"):

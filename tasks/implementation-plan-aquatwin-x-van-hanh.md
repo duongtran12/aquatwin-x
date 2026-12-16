@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 9/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 10/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -92,7 +92,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
   Tập trung quy tắc đủ điều kiện ở máy chủ, hiển thị danh sách thiếu và nút xử lý trong `WorkCase.jsx`. Sửa `FieldPhotos.jsx`, `Field.jsx`, `Coordination.jsx` và lược đồ ghi chú. Nhận thường một nút, đo đạt bỏ ghi chú bắt buộc. Giữ lý do ở ngoại lệ.
 
   **Đạt** khi API và màn hình cùng chặn chốt thiếu chứng cứ, ảnh lỗi có thể thử lại, ảnh không bắt buộc không cản chốt. Mất ảnh bắt buộc phải được phát hiện dù máy khác chốt. Đo lại n350 giữ đủ lịch sử. Chạy thử sáu điểm và ghi số thao tác đúng cách đếm của PRD.
-- [ ] **VH10 · Trình diễn hai ca từ màn Việc trong ca** — Sau VH05, VH06, VH09 · FR01–05, FR07–10, FR13, FR15.
+- [x] [Bàn giao](vh10-handoff.md) **VH10 · Trình diễn hai ca từ màn Việc trong ca** — Sau VH05, VH06, VH09 · FR01–05, FR07–10, FR13, FR15.
 
   Chỉnh `Comparison.jsx`, `Impact.jsx`, `Handover.jsx`, `Guide.jsx`, `Ticket.jsx`. Giữ một phương án vẫn trình được, nêu vì sao loại phương án cấp ngược, hiển thị chi phí thao tác so với thời gian dự báo. Dùng ba phiên cá nhân độc lập, thêm người cùng vai cho tình huống đổi người.
 

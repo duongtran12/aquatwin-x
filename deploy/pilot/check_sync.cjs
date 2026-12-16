@@ -1,8 +1,10 @@
 const { chromium } = require("playwright");
 const { readFileSync } = require("node:fs");
 const { randomUUID } = require("node:crypto");
-const creds = JSON.parse(readFileSync("qa/test-users/private.json", "utf8"));
-const root = "http://localhost:8027";
+const vh=process.env.VH_LOCAL==="1";
+const keys=JSON.parse(readFileSync((vh?"web":"qa")+"/test-users/private.json","utf8"));
+const creds=vh?{lead:keys["truong-ca"],ks:keys["ky-su"],lan:keys["to-02"],bao:keys["to-03"],view:keys.xem}:keys;
+const root=vh?"http://127.0.0.1:8137":"http://localhost:8027";
 (async () => {
   const browser = await chromium.launch({
     executablePath: process.env.LT_CHROME,
