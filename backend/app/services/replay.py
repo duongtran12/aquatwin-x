@@ -8,6 +8,7 @@ from fastapi import HTTPException
 from simulation.ltown.config import LEAK, SENSORS, STEP, VERSIONS, digest, load, sha
 from simulation.ltown.detector import WINDOW, alert_starts, features, load_model, score
 from simulation.ltown.validate_dataset import FOLDER
+from backend.app.access import unit, person
 from .operations import encode, now
 
 
@@ -45,7 +46,7 @@ def inputs(mode):
 
 def create(store, mode):
     model, rows, checksum = inputs(mode)
-    replay = dict(id=uuid4().hex, mode=mode, versions=store.current_versions(), status="new",
+    replay = dict(id=uuid4().hex, mode=mode, scope_team=unit.get(), created_by=person.get(), versions=store.current_versions(), status="new",
                   detected_at=None, score=None, threshold=model["threshold"], window=WINDOW,
                   consecutive=model["consecutive"], model_version=model["model_version"],
                   checksum=checksum, channels=SENSORS, samples=[], step=STEP, created_at=now(),

@@ -30,6 +30,12 @@ def operations(history=Depends(get_history_store), service=Depends(get_aquatwin_
     return Operations(history, service)
 
 
+@router.get("/work-items/review")
+def review_unassigned(store=Depends(operations)):
+    from backend.app.services.work_audit import review
+    return review(store)
+
+
 @router.get("/work-items")
 def work_items(bucket: Literal["mine","waiting","done"]="mine", query: str="", kind: str="",
                day: str="", cursor: int=Query(0,ge=0), limit: int=Query(20,ge=1,le=100),
@@ -372,7 +378,7 @@ def cached_frame(database, key, phase, seconds):
 
 @router.get("/plans/{key}/impact")
 def impact(key: str, phase: str = "plan", seconds: int | None = None, store=Depends(operations)):
-    if person.get() and current.get()=="field":
+    if person.get() or current.get() in ("viewer", "admin"):
         if not any(key==c.get("plan_id") or any(o["plan_id"]==key for o in c.get("options",[])) for c in list_cases(store)):
             raise HTTPException(403,"Private plan")
     if seconds is not None:

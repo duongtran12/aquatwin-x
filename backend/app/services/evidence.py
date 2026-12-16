@@ -142,6 +142,9 @@ def notify(db, case, role, task, created):
         (message, case["id"], case["revision"], role, task, created),
     )
     if inserted.rowcount and directory.get():
+        from backend.app.access import same_unit
+        if not same_unit(case):
+            return
         for username, target in directory.get().items():
             if target!=role:
                 continue
@@ -185,6 +188,9 @@ def inbox(store):
             "SELECT payload FROM operation_cases WHERE json_extract(payload,'$.state')='approved'"
         ):
             case = json.loads(row[0])
+            from backend.app.access import same_unit
+            if not same_unit(case):
+                continue
             assignment = case.get("dispatch")
             if (
                 assignment

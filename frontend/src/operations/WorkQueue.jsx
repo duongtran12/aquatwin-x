@@ -151,6 +151,7 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
     [error, fail] = useState(""),
     [retry, reload] = useState(0),
     [detail, show] = useState(null);
+  const [unmatched, updateReview] = useState([]);
   const names = taskNames(t);
   const change = (fields) => {
     wait(true);
@@ -175,6 +176,10 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
               return;
             }
             set(res);
+            if (role === "lead" || role === "local") {
+              const rows = await request("/api/work-items/review", { signal: ctrl.signal });
+              if (!ctrl.signal.aborted) updateReview(rows);
+            }
             const saved = sessionStorage.getItem(key + "-return");
             if (saved) {
               sessionStorage.removeItem(key + "-return");
@@ -202,7 +207,7 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
       ctrl.abort();
       window.removeEventListener("focus", focus);
     };
-  }, [f, retry, refresh]);
+  }, [f, retry, refresh, role]);
   const enter = (item) => {
     if (item.detail || (item.source === "alert" && !engineer)) {
       show(item.detail || { alert: item });
@@ -238,6 +243,19 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
             <RefreshCw />
           </button>
         </div>
+        {role === "lead" || role === "local" ? unmatched.length > 0 && (
+          <details className="note wrap">
+            <summary>{t("Tên cũ cần đối chiếu", "Unverified legacy names")} · {unmatched.length}</summary>
+            <p>{t("Thông tin tham khảo từ hồ sơ cũ. Tên nhập tay chưa được giao quyền.",
+              "Historical references only. Typed names do not grant access.")}</p>
+            <ul>{unmatched.map(item => (
+              <li key={[item.kind,item.object_id,item.reference].join(":")}>
+                {({urgent:names.emergency,reading:names.reading,dispatch:names.assign,handoff:names.receive})[item.kind]}
+                {" · "}{item.object_id.slice(0,6).toUpperCase()} · {item.original}
+              </li>
+            ))}</ul>
+          </details>
+        ) : null}
         <div className="q-filters">
           <input
             aria-label={t("Tìm việc", "Search work")}

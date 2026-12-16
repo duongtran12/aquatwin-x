@@ -7,7 +7,7 @@ import json, os
 from uuid import uuid4
 from xml.sax.saxutils import escape
 from fastapi import HTTPException, Response
-from backend.app.access import current, person
+from backend.app.access import current, person, same_unit
 from . import workflow
 from .shift import LOCAL, stage
 
@@ -73,9 +73,18 @@ def capture(db, c):
         )
 
 
+def document_access(db, store, key):
+    if current.get() != "viewer":
+        store.get(db, key)
+        return
+    row = db.execute("SELECT payload FROM operation_cases WHERE id=?", (key,)).fetchone()
+    if not row or not same_unit(json.loads(row[0])):
+        raise HTTPException(403, "Internal")
+
+
 def catalog(store, key):
     with store.transaction(True) as db:
-        store.get(db, key)
+        document_access(db, store, key)
         initialize(db)
         for row in db.execute(
             "SELECT snapshot FROM operation_events WHERE case_id=? AND revision NOT IN (SELECT revision FROM documents WHERE case_id=?)",
@@ -102,7 +111,7 @@ def read(store, identifier, metadata):
         ).fetchone()
         if not row:
             raise HTTPException(404, "Không thấy tài liệu")
-        store.get(db, row["case_id"])
+        document_access(db, store, row["case_id"])
         if current.get() == "viewer" and row["kind"] != "TB":
             raise HTTPException(403, "Internal")
         if metadata:
@@ -128,7 +137,7 @@ def read(store, identifier, metadata):
                 raise HTTPException(409, "Thiếu ảnh gốc")
             data = render(row, c, summary, geo, photos)
     with store.transaction(True) as db:
-        store.get(db, row["case_id"])
+        document_access(db, store, row["case_id"])
         db.execute(
             "UPDATE documents SET pdf=?,sha=? WHERE id=? AND pdf IS NULL",
             (data, sha256(data).hexdigest(), identifier),

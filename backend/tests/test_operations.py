@@ -54,7 +54,10 @@ def test_role_enforcement(api, monkeypatch, tmp_path):
             observation = dict(action="repair", revision=1, operator="field", minute=1,
                                note="test", event_id="1", checksum="test")
             assert client.post("/api/cases/missing/field", json=observation).status_code == 403
-    assert len(client.get("/api/cases").json()) == 1
+    client.headers["Authorization"] = "Bearer token-viewer"
+    assert client.get("/api/cases").raise_for_status().json() == []
+    client.headers["Authorization"] = "Bearer token-engineer"
+    assert len(client.get("/api/cases").raise_for_status().json()) == 1
 
 
 def test_maintenance_and_revision(api):

@@ -11,6 +11,7 @@ from fastapi import HTTPException, Request
 current = ContextVar("principal", default="local")
 person = ContextVar("member", default="")
 pilot_role = ContextVar("pilot_role", default="")
+unit = ContextVar("member_team", default="L-Town")
 directory = ContextVar("directory", default=None)
 
 
@@ -18,7 +19,29 @@ def attributed(body):
     return body.model_copy(update={"operator": person.get()}) if person.get() else body
 
 
+def same_unit(record):
+    # All pre-VH02 exercises belonged to the single L-Town rehearsal.
+    return record.get("scope_team", "L-Town") == unit.get()
+
+
+def urgent_visible(record):
+    if not same_unit(record):
+        return False
+    if current.get() in ("local", "lead"):
+        return True
+    if current.get() != "engineer":
+        return False
+    return (record.get("created_by") == person.get() if person.get()
+            else not record.get("created_by"))
+
+
+def signal_visible(record):
+    return same_unit(record) and current.get() in ("local", "engineer", "lead")
+
+
 def visible(case):
+    if not same_unit(case) or current.get() in ("viewer", "admin"):
+        return False
     if not person.get() or current.get() != "field":
         return True
     return any(

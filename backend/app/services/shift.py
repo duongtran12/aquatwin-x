@@ -7,7 +7,8 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import Field, AwareDatetime
 
-from backend.app.access import current, require_role, directory, visible
+from backend.app.access import (current, require_role, directory, visible, unit,
+                                person as identity, urgent_visible, signal_visible)
 from backend.app.schemas.operations import Payload, Revision
 from .operations import encode, now
 from .field import progress, require
@@ -49,10 +50,15 @@ def urgent(store, body):
         prior = db.execute("SELECT payload FROM operation_urgent WHERE request_id=?", (body.request_id,)).fetchone()
         if prior:
             event = json.loads(prior[0])
+            if not urgent_visible(event):
+                raise HTTPException(409, "Mã chuyển tin không khả dụng")
             require(all(event[k] == v for k,v in data.items()), "Mã chuyển tin đã sử dụng")
             return event
-        event = dict(data, id=uuid4().hex, created_at=now())
+        event = dict(data, id=uuid4().hex, created_at=now(), scope_team=unit.get(),
+                     created_by=identity.get(), revision=1)
         db.execute("INSERT INTO operation_urgent VALUES(?,?)", (body.request_id, encode(event)))
+        from .work_audit import record
+        record(db, "urgent", event["id"], 1, "forwarded", event)
         return event
 
 
@@ -151,6 +157,8 @@ def coordinate(store, key, body):
         elif action == "reconcile":
             require(task == "reconcile" and body.evidence, "Cần bằng chứng đối chiếu trạng thái gốc")
             case["needs_reconciliation"] = False
+        from .work_audit import record
+        record(db, "case", key, case["revision"] + 1, action, entry)
         log.append(entry)
         return store.save(db,case)
 
@@ -163,6 +171,8 @@ def queue(store, bucket, query, kind, day, cursor, limit):
     def add(c, source, task, owner, due=None, suffix="", person="", detail=None):
         closed = owner is None
         mine = role in ("local", owner)
+        if identity.get() and task == "receive":
+            mine = mine and person == identity.get()
         tab = "done" if closed else "mine" if mine else "waiting"
         key = c["id"]
         code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC"}[source]+"-"+key[:6].upper()
@@ -222,7 +232,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                     add(c,c["type"],"notice","lead",suffix="-notice")
         for row in db.execute("SELECT payload FROM operation_replays"):
             r = json.loads(row[0])
-            if r.get("detected_at") is None or r.get("case_id"):
+            if not signal_visible(r) or r.get("detected_at") is None or r.get("case_id"):
                 continue
             v = r.get("verification") or {}
             status = r["status"]
@@ -230,6 +240,8 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                 None if status == "false_alarm" else "engineer", v.get("due"), person=v.get("operator",""))
         for row in db.execute("SELECT payload FROM operation_urgent"):
             u = json.loads(row[0])
+            if not urgent_visible(u):
+                continue
             add(u,"emergency","forwarded",None,person=u["recipient"],detail=u)
 
     counts = {name: sum(r["bucket"]==name for r in rows) for name in ("mine","waiting","done")}

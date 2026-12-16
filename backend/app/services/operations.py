@@ -6,7 +6,7 @@ import sqlite3
 from uuid import uuid4
 
 from fastapi import HTTPException
-from backend.app.access import current, person, visible
+from backend.app.access import current, person, visible, signal_visible, unit
 from backend.app.services import evidence
 
 from backend.app.schemas.operations import CaseInput
@@ -40,6 +40,8 @@ class Operations:
             db.execute("""CREATE TABLE IF NOT EXISTS operation_frames (
                 run_id TEXT, phase TEXT, seconds INTEGER, frame BLOB NOT NULL,
                 PRIMARY KEY(run_id,phase,seconds))""")
+            from .work_audit import migrate
+            migrate(db)
 
     @contextmanager
     def transaction(self, write=False):
@@ -98,13 +100,14 @@ class Operations:
         fingerprint = digest(body.model_dump(exclude={"origin"} if not body.origin else set()))
         previous = db.execute("SELECT * FROM operation_cases WHERE request_id=?", (body.request_id,)).fetchone()
         if previous:
+            existing = self.get(db, previous["id"])
             if previous["fingerprint"] != fingerprint:
                 raise HTTPException(409, "Request already used for another case")
-            return json.loads(previous["payload"])
+            return existing
         if not alert and body.request_id.startswith("alert:"):
             raise HTTPException(422, "Reserved request id")
         case = {**body.model_dump(), "id": uuid4().hex, "revision": 0, "versions": self.validate(body),
-                "state": "draft", "alert": alert, "created_at": now(), "source": "exercise",
+                "state": "draft", "scope_team": unit.get(), "alert": alert, "created_at": now(), "source": "exercise",
                 "verified_at": now() if body.type == "leak" else None}
         db.execute("INSERT INTO operation_cases VALUES(?,?,?,?,0,'{}')",
                    (case["id"], body.request_id, fingerprint, alert["id"] if alert else None))
@@ -136,7 +139,7 @@ class Operations:
         if not row:
             raise HTTPException(404, "Record not found")
         result = json.loads(row["payload"])
-        if not replay and not visible(result):
+        if not (signal_visible(result) if replay else visible(result)):
             source = db.execute("PRAGMA database_list").fetchone()[2]
             if not source.endswith("ltown-examples.db"):
                 raise HTTPException(403, "Phiếu chưa được giao cho bạn")

@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 1/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 2/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -45,7 +45,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi lưu bằng chứng kiểm tra từng tình huống gồm p123 nhập nhầm, tổ 03 bị 403, bàn giao kẹt, 170 m vẫn chốt, một bản nháp ngoại tuyến, tin khẩn lộ chi tiết, lịch trùng. Phân biệt lỗi đã tái hiện, lỗi đã sửa có bài thử chứng minh và rủi ro suy từ mã. Giữ bài cũ chạy được. Bàn giao tập dữ liệu thử tái tạo được và mã kiểm tra cho VH02.
 
-- [ ] **VH02 · Phạm vi truy cập và lịch sử dùng chung** — Sau VH01 · FR06, FR07, FR08, FR09.
+- [x] [Bàn giao](vh02-handoff.md) **VH02 · Phạm vi truy cập và lịch sử dùng chung** — Sau VH01 · FR06, FR07, FR08, FR09.
 
   Sửa `access.py`, `operations.py`, `shift.py`, `evidence.py` và `deploy/pilot/pilot.py`. Tạo migration bổ sung, chạy lặp an toàn, giới hạn tin khẩn ngay. Thêm chủ việc và phạm vi cho danh sách, thông báo và liên kết sâu. Đưa tên tự do cũ chưa khớp vào hàng đối chiếu, giữ nguyên nội dung lịch sử.
 

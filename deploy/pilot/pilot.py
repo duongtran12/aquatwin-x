@@ -12,7 +12,7 @@ from fastapi import Request, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from backend.app.access import ROLES, person, pilot_role, directory
+from backend.app.access import ROLES, person, pilot_role, directory, unit
 from backend.app.main import app
 from backend.app.dependencies import get_history_store
 
@@ -68,6 +68,7 @@ def migrate():
                 "INSERT OR IGNORE INTO members SELECT 'admin','admin',?,1,max(expires) FROM members",
                 (admin,),
             )
+            db.execute("INSERT OR IGNORE INTO teams VALUES('admin','L-Town')")
 
 
 migrate()
@@ -151,13 +152,14 @@ async def pilot_access(request: Request, call_next):
             result = JSONResponse({"ok": True})
             result.delete_cookie(COOKIE)
             return result
-        directory.set(
-            dict(
-                db.execute(
-                    "SELECT username,role FROM members WHERE enabled AND expires>unixepoch()"
-                )
-            )
-        )
+        membership = db.execute("SELECT team FROM teams WHERE username=?", (name,)).fetchone()
+        if not membership or not membership[0].strip():
+            return JSONResponse({"detail": "Cần xác minh đội trực"}, 403)
+        unit.set(membership[0])
+        directory.set(dict(db.execute(
+            """SELECT username,role FROM members JOIN teams USING(username)
+               WHERE enabled AND expires>unixepoch() AND team=?""", membership
+        )))
     person.set(name)
     pilot_role.set(role)
     request.state.session = session
@@ -205,8 +207,8 @@ def team():
                 "SELECT username,role,team FROM members LEFT JOIN teams USING(username) WHERE enabled AND expires>unixepoch()"
             )
             if pilot_role.get() == "admin"
-            or r == pilot_role.get()
-            or (pilot_role.get() == "lead" and r == "field")
+            or (t == unit.get() and (r == pilot_role.get()
+                or (pilot_role.get() in ("engineer", "lead") and r == "field")))
         ]
 
 
@@ -264,6 +266,7 @@ async def events(request: Request):
                             db.execute(f"SELECT max(rowid) FROM {table}").fetchone()[0]
                             for table in (
                                 "operation_events",
+                                "work_audit",
                                 "inbox",
                                 "receipts",
                                 "field_images",
@@ -350,11 +353,17 @@ def deliver():
             else:
                 result = "inbox"
                 with accounts() as users:
+                    eligible = users.execute(
+                        """SELECT 1 FROM members JOIN teams USING(username)
+                        WHERE username=? AND role=? AND team=? AND enabled AND expires>unixepoch()""",
+                        (name, role, case.get("scope_team", "L-Town")),
+                    ).fetchone()
                     for url, session, sub in users.execute(
                         "SELECT endpoint,session,subscription FROM devices WHERE username=?",
                         (name,),
                     ).fetchall():
-                        if not lookup(users, session):
+                        identity = lookup(users, session)
+                        if not eligible or not identity or identity[0] != name:
                             users.execute(
                                 "DELETE FROM devices WHERE session=?", (session,)
                             )
