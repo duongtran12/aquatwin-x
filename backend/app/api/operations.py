@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations, surveys, point_work
+from backend.app.services import field, shift, investigations, surveys, point_work, referrals
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -103,6 +103,17 @@ def work_items(bucket: Literal["mine","waiting","done"]="mine", query: str="", k
 def coordinate_shift(key: str, body: shift.Coordination, store=Depends(operations)):
     body = attributed(body)
     return shift.coordinate(store,key,body)
+
+
+@router.get("/emergencies/{key}")
+def emergency_detail(key:str,store=Depends(operations)):
+    with store.transaction() as db:
+        return referrals.get(db,key)
+
+
+@router.post("/emergencies/{key}")
+def emergency_followup(key:str,body:referrals.FollowUp,store=Depends(operations)):
+    return referrals.advance(store,key,body)
 
 
 @router.post("/emergencies")

@@ -37,6 +37,8 @@ class Emergency(Payload):
     source: str = Field(min_length=1, max_length=100)
     operator: str = Field(min_length=1, max_length=80)
     recipient: str = Field(min_length=1, max_length=80)
+    reference: str = Field(default="",max_length=160)
+    due: AwareDatetime | None = None
     occurred: AwareDatetime
     note: str = Field(min_length=1, max_length=500)
 
@@ -52,9 +54,12 @@ def urgent(store, body):
             event = json.loads(prior[0])
             if not urgent_visible(event):
                 raise HTTPException(409, "Mã chuyển tin không khả dụng")
-            require(all(event[k] == v for k,v in data.items()), "Mã chuyển tin đã sử dụng")
+            require(all(event.get(k,"" if k=="reference" else None) == v for k,v in data.items()), "Mã chuyển tin đã sử dụng")
             return event
+        if body.due and body.due<=datetime.now(timezone.utc):
+            raise HTTPException(422,"Chọn hạn phản hồi trong tương lai")
         event = dict(data, id=uuid4().hex, created_at=now(), scope_team=unit.get(),
+                     state="forwarded",events=[],follow_up=data["due"] or (datetime.now(timezone.utc)+timedelta(minutes=15)).isoformat(),
                      created_by=identity.get(), revision=1)
         db.execute("INSERT INTO operation_urgent VALUES(?,?)", (body.request_id, encode(event)))
         from .work_audit import record
@@ -289,7 +294,10 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             u = json.loads(row[0])
             if not urgent_visible(u):
                 continue
-            add(u,"emergency","forwarded",None,person=u["recipient"],detail=u)
+            state=u.get("state","forwarded")
+            due=u.get("follow_up") or u.get("due") or u["created_at"]
+            owner=None if state=="resolved" else "lead" if role=="lead" and datetime.fromisoformat(due)<=stamp else "engineer"
+            add(u,"emergency",state,owner,due=due,person=u["recipient"],detail=u)
 
     counts = {name: sum(r["bucket"]==name for r in rows) for name in ("mine","waiting","done")}
     items = [r for r in rows if r["bucket"] == bucket]

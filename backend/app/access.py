@@ -90,6 +90,7 @@ async def identify(request: Request):
         "update_report",
         "survey_reply",
         "point_reply",
+        "emergency_followup",
         "explain_case",
         "mark_read",
         "attach_photo",

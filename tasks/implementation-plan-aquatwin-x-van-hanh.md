@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 10/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 11/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -101,7 +101,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
 ### Mốc 2 · Ngoại lệ và hồ sơ có thể đối chiếu
 
-- [ ] **VH11 · Tin khẩn từ chuyển đến có kết quả** — Sau VH02, VH03 · FR06.
+- [x] [Bàn giao](vh11-handoff.md) **VH11 · Tin khẩn từ chuyển đến có kết quả** — Sau VH02, VH03 · FR06.
 
   Mở rộng `operation_urgent`, giao diện tin khẩn và theo dõi. Ghi tham chiếu ngoài hệ thống, hạn phản hồi, đầu mối, sự kiện tiếp nhận, kết quả và ca liên quan. Tin cũ thiếu phản hồi hiển thị “Đã chuyển, chưa rõ kết quả”.
 

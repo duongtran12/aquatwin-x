@@ -81,7 +81,8 @@ def test_queue_and_roles(api,monkeypatch,tmp_path):
            request_id="u",note="urgent")
     for i in range(2):
         client.post("/api/emergencies",json=z).raise_for_status()
-    assert client.get(path+"?bucket=done").json()["counts"]["done"]==1
+    assert client.get(path+"?bucket=done").json()["counts"]["done"]==0
+    assert len(client.get(path+"?kind=emergency").json()["items"])==1
     assert len(client.get("/api/cases").json())==10
 
 
@@ -180,7 +181,8 @@ def test_emergency_when_busy_and_case_rollback(api, monkeypatch, tmp_path):
     with store.transaction() as db:
         restored = store.get(db, case["id"])
     assert restored["state"] == "draft" and restored["revision"] == case["revision"]
-    assert client.get("/api/work-items?bucket=done&kind=emergency").json()["counts"]["done"] == 1
+    assert client.get("/api/work-items?bucket=done&kind=emergency").json()["counts"]["done"] == 0
+    assert client.get("/api/work-items?bucket=mine&kind=emergency").json()["items"][0]["task"]=="forwarded"
 
 
 def test_overnight_notice_preserves_forecast_and_review():

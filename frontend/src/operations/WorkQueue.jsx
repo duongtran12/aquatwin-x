@@ -60,7 +60,9 @@ export function taskNames(t) {
     revoked:t("Lượt cũ hết hiệu lực","Assignment revoked"),
     decline:t("Từ chối nhận","Decline"),
     receive: t("Nhận bàn giao ca", "Receive shift"),
-    forwarded: t("Đã chuyển xử lý khẩn", "Emergency referred"),
+    forwarded: t("Đã chuyển, chưa rõ kết quả", "Referred, outcome unknown"),
+    acknowledged:t("Đã tiếp nhận, chờ kết quả","Acknowledged, awaiting outcome"),
+    resolved:t("Đã ghi kết quả","Outcome recorded"),
     alert: t("Nghi rò", "Possible leak"),
     emergency: t("Tin khẩn", "Emergency"),
     engineer: t("Kỹ sư", "Engineer"),
@@ -89,7 +91,7 @@ export function Emergency({ t, onClose }) {
     fail("");
     try {
       done(
-        await send("emergencies", { ...fields, occurred: localISO(fields.occurred), request_id: id }),
+        await send("emergencies", { ...fields, occurred: localISO(fields.occurred), due:localISO(fields.due), request_id: id }),
       );
     } catch (err) {
       fail(err.message);
@@ -129,13 +131,15 @@ export function Emergency({ t, onClose }) {
             operator: t("Người tiếp nhận", "Received by"),
             recipient: t("Đã chuyển đến", "Referred to"),
             occurred: t("Thời điểm chuyển (UTC+7)", "Referred at (UTC+7)"),
+            reference:t("Mã ngoài hoặc căn cứ đã chuyển","External reference or evidence"),
+            due:t("Hạn phản hồi · UTC+7","Response due · UTC+7"),
             note: t("Vị trí và diễn biến", "Location and details"),
           }).map(([k, l]) => (
             <label key={k}>
               {l}
               <input
-                name={k} defaultValue={k==="operator"?user:undefined} readOnly={k==="operator"&&!!user}
-                type={k === "occurred" ? "datetime-local" : "text"}
+                name={k} defaultValue={k==="operator"?user:["occurred","due"].includes(k)?new Date(Date.now()+7*3600000+(k==="due"?900000:0)).toISOString().slice(0,16):undefined} readOnly={k==="operator"&&!!user}
+                type={["occurred","due"].includes(k) ? "datetime-local" : "text"}
                 required
                 maxLength={k === "note" ? 500 : 80}
               />
@@ -172,6 +176,10 @@ export default function WorkQueue({ point, survey, go, role, t, start, alerts, o
     [detail, show] = useState(null);
   const [unmatched, updateReview] = useState([]);
   const names = taskNames(t);
+  useEffect(()=>{
+    const key=new URLSearchParams(location.search).get("emergency");
+    if(key)request("/api/emergencies/"+encodeURIComponent(key)).then(show).catch(err=>fail(err.message));
+  },[]);
   const change = (fields) => {
     wait(true);
     set(null);
@@ -446,14 +454,16 @@ export default function WorkQueue({ point, survey, go, role, t, start, alerts, o
               </>
             ) : (
               <>
-                <b>{names.forwarded}</b>
+                <b>{names[detail.state||"forwarded"]}</b>
                 <span>
                   {detail.source} · {dateText(detail.occurred, true)}
                 </span>
                 <span>
                   {detail.operator} → {detail.recipient}
                 </span>
-                <p>{detail.note}</p>
+                <p>{detail.note} · {detail.reference||"—"}</p>
+                {detail.follow_up&&<p>{t("Hạn phản hồi","Follow up by")} · {dateText(detail.follow_up,true)} UTC+7</p>}
+                <Referral key={detail.id+detail.revision} item={detail} t={t} refresh={v=>{show(v);reload(n=>n+1)}}/>
               </>
             )}
             <button onClick={() => show(null)}>{t("Đóng", "Close")}</button>
@@ -536,4 +546,32 @@ export default function WorkQueue({ point, survey, go, role, t, start, alerts, o
       </div>
     </div>
   );
+}
+
+function Referral({item,t,refresh}){
+  const [busy,wait]=useState(false),[error,fail]=useState(""),[cases,list]=useState([]);
+  const [event]=useState(()=>crypto.randomUUID());
+  const accepted=item.state==="acknowledged";
+  useEffect(()=>{if(accepted)request("/api/cases").then(list).catch(()=>list([]))},[accepted]);
+  async function submit(e){
+    e.preventDefault();
+    wait(true);
+    try{
+      refresh(await send("emergencies/"+item.id,{...Object.fromEntries(new FormData(e.currentTarget)),
+        event_id:event,revision:item.revision||1,action:accepted?"resolve":"ack"}));
+    }catch(err){fail(err.message)}finally{wait(false)}
+  }
+  return <>
+    <small>{t("Nhật ký nội bộ. Phản hồi phải do đầu mối cung cấp.","Internal log. Record the external contact’s actual response.")}</small>
+    {item.events?.map(e=><p key={e.event_id}>{dateText(e.at,true)} · {e.by} · {e.note} · {e.evidence}</p>)}
+    {item.case_id&&<a href={"?case="+item.case_id}>{t("Mở ca liên quan","Open linked case")}</a>}
+    {item.state!=="resolved"&&<form className="block" onSubmit={submit}>
+      <label>{accepted?t("Kết quả xử lý","Outcome"):t("Người xác nhận và phản hồi","Contact and response")}<input required minLength="3" name="note" maxLength="500"/></label>
+      <label>{t("Căn cứ phản hồi","Response evidence")}<input required minLength="3" name="evidence" maxLength="220"/></label>
+      {accepted&&<label>{t("Ca liên quan nếu có","Linked case if any")}<select name="case_id"><option value="">—</option>
+        {cases.map(c=><option key={c.id} value={c.id}>{c.pipe_id} · {c.id.slice(0,6)}</option>)}</select></label>}
+      {error&&<p role="alert">{error}</p>}
+      <button disabled={busy} className="primary">{accepted?t("Ghi kết quả và kết thúc","Record outcome and close"):t("Ghi xác nhận tiếp nhận","Record acknowledgement")}</button>
+    </form>}
+  </>
 }
