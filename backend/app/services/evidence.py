@@ -190,7 +190,7 @@ def changed(db, case):
         last
         and last["action"] == "reading"
         and last["revision"] + 1 == case["revision"]
-        and (not last["supplied"] or last["pressure_m"] < case["work"]["required_m"])
+        and (last.get("quality")=="verify" or not last["supplied"] or last["pressure_m"] < case["work"]["required_m"])
     ):
         for target in ("field", "lead"):
             notify(db, case, target, "low", stamp)

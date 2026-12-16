@@ -58,7 +58,13 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
     }
   }, [saved, log, storage]);
   const [op, select] = useState(steps[0]);
+  const [point,choosePoint]=useState(pending[0]||work.points[0]);
+  const rule=work.point_rules?.[point]||{required_m:work.required_m,max_m:100};
+  const latest=log.find(e=>e.event_id===state.effective?.[point]);
   const [operator, setOperator] = useState(user || (role === "lead" ? "" : log.at(-1)?.operator || ""));
+  const [correcting,correct]=useState(false);
+  const [pressure,measure]=useState("");
+  const [tip,warn]=useState("");
   function sync(payload) {
     run(async () => {
       const result = await send("cases/" + c.id + "/field", payload);
@@ -84,6 +90,15 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
       if (fields[k]) fields[k] = elapsed(c, fields[k]) / 60 + Number(fields[k + "_day"] || 0) * 1440;
       delete fields[k + "_day"];
     }
+    if(op==="reading"){
+      if(correcting && latest){
+        fields.corrects=latest.event_id;
+        fields.minute=latest.minute;
+        fields.device=latest.instrument;
+        if(fields.note.trim().length<4)return warn(t("Ghi lý do sửa số đo.","Enter the correction reason."));
+      }else if((fields.minute<state.last || log.some(r=>r.checksum===work.checksum&&r.action==="reading"&&r.minute===fields.minute&&r.instrument===fields.device))&&fields.time_reason.trim().length<4)
+        return warn(t("Máy đo trùng giờ hoặc gửi muộn. Ghi căn cứ giờ đo.","Give a reason for late or simultaneous measurements."));
+    }
     if (localStorage.getItem(storage)) {
       save(JSON.parse(localStorage.getItem(storage)));
       return;
@@ -101,7 +116,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
       return;
     }
     if (
-      fields.minute < state.last ||
+      (op!=="reading" && fields.minute < state.last) ||
       fields.minute > 2880 ||
       (fields.expected_end != null &&
         (fields.expected_end > 2880 ||
@@ -231,7 +246,8 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                   ))}
                 </select>
               </label>
-              {timeField("minute", t("Giờ thực hiện", "Performed at"), state.last || work.start / 60)}
+              {op==="reading"&&correcting&&latest?<b>{stamp(c,latest.minute*60)} · {latest.instrument}</b> :
+                timeField("minute", t("Giờ thực hiện · diễn tập", "Performed at · exercise"), op==="reading"?Math.min(2880,state.last+1):state.last || work.start / 60)}
               {["isolate", "restore", "stuck"].includes(op) && (
                 <label>
                   {t("Van", "Valve")}
@@ -252,7 +268,7 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 <>
                   <label>
                     {t("Điểm đo", "Measurement node")}
-                    <select name="asset" defaultValue={pending[0]}>
+                    <select name="asset" value={point} onChange={e=>{choosePoint(e.target.value);correct(false)}}>
                       {[...pending, ...work.points.filter((n) => !pending.includes(n))].map((n) => (
                         <option key={n}>{n}</option>
                       ))}
@@ -260,7 +276,9 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                   </label>
                   <label>
                     {t("Áp lực (m)", "Pressure (m)")}
-                    <input type="number" step="any" min="0" name="pressure_m" required />
+                    <input type="number" step="any" min="0" max="1000" name="pressure_m" required value={pressure} onChange={e=>measure(e.target.value)}/>
+                    <small>{t("Diễn tập · đạt từ","Exercise · target")} {rule.required_m} m · {t("Dải đo","Range")} 0–{rule.max_m} m</small>
+                    {Number(pressure)>rule.max_m&&<b className="warn">{t("Bất thường. Lưu để xác minh, chưa tính đạt.","Out of range. Save for review only.")}</b>}
                   </label>
                   <label>
                     {t("Tình trạng cấp", "Supply")}
@@ -270,6 +288,15 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                       <option value="false">{t("Mất nước", "Outage")}</option>
                     </select>
                   </label>
+                  {latest&&latest.operator===operator&&<label>
+                    <input type="checkbox" checked={correcting} onChange={e=>correct(e.target.checked)}/>
+                    {t("Sửa lỗi nhập lần trước","Correct previous entry")} · {latest.pressure_m} m · {stamp(c,latest.minute*60)}
+                  </label>}
+                  {!correcting&&<>
+                    <label>{t("Máy đo diễn tập","Exercise meter")}<input name="device" defaultValue={"LT-"+(operator||"01")} required maxLength="80"/></label>
+                    <label>{t("Căn cứ giờ đo khi trùng hoặc gửi muộn","Reason for same time or late reading")}<input name="time_reason" maxLength="500"/></label>
+                  </>}
+                  {tip&&<p role="alert" className="warn">{tip}</p>}
                   <label>
                     {t("Người xử lý nếu thiếu", "Owner if insufficient")}
                     <input name="owner" />
@@ -309,7 +336,11 @@ export function Field({ record: c, t, run, open, busy, readOnly }) {
                 {e.pressure_m != null && (
                   <span>
                     {e.pressure_m} m · {e.supplied ? t("Có nước", "Supply") : t("Mất nước", "Outage")}{" "}
-                    {e.owner}
+                    {e.owner} · {e.instrument}
+                    {e.quality==="verify" && <b className="warn">{t("Ngoài dải đo","Out of range")}</b>}
+                    {e.corrects && t(" · Đã đính chính"," · Correction")}
+                    {e.time_reason && " · "+e.time_reason}
+                    {state.effective?.[e.asset]===e.event_id&&<b>{t(" · Mới nhất"," · Current")}</b>}
                   </span>
                 )}
                 {e.expected_end && <span>→ {stamp(c, e.expected_end * 60)}</span>}

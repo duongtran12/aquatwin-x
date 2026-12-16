@@ -5,6 +5,7 @@ from pydantic import Field
 
 from backend.app.schemas.operations import Revision
 from .operations import now
+from . import measurement
 
 
 class Observation(Revision):
@@ -17,6 +18,9 @@ class Observation(Revision):
     asset: str = ""
     pressure_m: float | None = Field(default=None, ge=0, le=1000)
     supplied: bool | None = None
+    device: str = Field(default="",max_length=80)
+    corrects: str = Field(default="",max_length=80)
+    time_reason: str = Field(default="",max_length=500)
     owner: str = Field(default="", max_length=80)
     expected_end: int | None = Field(default=None, ge=1, le=2880)
 
@@ -39,12 +43,13 @@ def progress(case):
     pending = {}
     for node in work["points"]:
         reading = readings.get(node)
-        if not reading or not reading["supplied"] or reading["pressure_m"] < work["required_m"]:
+        if not reading or measurement.status(work,reading)!="pass":
             pending[node] = reading["owner"] if reading else ""
     return dict(isolate=sorted(valves-moved), restore=sorted(moved-restored), pending=pending,
                 repaired=any(e["action"]=="repair" for e in events),
                 stuck=any(e["action"]=="stuck" for e in events),
-                last=events[-1]["minute"] if events else 0)
+                effective={n:e["event_id"] for n,e in readings.items()},
+                last=max((e["minute"] for e in events),default=0))
 
 
 def record(store, key, body):
@@ -53,7 +58,7 @@ def record(store, key, body):
         entry = body.model_dump()
         for event in case.get("field", []):
             if event["event_id"] == body.event_id:
-                require(all(event[k] == v for k,v in entry.items()), "Trùng mã ghi nhận")
+                require(all(event.get(k, "") == v for k,v in entry.items()), "Trùng mã ghi nhận")
                 return case
         store.check(case, body.revision, workflow=True)
         work = case.get("work")
@@ -64,7 +69,7 @@ def record(store, key, body):
                 "Đội hiện trường chưa nhận đúng bản duyệt")
         state = progress(case)
         op, asset = body.action, body.asset
-        require(body.minute >= state["last"], "Thời gian trước ghi nhận gần nhất")
+        require(op=="reading" or body.minute >= state["last"], "Thời gian trước ghi nhận gần nhất")
         require(not state["stuck"] or op=="replan", "Van kẹt, cần lập lại phương án")
         if op in ("isolate", "restore", "stuck"):
             allowed = state["restore"] if state["repaired"] else state["isolate"]
@@ -89,7 +94,8 @@ def record(store, key, body):
             if op == "reading":
                 require(asset in work["points"] and body.pressure_m is not None and body.supplied is not None,
                         "Thiếu điểm đo, áp lực hoặc trạng thái cấp")
-                if not body.supplied or body.pressure_m < work["required_m"]:
+                measurement.check(case,entry)
+                if entry["quality"] in ("low","outage"):
                     require(body.owner, "Cần người xử lý điểm chưa phục hồi")
             else:
                 require(not case.get("notice_due"), "Cần rà soát thông báo gia hạn")

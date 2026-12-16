@@ -52,6 +52,8 @@ def handover(db, case, summary):
     payload = dict(plan_id=case["plan_id"], revision=case["revision"], versions=case["versions"],
                    actions=summary["actions"], points=required, groups=groups,
                    start=case["planned_start"], end=case["planned_end"], required_m=summary["required_m"])
+    from .measurement import policy
+    payload["point_rules"]={p:policy(payload,p) for p in required}
     return dict(**payload, checksum=digest(payload))
 
 

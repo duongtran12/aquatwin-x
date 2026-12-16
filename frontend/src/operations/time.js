@@ -8,7 +8,7 @@ export function dateText(value, withTime = false) {
     : iso.slice(0, 10);
 }
 export function stamp(c, s) {
-  if (!c?.origin) return clock(s);
+  if (!c?.origin) return s>=86400 ? `+${Math.floor(s/86400)} · ${clock(s%86400)}` : clock(s);
   return dateText(new Date(+new Date(c.origin) + 1000 * s), true);
 }
 export function inputTime(c, s) {
