@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 18/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 19/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -152,7 +152,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi tái hiện hoặc giải thích sai khác với 5/6 sự kiện, 30/88 mốc và 0 so với 2 báo nhầm trên 10 giờ 40 phút bình thường. Tín hiệu thiếu không tự coi bình thường. Kết quả có thể kết luận model chưa phù hợp.
 
-- [ ] **VH19 · Thí nghiệm gợi ý vùng** — Sau VH04, VH13, VH18 · FR21.
+- [x] [Bàn giao](vh19-handoff.md) **VH19 · Thí nghiệm gợi ý vùng** — Sau VH04, VH13, VH18 · FR21.
 
   Giữ riêng thí nghiệm và mô hình đang dùng. Khóa trước bản đồ vùng, tiêu chí mục 6 PRD, tập kiểm tra và thước đo chi phí. Dùng từng kênh đo và các dấu hiệu mô phỏng WNTR để xếp vùng. So với quy tắc đơn giản và thao tác thủ công. Không dùng đáp án hoặc phát lại p257 để chỉnh kết quả.
 
