@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 20/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 21/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -164,7 +164,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi báo p50, p95, tỷ lệ lỗi, CPU, RAM, dung lượng, số lần 429 và cấu hình. Đối chiếu kết quả danh sách trước sau, không rò số đếm. Thử hủy và gửi lại. Nếu vượt mục tiêu, ghi nguyên nhân, cải tiến và đo lại trước khi cân nhắc PL13. Tránh tạo tải thử trên EC2 dùng chung.
 
-- [ ] **VH21 · Khôi phục độc lập** — Sau VH02, VH12, VH16, VH17 · FR23.
+- [x] [Bàn giao](vh21-handoff.md) **VH21 · Khôi phục độc lập** — Sau VH02, VH12, VH16, VH17 · FR23.
 
   Kiểm tra `simulation/ltown/admin.py`. Bản backup hiện sao chép lịch sử, mạng và model. Bổ sung cách lấy mốc nhất quán cho `members.db` riêng, cấu hình, khóa cần phục hồi theo kênh bảo mật, phiên bản deploy và dữ liệu mẫu cần thiết. Tách bản sao khỏi máy phục vụ, mã hóa, kiểm tra đọc lại.
 
