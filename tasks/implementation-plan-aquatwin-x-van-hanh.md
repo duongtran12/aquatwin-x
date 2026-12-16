@@ -185,7 +185,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** theo mục 6 PRD. Ghi hành động đầu bị kẹt, phút thao tác, phút chờ, trường phải gõ lại, thời điểm cần gọi bên ngoài và lý do. Khi thiếu người hoặc thiết bị, chuẩn bị bộ thử và đánh dấu chờ, tách kết quả kỹ thuật khỏi kết quả người dùng.
 
-- [ ] **VH24 · Quan sát song song một khu và quyết định tiếp tục** — Sau VH23 và khi đủ điều kiện mục 7 PRD.
+- [ ] [Chờ xác minh](vh24-handoff.md) **VH24 · Quan sát song song một khu và quyết định tiếp tục** — Sau VH23 và khi đủ điều kiện mục 7 PRD.
 
   Có đơn vị, người chịu trách nhiệm, phạm vi dữ liệu được phép, mạng hiệu chỉnh, trạng thái van, quy tắc đo, thời hạn xử lý, bảo vệ thiết bị, bản sao độc lập và phương án phục hồi. Chọn ca bảo trì biết tuyến đầu tiên. Ghi quy trình hiện hành, phương án ứng dụng, quyết định của người vận hành, số đo và chênh lệch theo cùng điểm, đơn vị và mốc giờ. Dùng tin thủ công nếu AI địa phương chưa đạt.
 
