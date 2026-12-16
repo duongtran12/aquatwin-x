@@ -74,6 +74,8 @@ class Operations:
         return self.current_versions()
 
     def check(self, case, revision, workflow=False, coordination=False):
+        if case.get("stop_review") or case.get("state")=="cancelled":
+            raise HTTPException(409,"Phiếu tạm dừng hoặc đã hủy")
         if not coordination and (case.get("handoff") or case.get("needs_reconciliation") or case.get("hold")):
             raise HTTPException(409, "Chờ nhận ca hoặc xác minh trạng thái van")
         if not workflow and case["state"] not in ("draft", "blocked", "isolated_plan", "simulated", "returned"):

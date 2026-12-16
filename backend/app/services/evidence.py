@@ -89,7 +89,7 @@ def attach(store, key, event, checksum, kind, content):
         for row in prior:
             if row["sha"] == sha:
                 return {"id": row["id"]}
-        if case["state"] != "active" or case.get("handoff") or case.get("hold") or entry["action"] == "close":
+        if case["state"] != "active" or case.get("stop_review") or case.get("handoff") or case.get("hold") or entry["action"] == "close":
             raise HTTPException(409, "Hồ sơ đã khóa / Locked")
         if len(prior) >= 3:
             raise HTTPException(409, "Tối đa ba ảnh / Photo limit reached")
@@ -179,10 +179,7 @@ def changed(db, case):
         if previous and (directory.get() or {}).get(previous)=="field" and previous not in {
             (case.get(k) or {}).get("assignee_id") for k in ("dispatch","handoff")
         }:
-            token=f"{case['id']}-{case['revision']}-field-revoked"
-            db.execute("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,?,?,NULL)",
-                       (token,case["id"],case["revision"],"field","revoked",stamp))
-            db.execute("INSERT OR IGNORE INTO recipients VALUES(?,?,'inbox')",(token,previous))
+            revoke(db,case,previous,stamp)
     if case.get("notice_due"):
         notify(db, case, "lead", "notice", stamp)
     last = (case.get("field") or [None])[-1]
@@ -260,3 +257,10 @@ def mark_read(store, message):
         if not updated.rowcount:
             raise HTTPException(404, "Message not found")
         return {"read": True}
+
+
+def revoke(db,case,previous,stamp):
+    token=f"{case['id']}-{case['revision']}-field-revoked"
+    db.execute("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,?,?,NULL)",
+               (token,case["id"],case["revision"],"field","revoked",stamp))
+    db.execute("INSERT OR IGNORE INTO recipients VALUES(?,?,'inbox')",(token,previous))

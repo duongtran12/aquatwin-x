@@ -69,6 +69,14 @@ def urgent(store, body):
 
 def stage(case):
     state = case["state"]
+    if case.get("stop_review"):
+        return "engineer","stop_review"
+    if case.get("proposal"):
+        return "lead","amend_review"
+    if case.get("followup"):
+        return "engineer","verify_change"
+    if state=="cancelled":
+        return None,"cancelled"
     if state == "closed":
         return None, "closed"
     if case.get("hold"):
@@ -252,7 +260,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             dispatch = c.get("dispatch") or {}
             holder = c.get("shift_holder") or {}
             person = holder.get("operator","") if holder.get("role")==owner else ""
-            if shift:
+            if shift and not c.get("stop_review"):
                 add(c,c["type"],"receive",owner,shift["due"],person=shift["recipient"])
                 if role=="lead" and (datetime.fromisoformat(shift["due"])<=stamp or
                         (directory.get() is not None and shift["recipient"] not in directory.get())):

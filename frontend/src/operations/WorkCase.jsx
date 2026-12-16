@@ -1,3 +1,4 @@
+import Amend from "./Amend";
 import {request} from "../api/client";
 import Documents from "./Documents";
 import {Identity} from "./Access";
@@ -15,6 +16,7 @@ import { stamp } from "./time";
 import Guide from "./Guide";
 
 function step(c) {
+  if(c.stop_review)return ["engineer","stop_review","exports"];
   if (c.state === "closed") return ["viewer", "closed", "impact"];
   if (c.hold) return ["lead","hold","dispatch"];
   if (c.needs_reconciliation) return ["engineer", "reconcile", "dispatch"];
@@ -39,7 +41,7 @@ export default function WorkCase(props) {
   const [owner, task, stage] = step(c);
   const isLead = ["local", "lead"].includes(role);
   const mine = role === "local" || owner === role;
-  const defaultTab = c.handoff ? "receive" : !c.hold && c.notice_due && isLead ? "notice" : stage;
+  const defaultTab = c.stop_review?"exports":c.handoff ? "receive" : !c.hold && c.notice_due && isLead ? "notice" : stage;
   const [tab, set] = useState(defaultTab);
   const [preview, view] = useState(null);
   const [changed] = useState(() => Number(sessionStorage.getItem("seen:" + c.id) || 0));
@@ -47,7 +49,7 @@ export default function WorkCase(props) {
     sessionStorage.setItem("seen:" + c.id, String(c.revision));
   }, [c.id, c.revision]);
   const work = c.work,
-    locked = !!(c.handoff || c.hold),
+    locked = !!(c.handoff || c.hold || c.stop_review),
     closed = c.state === "closed";
   const user=React.useContext(Identity);
   const unsent = !!localStorage.getItem("field:" + (user?user+":":"") + c.id);
@@ -89,8 +91,10 @@ export default function WorkCase(props) {
   const canAct = !closed && !locked && mine;
   const changes = c.coordination?.at(-1),
     latest = c.field?.at(-1);
+  if(c.state==="cancelled")return <><button onClick={back}>{t("Việc trong ca","Shift work")}</button><Amend {...props}/><Documents {...{c,t,task}}/></>
   return (
     <>
+      <Amend {...props}/>
       <Documents {...{c,t,task}}/>
       {c.type==="leak"&&<section className="note wrap">
         <b>{c.proof ? c.proof.endpoints.join(" ↔ ") : t("Thiếu căn cứ xác minh","Verification required")}</b>
@@ -223,7 +227,7 @@ export default function WorkCase(props) {
       {tab === "dispatch" && (
         <>
           {work && <Handover {...props} busy={busy||locked}/>}
-          {isLead && c.hold && coord("release")}
+          {isLead && !c.stop_review && c.hold && coord("release")}
           {isLead && !locked && owner==="field" && c.dispatch?.accepted && <details>
             <summary>{t("Tổ đang làm mất liên lạc","Lost contact with team")}</summary>{coord("hold")}</details>}
           {!locked &&
@@ -278,7 +282,7 @@ export default function WorkCase(props) {
         />
       )}
       {tab === "transfer" && coord("transfer")}
-      {tab === "receive" && c.handoff && <>
+      {tab === "receive" && !c.stop_review && c.handoff && <>
         {mine && (!user||user===c.handoff.recipient) ? <>{coord("receive")}
           <details><summary>{names.decline}</summary>{coord("decline")}</details></> :
           <div className="note">{t("Đang chờ","Waiting for")} {c.handoff.recipient} · {c.handoff.note}</div>}

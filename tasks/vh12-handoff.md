@@ -1,0 +1,6 @@
+# VH12 · Hoãn, hủy có đối chiếu và duyệt phụ lục sau chốt
+
+Đầu vào `174a9b2` · FR04, FR17–18, T03 và phần thu hồi của T09. Bốn bài ban đầu trả 404. `amend.py` lưu lệnh, lý do, bằng chứng trong JSON theo phiên bản. Chưa làm có xác nhận thì rút lệnh và đưa về nháp để kỹ sư lập lịch lại hoặc hủy. Đã làm hoặc chưa rõ thì khóa ghi, giữ phiếu đến khi kỹ sư đối chiếu. Cần mô phỏng lại sau khi khôi phục. Chặn gửi muộn. Trưởng ca khác người đề xuất duyệt đính chính sau chốt. Thay đổi kết luận mở việc kiểm tra liên kết. WorkCase, Amend, Documents, hàng đợi và thông báo theo quyền dùng cùng lịch sử.
+
+- `pytest -q backend/tests/test_amend.py backend/tests/test_shift.py backend/tests/test_reassignment.py backend/tests/test_point_work.py` 20 đạt. Build pilot thành công. `node scripts/vh/amend.cjs` trên bản sao VH10, Edge 390×844 và 1440×900. Kỹ sư đề nghị sửa v17, trưởng ca duyệt v18, mở việc rồi ghi kết quả v19. QR dẫn tới v16 ↔ v18, PDF gốc đọc lại cùng SHA-256 `095d78dc4e775cef238e633633f304d0598b76eb70dcc1c725696d68ff1d7457`. `output/van-hanh/VH12/amend.log`, `propose.png`, `approve.png` và `verify.png`.
+- Lùi bằng bản sao VH11 cách ly, giữ DB mới và đối chiếu các lệnh bị rút, không cho bản cũ phát lại phiếu. Chưa đối chiếu thực địa. VH13 thêm phiên bản địa bàn, VH14 giữ tài sản đến khi đối chiếu, VH17 mở rộng báo cáo.

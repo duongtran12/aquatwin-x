@@ -82,6 +82,15 @@ def document_access(db, store, key):
         raise HTTPException(403, "Internal")
 
 
+def validity(db,row):
+    data=json.loads(db.execute("SELECT payload FROM operation_cases WHERE id=?",(row["case_id"],)).fetchone()[0])
+    rev=row["revision"]
+    approved=[a for a in data.get("amendments",[]) if a["decision"]=="approve"]
+    return {"withdrawn":rev<=data.get("withdrawn_through",0),"suspended":bool(data.get("stop_review")),
+            "replaced_by":next((a["version"] for a in approved if a["proposal"]["revision"]==rev),None),
+            "replaces":next((a["proposal"]["revision"] for a in approved if a["version"]==rev),None)}
+
+
 def catalog(store, key):
     with store.transaction(True) as db:
         document_access(db, store, key)
@@ -92,7 +101,7 @@ def catalog(store, key):
         ):
             capture(db, json.loads(row[0]))
         return [
-            dict(row, title=TITLES[row["kind"]])
+            dict(row, title=TITLES[row["kind"]],**validity(db,row))
             for row in db.execute(
                 "SELECT id,case_id,revision,kind,state,issued,sha FROM documents WHERE case_id=? ORDER BY revision DESC,kind",
                 (key,),
@@ -117,6 +126,7 @@ def read(store, identifier, metadata):
         if metadata:
             return dict(
                 id=identifier,
+                **validity(db,row),
                 case_id=row["case_id"],
                 kind=row["kind"],
                 revision=row["revision"],
@@ -411,7 +421,21 @@ def render(row, c, s, geo, photos):
         + " – "
         + dt(c.get("extended_until", c["planned_end"] // 60) * 60)
     )
+    if c.get("stop_review"):
+        title("TẠM DỪNG · chờ đối chiếu hiện trạng")
     if not public:
+        for a in c.get("amendments",[]):
+            if a["decision"]!="approve":
+                continue
+            p=a["proposal"]
+            title(f"Phụ lục đính chính v{a['version']} · bản gốc v{p['revision']}")
+            table([["Người lập","Căn cứ và nội dung","Duyệt"],
+                   [p["by"],p["reason"]+" · "+p["evidence"],a["review"]["by"]]], [105,300,105])
+            if p["reading"]:
+                title(f"{p['asset']} · {p['previous']} → {p['pressure_m']} m · " +
+                      ("có nước" if p["supplied"] else "không có nước"))
+        if c.get("followup"):
+            title("Kết luận cần kiểm tra lại")
         approved = next(
             (
                 e["request"]["operator"]

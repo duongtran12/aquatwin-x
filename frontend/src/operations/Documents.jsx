@@ -137,6 +137,9 @@ export default function Documents({ c, t, task }) {
             ))}
           </select>
         </label>
+        {(doc?.withdrawn||doc?.suspended)&&<b role="alert">{t("Hết hiệu lực thao tác · chỉ tra cứu","Not valid for work · reference only")}</b>}
+        {[doc?.replaces,doc?.replaced_by].map((rev,i)=>rev&&<button key={rev} onClick={()=>pick(rows.find(r=>r.kind===doc.kind&&r.revision===rev)?.id||id)}>
+          {i?t("Bản thay thế","Replacement"):t("Bản gốc","Original")} · v{rev}</button>)}
         {doc && (
           <p>
             {new Date(doc.issued).toLocaleString()} · {doc.id.slice(0, 8)}{" "}

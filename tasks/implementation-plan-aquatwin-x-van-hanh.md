@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 11/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 12/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -107,7 +107,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi mô phỏng hỏng AI và WNTR vẫn ghi được chuyển tin, không tự vào “Đã xong”. Hai người ngoài phạm vi không xem được ghi chú. Đầu mối ngoài hệ thống phải có căn cứ tiếp nhận riêng.
 
-- [ ] **VH12 · Hoãn, hủy và đính chính** — Sau VH05, VH06, VH09 · FR04, FR17, FR18.
+- [x] [Bàn giao](vh12-handoff.md) **VH12 · Hoãn, hủy và đính chính** — Sau VH05, VH06, VH09 · FR04, FR17, FR18.
 
   Thêm lệnh có phiên bản trong `workflow.py`, `shift.py`, `documents.py`. Phân biệt đã có sự kiện thực hiện, đã ghi nhận chưa thi công và chưa rõ tình trạng. Thêm phụ lục đính chính sau chốt có người duyệt khác người lập.
 

@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift, investigations, surveys, point_work, referrals
+from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -361,6 +361,11 @@ def list_photos(key: str, store=Depends(operations)):
 def get_photo(key: str, image_id: str, thumbnail: bool=False, store=Depends(operations)):
     return Response(evidence.images(store,key,image_id,thumbnail),media_type="image/jpeg",
                     headers={"Cache-Control":"private, no-store"})
+
+
+@router.post("/cases/{key}/changes")
+def amend_case(key:str,body:amend.Change,store=Depends(operations)):
+    return amend.change(store,key,body)
 
 
 @router.post("/cases/{key}/decision")
