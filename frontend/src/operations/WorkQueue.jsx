@@ -20,6 +20,10 @@ import "./shift.css";
 export function taskNames(t) {
   return {
     ...labels(t),
+    investigation:t("Tin nghi rò","Possible leak"),
+    unlocated:t("Bổ sung vị trí","Gather location clues"),
+    investigating:t("Xác minh khu vực","Check area"),
+    escalated:t("Xem lại tin quá hẹn","Review overdue report"),
     verify: t("Xác minh nghi rò", "Verify possible leak"),
     monitoring: t("Kiểm tra lại tín hiệu", "Check readings again"),
     false_alarm: t("Đã đóng báo nhầm", "False alarm closed"),
@@ -135,7 +139,7 @@ export function Emergency({ t, onClose }) {
   );
 }
 
-export default function WorkQueue({ role, t, start, alerts, open, run, refresh }) {
+export default function WorkQueue({ go, role, t, start, alerts, open, run, refresh }) {
   const engineer = ["local", "engineer"].includes(role);
   const key = "ct-list-" + role;
   const defaults = {
@@ -209,6 +213,7 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
     };
   }, [f, retry, refresh, role]);
   const enter = (item) => {
+    if (item.source === "investigation") return go(item.id);
     if (item.detail || (item.source === "alert" && !engineer)) {
       show(item.detail || { alert: item });
       requestAnimationFrame(() => document.getElementById("queue-detail")?.focus());
@@ -270,7 +275,7 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
             onChange={(e) => change({ kind: e.target.value })}
           >
             <option value="">{t("Mọi loại việc", "All types")}</option>
-            {["alert", "leak", "maintenance", "returned", "emergency"].map((k) => (
+            {["alert", "investigation", "leak", "maintenance", "returned", "emergency"].map((k) => (
               <option key={k} value={k}>
                 {names[k]}
               </option>
@@ -451,6 +456,14 @@ export default function WorkQueue({ role, t, start, alerts, open, run, refresh }
                   "Chọn tuyến và kiểm tra phạm vi dừng nước.",
                   "Select a pipe and check service impact.",
                 )}
+              </div>
+              <ArrowUpRight />
+            </button>
+            <button onClick={() => go("new")}>
+              <RadioTower />
+              <div>
+                <b>{t("Tiếp nhận nghi rò","Report a possible leak")}</b>
+                {t("Chưa xác định đoạn ống.","Pipe not yet identified.")}
               </div>
               <ArrowUpRight />
             </button>

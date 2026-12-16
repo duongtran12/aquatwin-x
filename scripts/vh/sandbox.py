@@ -69,6 +69,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("run", help="unique child folder of output/van-hanh")
     parser.add_argument("--upgrade", action="store_true")
+    parser.add_argument("--blind", action="store_true")
     args = parser.parse_args()
     base = (ROOT / "output/van-hanh").resolve()
     work = (base / args.run / "web").resolve()
@@ -91,6 +92,8 @@ if __name__ == "__main__":
         AQUATWIN_ORIGIN=URL,
         AWS_EC2_METADATA_DISABLED="true",
     )
+    if args.blind:
+        os.environ["AQUATWIN_BLIND"] = "1"
     import uvicorn
     from pilot import app
     from starlette.staticfiles import StaticFiles

@@ -11,7 +11,7 @@ from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
-from backend.app.services import field, shift
+from backend.app.services import field, shift, investigations
 from backend.app.services import reports, documents, assistant
 from backend.app.access import attributed, visible, person, current, require_role
 from fastapi.responses import StreamingResponse
@@ -28,6 +28,29 @@ router = APIRouter(tags=["L-Town operations"])
 
 def operations(history=Depends(get_history_store), service=Depends(get_aquatwin_service)):
     return Operations(history, service)
+
+
+@router.post("/investigations")
+def take_report(body: investigations.Intake, store=Depends(operations)):
+    return investigations.create(store,body)
+
+
+@router.get("/investigations")
+def open_reports(store=Depends(operations)):
+    with store.transaction() as db:
+        return [{k:item[k] for k in ("id","location","created_at","state","owner")}
+                for item in investigations.listing(db) if item["state"] in ("unlocated","investigating")]
+
+
+@router.get("/investigations/{key}")
+def report_detail(key:str,store=Depends(operations)):
+    with store.transaction() as db:
+        return investigations.read(db,key)
+
+
+@router.post("/investigations/{key}")
+def update_report(key:str,body:investigations.Update,store=Depends(operations)):
+    return investigations.update(store,key,body)
 
 
 @router.get("/work-items/review")
@@ -306,6 +329,9 @@ def export_report(key: str, revision: int, format: str="json", store=Depends(ope
 
 
 def example_reader():
+    import os
+    if os.getenv("AQUATWIN_BLIND") == "1":
+        raise HTTPException(403,"Đang thử mù. Tạm ẩn ca có đáp án.")
     path = DATA / "ltown-examples.db"
     if not path.is_file():
         raise HTTPException(503, "Chưa dựng ca mẫu / Examples not installed")

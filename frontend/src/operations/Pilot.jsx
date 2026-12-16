@@ -252,7 +252,7 @@ export function Tools({ t, record }) {
                   </label>
                   <label>
                     {t("Mã ống", "Pipe")}
-                    <input name="pipe" placeholder="p257" />
+                    <input name="pipe" placeholder="p123" />
                   </label>
                 </>
               )}

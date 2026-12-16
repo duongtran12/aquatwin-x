@@ -216,7 +216,7 @@ export default function Insights({ t }) {
         </label>
         <label>
           {t("Mã ống", "Pipe")}
-          <input {...bind("pipe")} placeholder="p257" />
+          <input {...bind("pipe")} placeholder="p123" />
         </label>
         <label>
           {t("Từ ngày", "From")}

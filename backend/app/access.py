@@ -87,6 +87,7 @@ async def identify(request: Request):
         "decision",
         "observe",
         "coordinate_shift",
+        "update_report",
         "explain_case",
         "mark_read",
         "attach_photo",

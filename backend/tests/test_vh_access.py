@@ -1,3 +1,4 @@
+# ruff: noqa: F811 - api is injected by pytest
 """Check the same HTTP routes used by the pilot with explicit identities."""
 
 from contextlib import contextmanager

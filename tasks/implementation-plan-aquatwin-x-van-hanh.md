@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 2/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 3/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -51,7 +51,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi chạy migration hai lần không lặp dữ liệu, người ngoài phạm vi không đọc được ghi chú qua danh sách, API, trợ lý, QR hoặc tệp. Vô hiệu tài khoản có hiệu lực cả khi làm mới. Đã thử quay lui trên bản sao.
 
-- [ ] **VH03 · Nhận tin chưa biết vị trí** — Sau VH02 · FR01, FR20.
+- [x] [Bàn giao](vh03-handoff.md) **VH03 · Nhận tin chưa biết vị trí** — Sau VH02 · FR01, FR20.
 
   Đổi `Replay.jsx`, `WorkQueue.jsx`, `WorkCase.jsx`, `replay.py` và API. Mặc định chưa kết luận, ẩn đáp án ở chế độ thử mù. Thêm tin thủ công, liên kết nguồn, kiểm tra tin trùng, giao điều phối, hẹn lại, báo nhầm và mở lại có lý do.
 

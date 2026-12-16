@@ -42,6 +42,8 @@ class Operations:
                 PRIMARY KEY(run_id,phase,seconds))""")
             from .work_audit import migrate
             migrate(db)
+            from .investigations import initialize
+            initialize(db)
 
     @contextmanager
     def transaction(self, write=False):
@@ -148,6 +150,8 @@ class Operations:
     def verify(self, key, body):
         with self.transaction(True) as db:
             alert = self.get(db, key, replay=True)
+            if alert.get("investigation_id"):
+                raise HTTPException(409, "Hãy xử lý trong tin đang xác minh")
             if alert.get("detected_at") is None:
                 raise HTTPException(409, "No alert to verify")
             if alert["status"] in ("confirmed", "false_alarm"):

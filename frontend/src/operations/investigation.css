@@ -1,0 +1,9 @@
+.inquiry-layout, .inquiry-pair { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start }
+.inquiry { display:grid;gap:14px;min-width:0;overflow-wrap:anywhere;width:100%;max-width:820px }
+.inquiry article {border-left:3px solid #11827b;padding:4px 12px}
+.inquiry p {margin:0;line-height:1.55}
+.inquiry label {display:grid;min-width:0;gap:6px}
+.inquiry input,.inquiry select,.inquiry textarea {box-sizing:border-box;width:100%;min-width:0;min-height:44px}
+.inquiry textarea {min-height:80px;font:inherit;padding:10px;border:1px solid #abc3cf;border-radius:6px;resize:vertical}
+.inquiry small {font-weight:400}
+@media(max-width:900px){.inquiry-layout,.inquiry-pair{grid-template-columns:minmax(0,1fr)}}

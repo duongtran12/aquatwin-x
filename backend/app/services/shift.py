@@ -175,7 +175,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             mine = mine and person == identity.get()
         tab = "done" if closed else "mine" if mine else "waiting"
         key = c["id"]
-        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC"}[source]+"-"+key[:6].upper()
+        code = {"leak":"SC", "maintenance":"BT", "alert":"CB", "emergency":"KC","investigation":"XM"}[source]+"-"+key[:6].upper()
         time = c.get("updated_at") or c.get("verified_at") or c["created_at"]
         due_at = datetime.fromisoformat(due) if due else None
         overdue = not closed and due_at is not None and due_at < stamp
@@ -196,9 +196,11 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                     return
         if kind and kind != (task if kind == "returned" else source):
             return
-        if query.strip().casefold() not in " ".join([code,key,c.get("pipe_id",""),person,task]).casefold():
+        if query.strip().casefold() not in " ".join([code,key,c.get("pipe_id",""),person,task,c.get("location","")]).casefold():
             return
-        if source == "alert":
+        if source == "investigation":
+            url = "?investigation="+key
+        elif source == "alert":
             url = "?alert="+key
         elif source == "emergency":
             url = "?emergency="+key
@@ -230,9 +232,19 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                 add(c,c["type"],task,owner,dispatch.get("due") if task == "accept" else None,person=person)
                 if c.get("notice_due") and owner and task != "replan":
                     add(c,c["type"],"notice","lead",suffix="-notice")
+        from .investigations import listing
+        for item in listing(db):
+            if item["state"] == "dismissed":
+                add(item, "investigation", "false_alarm", None, person=item["owner"])
+                continue
+            if item["state"] == "verified":
+                continue
+            add(item, "investigation", item["state"], "engineer", item["due"], person=item["owner"])
+            if (role == "lead" and item["due"] and datetime.fromisoformat(item["due"]) <= stamp):
+                add(item, "investigation", "escalated", "lead", item["due"], "-due", item["owner"])
         for row in db.execute("SELECT payload FROM operation_replays"):
             r = json.loads(row[0])
-            if not signal_visible(r) or r.get("detected_at") is None or r.get("case_id"):
+            if not signal_visible(r) or r.get("investigation_id") or r.get("detected_at") is None or r.get("case_id"):
                 continue
             v = r.get("verification") or {}
             status = r["status"]

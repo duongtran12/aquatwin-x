@@ -1,0 +1,7 @@
+# VH03 · Nhận tin nghi rò chưa xác định ống và theo dõi qua từng lượt
+
+Đầu vào ae23aa9. FR01 và phần tiếp nhận FR20, T02. Thay lựa chọn xác nhận sẵn bằng lập tin chưa kết luận, liên kết tín hiệu hoặc tin người dân, tuần tra. Kiểm tra nguồn trùng, chặn ghi lặp, hẹn lại và chuyển quá hạn sang trưởng ca xem xét. Bổ sung lý do báo nhầm, mở lại và nhật ký. QR thông báo của người xem mở tài liệu theo quyền thay vì yêu cầu cả hồ sơ. Giờ hẹn gợi ý 30 phút chỉ dành cho diễn tập.
+
+- Hai bài API mới ban đầu trả 404. Sau sửa `python -m pytest -q backend/tests` đạt 87, một cảnh báo Starlette. `npm --prefix frontend test` đạt 33, build pilot đạt. Bài API chủ động làm lỗi đầu vào AI, kiểm ghi tin thủ công, hẹn thiếu giờ, hai lượt gửi, trùng nguồn, đổi vai, theo dõi sau hạn và chặn lối xác nhận cũ khi tin đã liên kết.
+- Build như VH01 sang thư mục VH03. `python scripts/vh/sandbox.py VH03 --blind` với dữ liệu thử mới, `node ../../../scripts/vh/intake.cjs` từ output/van-hanh/VH03 kiểm ở Edge 390×844 (thủ công) và 1440×900 (phát tín hiệu). Cả hai lưu, tải lại, bổ sung n350 rồi mở qua hàng việc thành công. Ảnh intake-*.png, follow-up-*.png và intake.log ở cùng thư mục. Thử mù dùng AQUATWIN_BLIND=1 khóa nguồn ví dụ, phải dùng dữ liệu tách riêng chưa có ca lộ đáp án.
+- SQLite thêm investigations, investigation_sources và investigation_commands. Khi lùi giữ bản mới để đối chiếu, không dùng mã cũ xử lý tín hiệu đã liên kết. Chưa thử với người thật, chưa đưa lên EC2. VH04 mở rộng tin có manh mối thành nhiều lượt khảo sát, VH05 nối bước xác minh sang phiếu sửa.

@@ -1,10 +1,8 @@
-import { Identity } from "./Access";
-import { localISO, dateText } from "./time";
+import { Intake } from "./Investigation";
+import { dateText } from "./time";
 import React, { useState, useEffect } from "react";
-import { Play, Pause, RotateCcw, RadioTower, ShieldCheck, Activity, TriangleAlert } from "lucide-react";
+import { Play, Pause, RotateCcw, RadioTower, Activity, TriangleAlert } from "lucide-react";
 import { send, clock } from "./common";
-import { PipeField } from "./Ticket";
-import NetworkDiagram from "./NetworkDiagram";
 import { request } from "../api/client";
 
 function Trace({ samples, channel, count, threshold, title, unit, scale = 1 }) {
@@ -55,7 +53,7 @@ function Trace({ samples, channel, count, threshold, title, unit, scale = 1 }) {
   );
 }
 
-export default function Replay({ geo, t, open, manual, resume }) {
+export default function Replay({ go, t, open, manual, resume }) {
   const [mode, modeChange] = useState("exercise"),
     [speed, rate] = useState(2);
   const [r, set] = useState(null),
@@ -63,10 +61,6 @@ export default function Replay({ geo, t, open, manual, resume }) {
     [busy, wait] = useState(false);
   const [error, fail] = useState(""),
     [channel, watch] = useState(0);
-  const [decision, decide] = useState("confirmed"),
-    user=React.useContext(Identity), [operator, who] = useState(user),
-    [note, reason] = useState(""),
-    [pipe, choose] = useState("");
   const last = r?.samples.at(-1);
   const alerted = r?.detected_at != null,
     end = r && r.samples.length >= r.count;
@@ -108,9 +102,6 @@ export default function Replay({ geo, t, open, manual, resume }) {
     act(async () => {
       play(false);
       set(null);
-      choose("");
-      reason("");
-      decide("confirmed");
       const next = await send("replays", { mode });
       window.history.replaceState(null, "", "?alert=" + next.id);
       set(next);
@@ -130,31 +121,6 @@ export default function Replay({ geo, t, open, manual, resume }) {
     );
     return () => clearTimeout(timeout);
   }, [playing, r, busy, speed]);
-  function verify(e) {
-    e.preventDefault();
-    play(false);
-    act(async () => {
-      if (
-        decision === "confirmed" &&
-        !geo.links.some((link) => link.type === "pipe" && link.id === pipe)
-      )
-        throw new Error(t("Chọn đúng mã ống L-Town.", "Choose a valid L-Town pipe."));
-      if (
-        decision === "false_alarm" &&
-        !window.confirm(t("Đóng cảnh báo này là báo nhầm?", "Close this as a false alarm?"))
-      )
-        return;
-      const saved = await send("alerts/" + r.id + "/verification", {
-        operator,
-        note,
-        due: decision === "monitoring" ? localISO(e.target.elements.due.value) : null,
-        decision,
-        pipe_id: decision === "confirmed" ? pipe : null,
-      });
-      if (decision === "confirmed") open(saved);
-      else set(saved);
-    });
-  }
   return (
     <div className="stack">
       {error && <div role="alert">{error}</div>}
@@ -286,8 +252,8 @@ export default function Replay({ geo, t, open, manual, resume }) {
               </p>
               <p>
                 {t(
-                  "Khi có cảnh báo, kỹ sư kiểm tra và nhập mã ống đã xác minh.",
-                  "When alerted, verify the pipe and enter its ID.",
+                  "Khi có cảnh báo, lưu tin để tìm thêm căn cứ về khu vực cần kiểm tra.",
+                  "Save the alert and gather location clues.",
                 )}
               </p>
             </div>
@@ -327,70 +293,13 @@ export default function Replay({ geo, t, open, manual, resume }) {
                 {r.verification.due && "· " + dateText(r.verification.due, true) + " UTC+7"}
               </p>
             )}
-            {alerted && !closed ? (
-              <form onSubmit={verify} className="block">
-                <small>
-                  {t(
-                    "Chỉ xác nhận khi đã có thông tin hiện trường. Cảnh báo chưa xác định ống.",
-                    "Confirm only with field evidence. This alert does not identify a pipe.",
-                  )}
-                </small>
-                <select
-                  aria-label={t("Kết luận", "Decision")}
-                  value={decision}
-                  onChange={(e) => decide(e.target.value)}
-                >
-                  <option value="confirmed">{t("Xác nhận rò", "Confirm leak")}</option>
-                  <option value="monitoring">{t("Tiếp tục theo dõi", "Monitor")}</option>
-                  <option value="false_alarm">{t("Báo nhầm", "False alarm")}</option>
-                </select>
-                {decision === "monitoring" && (
-                  <label>
-                    {t("Hẹn kiểm tra lại (UTC+7)", "Follow-up (UTC+7)")}
-                    <input type="datetime-local" name="due" required />
-                  </label>
-                )}
-                {decision === "confirmed" && <PipeField geo={geo} value={pipe} change={choose} t={t} />}
-                <label>
-                  {t("Người xác minh", "Verified by")}
-                  <input
-                    required
-                    maxLength={100}
-                    readOnly={!!user} value={operator}
-                    onChange={(e) => who(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {t("Ghi nhận xác minh", "Verification note")}
-                  <input
-                    required
-                    maxLength={500}
-                    value={note}
-                    onChange={(e) => reason(e.target.value)}
-                  />
-                </label>
-                <button className="primary" disabled={busy || playing}>
-                  <ShieldCheck />
-                  {decision === "confirmed"
-                    ? t("Xác minh và lập phiếu", "Verify and create case")
-                    : t("Lưu kết luận", "Save decision")}
-                </button>
-              </form>
-            ) : (
-              <p className="block muted">
-                {t(
-                  "Điểm dự đoán chỉ báo nghi rò. Mã ống do kỹ sư xác minh.",
-                  "The score flags anomalies. An engineer identifies the pipe.",
-                )}
-              </p>
-            )}
+            {alerted && !closed && (r.investigation_id ?
+              <button className="primary" onClick={()=>go(r.investigation_id)}>{t("Mở tin đang theo dõi","Open investigation")}</button>
+              : <Intake key={r.id} t={t} go={go} signal={r}/>)}
           </section>
-          {manual}
+          {!alerted && manual}
         </div>
       </div>
-      {alerted && !closed && decision === "confirmed" && (
-        <NetworkDiagram searchable={false} geo={geo} t={t} pipe={pipe} onPipe={choose} />
-      )}
     </div>
   );
 }

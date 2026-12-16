@@ -23,6 +23,7 @@ import { labels, draft, formData, caseCode, clock } from "./common";
 import Ticket from "./Ticket";
 import { Archive } from "./Archive";
 import { Role, SignOut } from "./Access";
+import { Investigation } from "./Investigation";
 import Replay from "./Replay";
 import { Examples } from "./Guide";
 import {Live,Tools} from "./Pilot";
@@ -71,7 +72,7 @@ export default function OperationsApp() {
   const [urgent, setUrgent] = useState(false),
     [refresh, update] = useState(0);
   const [page, route] = useState(
-      requested.get("page") === "guide" ? "guide" : requested.get("page") === "map"
+      requested.has("investigation") ? "investigation" : requested.get("page") === "guide" ? "guide" : requested.get("page") === "map"
         ? "map"
         : requested.get("page") === "history"
           ? "history"
@@ -98,6 +99,11 @@ export default function OperationsApp() {
     [busy, wait] = useState(""),
     [reload, retry] = useState(0);
   const names = labels(t);
+  function go(id) {
+    if (page !== "investigation" && nav("investigation") === false) return;
+    window.history.replaceState(null, "", "?investigation=" + encodeURIComponent(id));
+    update(n => n + 1);
+  }
   function nav(target, c = null, alertId = null) {
     if (
       !c &&
@@ -179,7 +185,13 @@ export default function OperationsApp() {
         if (!id) throw err;
         return { elements: null };
       }),
-      qr ? request("/api/documents/"+encodeURIComponent(qr)+"?metadata=true").then(d=>request("/api/cases/"+d.case_id)):id ? request("/api/cases/" + encodeURIComponent(id)) : null,
+      qr ? request("/api/documents/"+encodeURIComponent(qr)+"?metadata=true").then(d=>{
+        if(role==="viewer" && d.kind==="TB"){
+          location.replace("/api/documents/"+encodeURIComponent(qr));
+          return null;
+        }
+        return request("/api/cases/"+d.case_id);
+      }):id ? request("/api/cases/" + encodeURIComponent(id)) : null,
     ])
       .then(([net, c]) => {
         if (alive) {
@@ -233,6 +245,7 @@ export default function OperationsApp() {
   const modes = {
     home: t("Việc trong ca", "Shift work"),
     map: t("Bản đồ", "Map"),
+    investigation: t("Xác minh nghi rò", "Leak investigation"),
     alerts: t("Cảnh báo", "Alerts"),
     ticket: t("Phiếu công việc", "Work case"),
     history: t("Hồ sơ", "Cases"),
@@ -459,6 +472,7 @@ export default function OperationsApp() {
           {page === "home" && !requested.has("case") && (
             <WorkQueue
               {...{ role, t, start, open, run, refresh }}
+              go={go}
               alerts={(id) => nav("alerts", null, id)}
             />
           )}
@@ -470,8 +484,9 @@ export default function OperationsApp() {
             if (nav("ticket") === false) return;
             fill({...formData(c),request_id:crypto.randomUUID()});
           } : null} />}
-          {geo && engineer && page === "alerts" && (
-            <Replay {...{ geo, t, open, manual }} resume={location.search.includes("alert=")} />
+          {page==="investigation" && <Investigation key={requested.get("investigation")} id={requested.get("investigation")} {...{go,t,role,geo,open}}/>}
+          {engineer && page === "alerts" && (
+            <Replay {...{ go, t, open, manual }} resume={location.search.includes("alert=")} />
           )}
           {current &&
             (record && !editing ? (

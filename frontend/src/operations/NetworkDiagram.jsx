@@ -250,7 +250,7 @@ export default function NetworkDiagram({
         {searchable ? (
           <Lookup
             label={t("Tìm ống trên bản đồ", "Find pipe on map")}
-            hint={t("Tìm ống, ví dụ p257…", "Find pipe, e.g. p257…")}
+            hint={t("Tìm ống, ví dụ p123…", "Find pipe, e.g. p123…")}
             items={pipes}
             value={detail}
             onPick={choose}

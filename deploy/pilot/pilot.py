@@ -27,6 +27,7 @@ GROUPS = {
     "emergencies",
     "work-items",
     "alerts",
+    "investigations",
     "examples",
     "insights",
     "replays",

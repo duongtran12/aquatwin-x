@@ -42,7 +42,7 @@ export function Archive({ items, open, t, Records }) {
           {t("Mã ca, ống hoặc giờ", "Case, pipe or time")}
           <input
             type="search"
-            placeholder={t("Ví dụ p257…", "e.g. p257…")}
+            placeholder={t("Ví dụ p123…", "e.g. p123…")}
             value={query}
             onChange={(e) => filter(e.target.value)}
           />
