@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ ban đầu · 0/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 1/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -39,7 +39,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
 ### Mốc 1 · Hai ca hoàn chỉnh trên L-Town
 
-- [ ] **VH01 · Tái hiện và đóng băng dữ liệu kiểm thử** — Khởi đầu. Bao phủ cả 19 phát hiện.
+- [x] [Bàn giao](vh01-handoff.md) **VH01 · Tái hiện và đóng băng dữ liệu kiểm thử** — Khởi đầu. Bao phủ cả 19 phát hiện.
 
   Tạo bản thử với hai kỹ sư, một trưởng ca, hai nhân viên và người xem. Chuẩn bị dữ liệu trước nâng cấp, p123 hai cấu hình, p257 giấu đáp án, thẻ gợi ý tách khỏi giao diện. Chụp số lượng bản ghi, mã băm PDF và trạng thái tài khoản. Mở rộng các ca liên quan trong `backend/tests`, `simulation/tests` và kịch bản pilot.
 

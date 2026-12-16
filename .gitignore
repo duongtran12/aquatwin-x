@@ -38,3 +38,4 @@ data/valves/*
 optimization/outputs/*
 !optimization/outputs/.gitkeep
 
+/output/van-hanh/
