@@ -59,10 +59,11 @@ export default function Inbox({ t, role, open, revision, survey }) {
     )
       return;
     try {
-      const c = item.survey_id ? null : await request("/api/cases/" + item.case_id);
+      const c = item.revoked || item.survey_id ? null : await request("/api/cases/" + item.case_id);
       await send("inbox/" + item.id + "/read", {});
       reload((n) => n + 1);
       toggle(false);
+      if(item.revoked) return;
       if(item.survey_id) survey(item.survey_id);
       else open(c);
     } catch (e) {
@@ -112,7 +113,7 @@ export default function Inbox({ t, role, open, revision, survey }) {
                   {r.latest}
                 </small>
               )}
-              {r.delivery && <small>SNS · {r.delivery}</small>}
+              {r.delivery && <small> {r.delivery}</small>}
             </button>
           ))}
         </section>

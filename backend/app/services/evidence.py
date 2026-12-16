@@ -89,7 +89,7 @@ def attach(store, key, event, checksum, kind, content):
         for row in prior:
             if row["sha"] == sha:
                 return {"id": row["id"]}
-        if case["state"] != "active" or case.get("handoff") or entry["action"] == "close":
+        if case["state"] != "active" or case.get("handoff") or case.get("hold") or entry["action"] == "close":
             raise HTTPException(409, "Hồ sơ đã khóa / Locked")
         if len(prior) >= 3:
             raise HTTPException(409, "Tối đa ba ảnh / Photo limit reached")
@@ -167,6 +167,22 @@ def changed(db, case):
         notify(db, case, role, task, stamp)
     if case.get("handoff"):
         notify(db, case, role, "receive", stamp)
+    change = (case.get("coordination") or [{}])[-1]
+    if change.get("revision")==case["revision"]-1 and change.get("action") in ("hold","recall","release","decline"):
+        for target in {"lead", role}:
+            if target:
+                notify(db,case,target,change["action"],stamp)
+    if change.get("revision")==case["revision"]-1:
+        if change["action"]=="hold":
+            notify(db,case,"field","hold",stamp)
+        previous=change.get("previous")
+        if previous and (directory.get() or {}).get(previous)=="field" and previous not in {
+            (case.get(k) or {}).get("assignee_id") for k in ("dispatch","handoff")
+        }:
+            token=f"{case['id']}-{case['revision']}-field-revoked"
+            db.execute("INSERT OR IGNORE INTO inbox VALUES(?,?,?,?,?,?,NULL)",
+                       (token,case["id"],case["revision"],"field","revoked",stamp))
+            db.execute("INSERT OR IGNORE INTO recipients VALUES(?,?,'inbox')",(token,previous))
     if case.get("notice_due"):
         notify(db, case, "lead", "notice", stamp)
     last = (case.get("field") or [None])[-1]
@@ -204,7 +220,15 @@ def inbox(store):
                FROM recipients p JOIN inbox i ON i.id=p.message JOIN operation_cases c ON c.id=i.case_id
                LEFT JOIN receipts r ON r.message=p.message AND r.username=p.username
                WHERE p.username=? AND i.role=? ORDER BY i.created DESC LIMIT 100""",(person.get(),role))
-            return [{k:r[k] for k in r.keys() if k!="payload"} for r in rows if visible(json.loads(r["payload"]))]
+            from backend.app.access import same_unit
+            messages=[]
+            for r in rows:
+                item=json.loads(r["payload"])
+                if r["task"]=="revoked" and same_unit(item):
+                    messages.append(dict(revoked=True,**{k:r[k] for k in ("id","task","role","created","seen","case_id","type")}))
+                elif visible(item):
+                    messages.append({k:r[k] for k in r.keys() if k!="payload"})
+            return messages
         rows = db.execute(
             """
             SELECT i.*, c.revision AS latest, json_extract(c.payload,'$.pipe_id') AS pipe,
@@ -221,10 +245,11 @@ def mark_read(store, message):
     role = current.get()
     with store.transaction(True) as db:
         if person.get():
-            row=db.execute("SELECT case_id FROM inbox JOIN recipients ON id=message WHERE id=? AND username=? AND role=?",(message,person.get(),role)).fetchone()
+            row=db.execute("SELECT case_id,task FROM inbox JOIN recipients ON id=message WHERE id=? AND username=? AND role=?",(message,person.get(),role)).fetchone()
             if not row:
                 raise HTTPException(404,"Message")
-            store.get(db,row[0])
+            if row[1]!="revoked":
+                store.get(db,row[0])
             db.execute("INSERT OR IGNORE INTO receipts VALUES(?,?,?)",(message,person.get(),datetime.now(timezone.utc).isoformat()))
             return {"read":True}
         updated = db.execute(

@@ -16,6 +16,7 @@ import Guide from "./Guide";
 
 function step(c) {
   if (c.state === "closed") return ["viewer", "closed", "impact"];
+  if (c.hold) return ["lead","hold","dispatch"];
   if (c.needs_reconciliation) return ["engineer", "reconcile", "dispatch"];
   if (c.state === "pending") return ["lead", "review", "review"];
   if (c.work) {
@@ -37,7 +38,7 @@ export default function WorkCase(props) {
   const [owner, task, stage] = step(c);
   const isLead = ["local", "lead"].includes(role);
   const mine = role === "local" || owner === role;
-  const defaultTab = c.handoff ? "receive" : c.notice_due && isLead ? "notice" : stage;
+  const defaultTab = c.handoff ? "receive" : !c.hold && c.notice_due && isLead ? "notice" : stage;
   const [tab, set] = useState(defaultTab);
   const [preview, view] = useState(null);
   const [changed] = useState(() => Number(sessionStorage.getItem("seen:" + c.id) || 0));
@@ -45,7 +46,7 @@ export default function WorkCase(props) {
     sessionStorage.setItem("seen:" + c.id, String(c.revision));
   }, [c.id, c.revision]);
   const work = c.work,
-    locked = !!c.handoff,
+    locked = !!(c.handoff || c.hold),
     closed = c.state === "closed";
   const user=React.useContext(Identity);
   const unsent = !!localStorage.getItem("field:" + (user?user+":":"") + c.id);
@@ -72,9 +73,9 @@ export default function WorkCase(props) {
     ["notice", t("Thông báo", "Notice"), work],
     ["exports", t("Hồ sơ ca", "Case files"), true],
     ["transfer", t("Giao ca", "Transfer shift"), canTransfer],
-    ["receive", t("Nhận ca", "Receive shift"), locked],
+    ["receive", t("Nhận ca", "Receive shift"), c.handoff],
   ].filter((row) => row[2]);
-  const next = locked ? "receive" : defaultTab === "notice" ? "notice" : task;
+  const next = c.handoff ? "receive" : defaultTab === "notice" ? "notice" : task;
   const focusReview =
     tab === "impact" && !preview && mine && !locked && c.state === "simulated" && !picked?.reason;
   const kind =
@@ -117,7 +118,7 @@ export default function WorkCase(props) {
               ? t("Đã chốt · Chỉ đọc", "Closed · Read only")
               : names[defaultTab === "notice" ? "lead" : owner] + " · " + names[next]}
           </b>
-          {locked && " · " + c.handoff.operator + " → " + c.handoff.recipient}
+          {c.handoff && " · " + c.handoff.operator + " → " + c.handoff.recipient}
           {c.state === "returned" && " · " + c.decisions.at(-1).request.reason}
           {c.dispatch && " · " + c.dispatch.team + " / " + c.dispatch.recipient}
           {task === "reading" &&
@@ -205,12 +206,15 @@ export default function WorkCase(props) {
       {tab === "review" && <Handover {...props} busy={!!busy || locked} />}
       {tab === "dispatch" && (
         <>
-          {work && <Handover {...props} />}
+          {work && <Handover {...props} busy={busy||locked}/>}
+          {isLead && c.hold && coord("release")}
+          {isLead && !locked && owner==="field" && c.dispatch?.accepted && <details>
+            <summary>{t("Tổ đang làm mất liên lạc","Lost contact with team")}</summary>{coord("hold")}</details>}
           {!locked &&
             ((isLead && work && !c.dispatch?.accepted && c.state === "approved") ||
               (canAct && (task === "accept" || task === "reconcile"))) && (
               <>
-                {canAct && task === "accept" && coord("accept")}
+                {canAct && task === "accept" && <>{coord("accept")}<details><summary>{names.decline}</summary>{coord("decline")}</details></>}
                 {isLead &&
                   work &&
                   c.state === "approved" &&
@@ -258,7 +262,13 @@ export default function WorkCase(props) {
         />
       )}
       {tab === "transfer" && coord("transfer")}
-      {tab === "receive" && (mine ? coord("receive") : <div className="note">{c.handoff.note}</div>)}
+      {tab === "receive" && c.handoff && <>
+        {mine && (!user||user===c.handoff.recipient) ? <>{coord("receive")}
+          <details><summary>{names.decline}</summary>{coord("decline")}</details></> :
+          <div className="note">{t("Đang chờ","Waiting for")} {c.handoff.recipient} · {c.handoff.note}</div>}
+        {isLead && coord("recall")}
+        <ShiftLog c={c} t={t}/>
+      </>}
       {tab === "exports" && (
         <>
           <ShiftLog c={c} t={t} />

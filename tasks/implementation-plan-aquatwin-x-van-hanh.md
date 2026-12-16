@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 5/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 6/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -69,7 +69,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi ghi “?” bị từ chối, đổi p123 sang p257 có lịch sử và xóa hiệu lực kết quả cũ. Hai trình duyệt gửi xác nhận đồng thời chỉ tạo một ca. Thử lại được khi WNTR lỗi mà không mất việc khảo sát.
 
-- [ ] **VH06 · Thu hồi và chuyển người khi mất liên lạc** — Sau VH02, VH04 · FR07, FR08.
+- [x] [Bàn giao](vh06-handoff.md) **VH06 · Thu hồi và chuyển người khi mất liên lạc** — Sau VH02, VH04 · FR07, FR08.
 
   Sửa `shift.py`, `Coordination.jsx`, `WorkCase.jsx`, hàng đợi và hộp tin. Hành động khác nhau cho đổi người trước nhận, bàn giao khi đang làm và thu hồi lượt chờ. Tự điền việc đã ghi từ nhật ký. Trưởng ca phải thấy người cũ, hạn, việc dở và nhập lý do.
 

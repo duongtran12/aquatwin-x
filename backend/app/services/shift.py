@@ -17,7 +17,7 @@ LOCAL = timezone(timedelta(hours=7))
 
 
 class Coordination(Revision):
-    action: Literal["assign", "accept", "transfer", "receive", "notice", "reconcile"]
+    action: Literal["assign", "accept", "transfer", "receive", "notice", "reconcile", "recall", "hold", "release", "decline"]
     event_id: str = Field(min_length=1, max_length=80)
     operator: str = Field(min_length=1, max_length=80)
     note: str = Field(min_length=1, max_length=500)
@@ -66,6 +66,8 @@ def stage(case):
     state = case["state"]
     if state == "closed":
         return None, "closed"
+    if case.get("hold"):
+        return "lead", "hold"
     if case.get("needs_reconciliation"):
         return "engineer", "reconcile"
     if state == "pending":
@@ -95,7 +97,7 @@ def stage(case):
 
 def coordinate(store, key, body):
     action = body.action
-    fixed = {"assign":"lead", "accept":"field", "notice":"lead", "reconcile":"engineer"}
+    fixed = {"recall":"lead", "hold":"lead", "release":"lead", "assign":"lead", "accept":"field", "notice":"lead", "reconcile":"engineer"}
     if action in fixed:
         require_role(fixed[action])
     with store.transaction(True) as db:
@@ -115,7 +117,9 @@ def coordinate(store, key, body):
         work = case.get("work")
         require((work or {}).get("checksum","") == body.checksum, "Phiếu đã thay đổi")
         handoff = case.get("handoff")
-        if handoff:
+        if case.get("hold"):
+            require(action=="release","Cần trưởng ca đối chiếu trước khi tiếp tục")
+        if handoff and action not in ("recall","decline"):
             require(action == "receive" and body.reference == handoff["event_id"], "Đang chờ nhận ca")
         if action in ("assign", "transfer"):
             if directory.get() is not None:
@@ -125,7 +129,10 @@ def coordinate(store, key, body):
             if not body.recipient or not body.due or body.due <= datetime.now(timezone.utc):
                 raise HTTPException(422, "Cần người nhận và hạn nhận trong tương lai")
         entry.update(at=now(), role=role, plan_id=case.get("plan_id"))
-        if action == "assign":
+        if action in ("hold","release","recall","decline"):
+            from .reassignment import transition
+            transition(case,body,entry,owner,task)
+        elif action == "assign":
             require(work and case["state"] in ("approved","active"), "Chưa có phiếu đã duyệt")
             require(body.team, "Cần đội nhận")
             prior = case.get("dispatch")
@@ -133,6 +140,7 @@ def coordinate(store, key, body):
                     "Không giao lại phiếu đang thực hiện")
             if prior:
                 entry["supersedes"] = prior["event_id"]
+                entry["previous"] = prior.get("assignee_id")
             case["dispatch"] = dict(entry)
         elif action == "accept":
             dispatch = case.get("dispatch")
@@ -141,14 +149,18 @@ def coordinate(store, key, body):
             dispatch.update(accepted=entry["at"], accepted_by=body.operator)
         elif action == "transfer":
             require(body.completed and body.exception and body.evidence, "Thiếu nội dung bàn giao")
+            require(not identity.get() or body.recipient!=identity.get(),"Chọn người nhận khác")
             require(task != "accept", "Hãy nhận phiếu trước khi bàn giao ca")
             case["handoff"] = dict(entry)
         elif action == "receive":
             require(handoff and body.operator.casefold() == handoff["recipient"].casefold(),
                     "Kiểm tra người nhận và lượt bàn giao")
             case.pop("handoff")
-            if role == "field" and handoff.get("assignee_id"):
-                case["dispatch"].update(recipient=body.operator,assignee_id=body.operator,accepted_by=body.operator)
+            if role == "field":
+                entry["previous"]=case["dispatch"].get("assignee_id")
+                case["dispatch"].update(recipient=body.operator,accepted_by=body.operator)
+                if handoff.get("assignee_id"):
+                    case["dispatch"]["assignee_id"]=body.operator
             case["shift_holder"] = {"operator": body.operator, "role":role, "at":entry["at"]}
         elif action == "notice":
             require(work and body.channel, "Cần bản duyệt và kênh thông báo")
@@ -228,6 +240,9 @@ def queue(store, bucket, query, kind, day, cursor, limit):
             person = holder.get("operator","") if holder.get("role")==owner else ""
             if shift:
                 add(c,c["type"],"receive",owner,shift["due"],person=shift["recipient"])
+                if role=="lead" and (datetime.fromisoformat(shift["due"])<=stamp or
+                        (directory.get() is not None and shift["recipient"] not in directory.get())):
+                    add(c,c["type"],"recall","lead",shift["due"],"-recall",shift["recipient"])
             else:
                 if owner == "field":
                     person = person or dispatch.get("recipient","")

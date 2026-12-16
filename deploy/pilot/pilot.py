@@ -210,7 +210,7 @@ def team():
             )
             if pilot_role.get() == "admin"
             or (t == unit.get() and (r == pilot_role.get()
-                or (pilot_role.get() in ("engineer", "lead") and r == "field")))
+                or (pilot_role.get()=="lead" and r in ("field","engineer")) or (pilot_role.get()=="engineer" and r=="field")))
         ]
 
 
