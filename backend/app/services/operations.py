@@ -44,6 +44,8 @@ class Operations:
             migrate(db)
             from .zones import initialize as zones_init
             zones_init(db)
+            from .calendar import initialize as calendar_init
+            calendar_init(db)
             from .investigations import initialize
             initialize(db)
 
@@ -95,6 +97,8 @@ class Operations:
         attach(db,case)
         if case.get("proof"):
             case["parameter_sources"]={k:case["proof"]["parameters"] for k in ("area","position_percent","start_time")}
+        from .calendar import write
+        write(db,case)
         case["actor"] = current.get()
         if person.get():
             case.setdefault("author", person.get())

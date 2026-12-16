@@ -1,4 +1,5 @@
 import {Coverage} from "./Zones";
+import Conflicts from "./Conflicts";
 import Amend from "./Amend";
 import {request} from "../api/client";
 import Documents from "./Documents";
@@ -95,6 +96,7 @@ export default function WorkCase(props) {
   if(c.state==="cancelled")return <><button onClick={back}>{t("Việc trong ca","Shift work")}</button><Amend {...props}/><Documents {...{c,t,task}}/></>
   return (
     <>
+      <Conflicts c={c} t={t}/>
       <Amend {...props}/>
       <Documents {...{c,t,task}}/>
       {c.type==="leak"&&<section className="note wrap">

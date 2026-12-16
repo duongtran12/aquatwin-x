@@ -1,0 +1,6 @@
+# VH14 · Giữ tài sản và kiểm tra lịch trong giao dịch
+
+Đầu vào `27cce66` · FR16–17 · T09. Ba bài ban đầu thất bại vì thiếu chỉ mục và không chặn đặt trùng. `calendar.py` khởi tạo `asset_slots` một lần từ ca cũ, cập nhật cùng giao dịch lưu. Dùng [đầu, cuối), lịch UTC riêng với ngày diễn tập. Tra theo tuyến, van, nhánh dự phòng, điểm, vùng và người được giao. Cảnh báo nháp và kiểm tra lại khi duyệt, giao nhận, thao tác, gia hạn và đổi lịch. Chưa rõ hiện trạng giữ tài sản. Hoàn thành hoặc hủy hợp lệ giải phóng. Màn Conflicts ẩn mã ca và tài sản ngoài quyền.
+
+- `pytest -q backend/tests` 110 đạt, gồm hai luồng ghi đồng thời, mở lại giao dịch và chạy lại khởi tạo, qua đêm, liền kề, gia hạn, nhánh chung, hủy, khác đơn vị. Build Vite pilot thành công. `node scripts/vh/calendar.cjs` tạo hai phương án thật bằng WNTR, hai yêu cầu duyệt cùng lúc trả 409 và 200. Xem cảnh báo trên Edge 1440 và 390 tại `output/van-hanh/VH14/calendar.log`, `two-tentative.png`, `reserved.png`.
+- Không thay thế điều phối mạng thực. Đang coi cả nhánh dự phòng đã khai báo là tài sản liên quan để tránh thay đổi trạng thái đầu. Khi lùi chỉ dùng bản thử riêng, giữ bảng và đối chiếu mọi lịch đang hoạt động trước khi cho ghi. VH15 chuẩn bị ngoại tuyến theo lượt cá nhân.

@@ -176,8 +176,18 @@ def list_cases(store=Depends(operations)):
 
 @router.get("/cases/{key}")
 def read_case(key: str, store=Depends(operations)):
+    from backend.app.services.calendar import inspect
     with store.transaction() as db:
-        return store.get(db, key)
+        case=store.get(db,key)
+        conflicts=inspect(db,case)
+        return {**case,"conflicts":conflicts} if conflicts else case
+
+
+@router.get("/cases/{key}/conflicts")
+def conflicts(key:str,store=Depends(operations)):
+    from backend.app.services.calendar import inspect
+    with store.transaction() as db:
+        return inspect(db,store.get(db,key))
 
 
 @router.post("/alerts/{key}/verification")

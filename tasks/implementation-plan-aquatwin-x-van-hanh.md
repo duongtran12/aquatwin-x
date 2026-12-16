@@ -2,7 +2,7 @@
 
 16/12/2026 · [PRD](prd-aquatwin-x-van-hanh.md) · [Báo cáo phản biện](../docs/ca-truc/phan-bien-he-thong-2026-12-16.html) · [Kế hoạch pilot đến PL14](implementation-plan-aquatwin-x-pilot.md)
 
-**Tiến độ · 13/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
+**Tiến độ · 14/24 phiên đã nghiệm thu.** Mỗi mã VH là một phiên Codex có thể bàn giao. Bắt đầu bằng VH01. Đánh dấu hoàn thành khi có kết quả và tệp bằng chứng. VH19 có thể kết thúc bằng quyết định giữ tắt. VH23–24 cần người thật hoặc dữ liệu của đơn vị, giữ chờ nếu thiếu.
 
 | Mốc | Điều nhóm phải trình diễn hoặc chứng minh |
 |---|---|
@@ -119,7 +119,7 @@ Tên bảng và đường dẫn mới dưới đây là đề xuất triển kha
 
   **Đạt** khi điểm ưu tiên được nạp theo phiên bản, thiếu mã có danh sách đối chiếu. Dữ liệu thiếu không được tính thành 0 hộ. Một đấu nối gắn nhiều nút không bị đếm lặp. Đổi phiên bản mạng làm mất hiệu lực phương án phụ thuộc. Kết quả chỉ là mô phỏng khi van còn giả định.
 
-- [ ] **VH14 · Kiểm tra lịch giữa các đội** — Sau VH12, VH13 · FR16, FR17.
+- [x] [Bàn giao](vh14-handoff.md) **VH14 · Kiểm tra lịch giữa các đội** — Sau VH12, VH13 · FR16, FR17.
 
   Tạo chỉ mục lịch theo tài sản và cửa sổ thời gian. Tra xung đột khi lập và kiểm tra lại tại máy chủ khi duyệt, nhận, bắt đầu, gia hạn, cập nhật mạng hoặc thay lịch. Trả tóm tắt đủ để điều phối mà không lộ hồ sơ khác quyền.
 
