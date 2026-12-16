@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { request } from "../api/client";
 import { dateText, localISO } from "./time";
-import { send, clock } from "./common";
+import Ticket from "./Ticket";
+import { send, clock, draft } from "./common";
 import "./investigation.css";
 
 const path = "investigations";
 import {Deadline, wallTime} from "./Deadline";
 import {Assign,Visit} from "./Survey";
 const names = t => ({
+  confirmed:t("Đã xác minh","Verified"),correct:t("Đính chính tuyến","Correction"),verified:t("Đã lập phiếu","Case created"),
   surveying:t("Đang khảo sát","Survey in progress"),assign_survey:t("Giao khảo sát","Survey assigned"),
   accept_survey:t("Nhận khảo sát","Survey accepted"),return_survey:t("Trả kết quả","Findings received"),
   decline_survey:t("Từ chối khảo sát","Survey declined"),
@@ -72,7 +74,8 @@ export function Intake({t,signal,go}) {
   </form>
 }
 
-export function Investigation({id,t,role,go,geo}){
+export function Investigation({id,t,role,go,geo,open,run,busy:working}){
+  const [confirmation,prepare]=useState(null);
   const [item,set]=useState(null);
   const [error,fail]=useState("");
   const [busy,wait]=useState(false);
@@ -89,6 +92,20 @@ export function Investigation({id,t,role,go,geo}){
   },[id]);
   if(id==="new")return <Intake t={t} go={go}/>;
   if(!item)return error?<p role="alert">{error}</p>:<p role="status">{t("Đang mở tin…","Loading…")}</p>;
+  function verify(v){
+    const form=draft("leak");
+    if(v){
+      form.pipe_id=v.candidate;
+      form.notes=v.note;
+      form.proof={kind:"survey",reference:v.id,observed_at:v.returned_at,reporter:v.recipient};
+    }
+    prepare(form);
+    window.scrollTo(0,0);
+  }
+  if(confirmation && geo)return <>
+    <button onClick={()=>prepare(null)}>{t("Quay lại tin","Back to report")}</button>
+    <Ticket initial={confirmation} investigation={item} geo={geo} {...{open,t,run}} busy={!!working}/>
+  </>;
   const closed=item.state==="dismissed";
   const op=closed?"reopen":action;
   async function save(event){
@@ -123,11 +140,21 @@ export function Investigation({id,t,role,go,geo}){
         <p>{h.note}</p>
       </article>)}
     </section>
-    {item.state==="surveying"?<section className="panel block inquiry">
+    {item.case_id?<section className="panel block inquiry">
+      <button className="primary" onClick={()=>run(async()=>open(await request("/api/cases/"+item.case_id)))}>
+        {t("Mở phiếu sửa","Open repair")} · {item.pipe_id}
+      </button></section>:item.state==="surveying"?<section className="panel block inquiry">
       <p>{t("Chờ đội trả kết quả. Tin vẫn do kỹ sư theo dõi.","Waiting for survey results. The engineer retains responsibility.")}</p>
       <button onClick={()=>location.reload()}>{t("Cập nhật","Refresh")}</button>
     </section>:<form key={item.revision} onSubmit={save} className="panel block inquiry">
       <h2>{t("Bước tiếp theo","Next action")}</h2>
+      {!closed&&["engineer","local"].includes(role)&&<>
+        {item.visits?.filter(v=>v.result==="suspect").map(v=>
+          <button type="button" key={v.id} disabled={!geo} onClick={()=>verify(v)}>
+            {t("Đối chiếu kết quả lượt","Review visit")} {v.round} · {v.candidate}
+          </button>)}
+        <button type="button" disabled={!geo} onClick={()=>verify(null)}>{t("Có biên nhận ngoài hệ thống","Verify with external receipt")}</button>
+      </>}
       {closed?<b>{labels.reopen}</b>:<label>{t("Hướng xử lý","Decision")}
         <select value={action} onChange={e=>act(e.target.value)}>
           <option value="follow_up">{t("Bổ sung thông tin và hẹn lại","Add details and follow up")}</option>

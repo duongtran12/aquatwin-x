@@ -35,16 +35,22 @@ export function PipeField({ geo, value, change, t, locked }) {
   );
 }
 
-export default function Ticket({ initial, record: c, geo, t, open, run, busy, editing, edit }) {
+export default function Ticket({ initial, record: c, geo, t, open, run, busy, editing, edit, investigation }) {
   const user=React.useContext(Identity);
   const [form, set] = useState(user && initial.type==="leak"?{...initial,verified_by:user}:initial);
   const [dirty, mark] = useState(false);
   const update = (changes) => {
     mark(true);
+    if (["area","position_percent","start_time","planned_start","planned_end"].some(k=>k in changes))
+      certify(old=>({...old,reviewed:false}));
     set({ ...form, ...changes });
   };
   const leak = form.type === "leak";
   const link = geo?.links.find((l) => l.id === form.pipe_id && l.type === "pipe");
+  const correcting = leak && c && c.pipe_id !== form.pipe_id;
+  const [proof, certify] = useState({...initial.proof, reviewed:false});
+  const [reason, explain] = useState("");
+  const exercise = form.area===0.00035 && form.start_time===3600 && form.position_percent===50;
   const iso = !editing && c?.isolation;
   const [dated, setDated] = useState(!!initial.origin);
   const invalidTime =
@@ -56,9 +62,13 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
     (leak && form.start_time > form.planned_start);
   const path = "cases/" + c?.id;
   async function save(alsoIsolate) {
+    const data=formData(form);
+    if(leak)data.proof={...proof,endpoints:[link.source,link.target],parameters:exercise?"exercise":"engineer"};
     const saved = c
-      ? await send(path, { ...formData(form), revision: c.revision }, "PATCH")
-      : await send("cases", form);
+      ? await send(path, { ...data, revision: c.revision, correction_reason:reason }, "PATCH")
+      : investigation
+        ? await send("investigations/"+investigation.id+"/confirm",{...data,investigation_revision:investigation.revision})
+        : await send("cases",data);
     open(saved);
     if (alsoIsolate) open(await send("cases/" + saved.id + "/isolation", { revision: saved.revision }));
   }
@@ -75,7 +85,10 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
       )
     )
       return;
-    update({ pipe_id, unavailable: [] });
+    if(leak && pipe_id!==form.pipe_id){
+      certify({kind:"receipt",reviewed:false});
+      update({pipe_id,unavailable:[],notes:"",area:0.00035,start_time:3600,position_percent:50});
+    } else update({ pipe_id, unavailable: [] });
   };
   const time = (key, label) => (
     <label>
@@ -159,8 +172,26 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
             {t("Thông tin phiếu", "Case details")}
           </h2>
           <fieldset disabled={busy} className="block">
-            <PipeField geo={geo} value={form.pipe_id} change={choose} t={t} locked={!!c?.alert} />
-            {!c?.alert && (
+            <PipeField geo={geo} value={form.pipe_id} change={choose} t={t} locked={false} />
+            {leak && link && <>
+              <p className="note">{form.pipe_id} · {link.source} ↔ {link.target} · {investigation?.location || t("Đối chiếu đúng hai đầu trên sơ đồ","Check both endpoints on the map")}</p>
+              {correcting&&<label>{t("Lý do đính chính · cần mô phỏng và trình lại","Correction reason · simulation and review required")}
+                <input required minLength={3} maxLength={500} name="correction" value={reason} onChange={e=>explain(e.target.value)}/>
+              </label>}
+              {proof.kind==="survey"?<p>{t("Biên nhận khảo sát","Survey evidence")} · {proof.reporter} · {proof.reference.slice(0,8)}</p>:
+                <>
+                  <label>{t("Mã biên nhận hiện trường","Field receipt ID")}
+                    <input required minLength={3} maxLength={100} name="reference" value={proof.reference||""}
+                      onChange={e=>certify({...proof,kind:"receipt",reference:e.target.value,reviewed:false})}/></label>
+                  <label>{t("Đầu mối cung cấp","Source contact")}
+                    <input required minLength={2} maxLength={100} name="reporter" value={proof.reporter||""}
+                      onChange={e=>certify({...proof,kind:"receipt",reporter:e.target.value,reviewed:false})}/></label>
+                  <label>{t("Thời điểm xác minh · UTC+7","Verified at · UTC+7")}
+                    <input type="datetime-local" name="observed" required value={proof.observed_at?.slice(0,16)||""}
+                      onChange={e=>certify({...proof,kind:"receipt",observed_at:localISO(e.target.value),reviewed:false})}/></label>
+                </>}
+            </>}
+            {!c?.alert && !investigation?.sources.some(s=>s.alert_id) && (
               <>
                 <label className="row">
                   <input
@@ -257,11 +288,16 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
               {leak ? t("Ghi nhận xác minh", "Verification note") : t("Lý do bảo trì", "Reason")}
               <input
                 required={leak}
-                value={form.notes}
+                name="verification-note" value={form.notes}
                 maxLength={500}
                 onChange={(e) => update({ notes: e.target.value })}
               />
             </label>
+            {leak && <label className="row">
+              <input required type="checkbox" name="reviewed" checked={proof.reviewed} onChange={e=>certify({...proof,reviewed:e.target.checked})}/>
+              {exercise?t("Đã đối chiếu tuyến và chấp nhận giả định mẫu cho lần tính này","I verified the pipe and accept the exercise assumptions"):
+                t("Đã đối chiếu tuyến và rà lại giả định do tôi đặt","I verified this pipe and my assumptions")}
+            </label>}
             {link && (
               <details>
                 <summary>{t("Giả lập van kẹt mở", "Simulate stuck valves")}</summary>
@@ -340,7 +376,7 @@ export default function Ticket({ initial, record: c, geo, t, open, run, busy, ed
           actions={iso?.actions}
           remaining={iso?.remaining_path}
           area={iso?.disconnected}
-          onPipe={!iso && !busy && !c?.alert ? choose : null}
+          onPipe={!iso && !busy ? choose : null}
           t={t}
         />
         <section className="panel block">

@@ -61,6 +61,8 @@ def decide(store, key, body):
         if any(entry["request"] == body.model_dump() for entry in case.get("decisions", [])):
             return case
         store.check(case, body.revision, workflow=True)
+        if case["type"]=="leak" and body.action!="return" and not (case.get("proof") or {}).get("reviewed"):
+            raise HTTPException(409,"Rà soát nguồn xác minh và giả định trước khi duyệt")
         expected = "simulated" if body.action == "submit" else "pending"
         if case["state"] != expected or case["plan_id"] != body.plan_id:
             raise HTTPException(409, "Sai trạng thái hoặc phương án")

@@ -28,6 +28,7 @@ export function taskNames(t) {
     unlocated:t("Bổ sung vị trí","Gather location clues"),
     investigating:t("Xác minh khu vực","Check area"),
     escalated:t("Xem lại tin quá hẹn","Review overdue report"),
+    verified:t("Đã xác minh và lập phiếu","Verified and linked"),
     verify: t("Xác minh nghi rò", "Verify possible leak"),
     monitoring: t("Kiểm tra lại tín hiệu", "Check readings again"),
     false_alarm: t("Đã đóng báo nhầm", "False alarm closed"),

@@ -41,5 +41,5 @@ def exercise(client, body):
 
 if __name__ == "__main__":
     with TestClient(app) as api:
-        exercise(api, dict(LEAK, verified_by="LT06", notes="Exercise"))
+        exercise(api, dict(LEAK, verified_by="LT06", notes="Exercise",proof={"kind":"receipt","reference":"LT06","reporter":"LT06","observed_at":"2020-01-01T01:45:00+07:00","endpoints":["n350","n351"],"reviewed":True}))
         exercise(api, MAINTENANCE)

@@ -8,7 +8,7 @@ from functools import lru_cache
 from uuid import uuid4
 
 from backend.app.dependencies import get_aquatwin_service, get_history_store
-from backend.app.schemas.operations import CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
+from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
 from backend.app.services import replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift, investigations, surveys
@@ -28,6 +28,13 @@ router = APIRouter(tags=["L-Town operations"])
 
 def operations(history=Depends(get_history_store), service=Depends(get_aquatwin_service)):
     return Operations(history, service)
+
+
+@router.post("/investigations/{key}/confirm")
+def confirm_leak(key:str,body:Confirmation,store=Depends(operations)):
+    if person.get():
+        body=body.model_copy(update={"verified_by":person.get()})
+    return investigations.confirm(store,key,body)
 
 
 @router.post("/investigations/{key}/surveys")

@@ -44,6 +44,7 @@ class Update(Command):
 
 def initialize(db):
     from .surveys import initialize as init_surveys
+
     init_surveys(db)
     db.executescript("""
       CREATE TABLE IF NOT EXISTS investigations(
@@ -223,3 +224,74 @@ def update(store, key, body):
             item["location"] = body.location or item["location"]
             item["state"] = "investigating" if item["location"] else "unlocated"
         return save(db, item, body, fp, body.action)
+
+
+def confirm(store, key, body):
+    from ..schemas.operations import CaseInput
+
+    require_role("engineer")
+    with store.transaction(True) as db:
+        item = read(db, key)
+        fp, prior = duplicate(db, body, key)
+        if prior:
+            return store.get(db, prior["case_id"])
+        if (
+            item["state"] not in ("unlocated", "investigating")
+            or item["revision"] != body.investigation_revision
+        ):
+            raise HTTPException(409, "Tin đã thay đổi hoặc đã liên kết phiếu")
+        if body.type != "leak":
+            raise HTTPException(422, "Cần phiếu sửa rò")
+        signals = [
+            store.get(db, s["alert_id"], replay=True)
+            for s in item["sources"]
+            if s.get("alert_id")
+        ]
+        if any(
+            a.get("case_id")
+            or a.get("investigation_id") != key
+            or a["versions"] != store.current_versions()
+            or body.origin
+            or body.planned_start < a["detected_at"]
+            for a in signals
+        ):
+            raise HTTPException(409, "Kiểm tra cảnh báo, mạng và giờ dừng")
+        alert = (
+            {
+                k: signals[0][k]
+                for k in ("id", "detected_at", "score", "threshold", "model_version")
+            }
+            if signals
+            else None
+        )
+        case_input = CaseInput(
+            **body.model_dump(exclude={"investigation_revision", "request_id"}),
+            request_id="investigation:" + key,
+        )
+        case = store.create(db, case_input, alert, key)
+        for signal in signals:
+            signal.update(
+                case_id=case["id"],
+                status="confirmed",
+                verified_at=now(),
+                verification={
+                    "operator": body.verified_by,
+                    "decision": "confirmed",
+                    "note": body.notes,
+                    "pipe_id": body.pipe_id,
+                    "proof": body.proof.model_dump(mode="json"),
+                },
+            )
+            signal.setdefault("log", []).append(
+                {**signal["verification"], "time": now()}
+            )
+            db.execute(
+                "UPDATE operation_replays SET payload=? WHERE id=?",
+                (encode(signal), signal["id"]),
+            )
+        item.update(
+            case_id=case["id"], pipe_id=body.pipe_id, state="verified", due=None
+        )
+        command = Command(request_id=body.request_id, note=body.notes)
+        save(db, item, command, fp, "confirmed")
+        return case

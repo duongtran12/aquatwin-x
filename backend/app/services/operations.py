@@ -82,6 +82,8 @@ class Operations:
             raise HTTPException(409, "Case, network or valves changed. Reload before continuing.")
 
     def save(self, db, case):
+        if case.get("proof"):
+            case["parameter_sources"]={k:case["proof"]["parameters"] for k in ("area","position_percent","start_time")}
         case["actor"] = current.get()
         if person.get():
             case.setdefault("author", person.get())
@@ -98,19 +100,49 @@ class Operations:
             capture(db,case)
         return case
 
-    def create(self, db, body, alert=None):
+    def check_proof(self,db,body,investigation_id=None):
+        if body.type != "leak":
+            if body.proof:
+                raise HTTPException(422,"Phiếu bảo trì không dùng chứng cứ rò")
+            return
+        proof=body.proof
+        if not proof or sum(c.isalnum() for c in body.notes)<3:
+            raise HTTPException(422,"Cần nguồn xác minh, hai đầu tuyến và xác nhận giả định")
+        from simulation.engine.inp_inspector import read_inp_elements
+        geo=read_inp_elements(self.service._network_path(NETWORK))
+        link=next((l for l in geo["links"] if l["type"]=="pipe" and l["id"]==body.pipe_id),None)
+        if not link or {link["source"],link["target"]}!=set(proof.endpoints):
+            raise HTTPException(422,"Hai đầu ống không khớp mạng")
+        if proof.kind=="survey":
+            from .surveys import lookup
+            item,v=lookup(db,proof.reference)
+            if (item["id"]!=investigation_id or v.get("result")!="suspect" or
+                v["candidate"]!=body.pipe_id or v["recipient"]!=proof.reporter or
+                v["returned_at"]!=proof.observed_at or v["versions"]!=self.current_versions()):
+                raise HTTPException(422,"Lượt khảo sát không khớp vị trí hoặc phiên bản mạng")
+        if proof.parameters=="exercise" and any(getattr(body,k)!=LEAK[k] for k in ("area","position_percent","start_time")):
+            raise HTTPException(422,"Ghi rõ nguồn tham số đã thay đổi")
+
+    def create(self, db, body, alert=None, investigation_id=None):
+        self.check_proof(db,body,investigation_id)
         fingerprint = digest(body.model_dump(exclude={"origin"} if not body.origin else set()))
+        if not body.proof:
+            fingerprint = digest(body.model_dump(exclude={"proof"} | ({"origin"} if not body.origin else set())))
         previous = db.execute("SELECT * FROM operation_cases WHERE request_id=?", (body.request_id,)).fetchone()
         if previous:
             existing = self.get(db, previous["id"])
-            if previous["fingerprint"] != fingerprint:
+            if existing.get("investigation_id") != investigation_id or previous["fingerprint"] != fingerprint:
                 raise HTTPException(409, "Request already used for another case")
             return existing
-        if not alert and body.request_id.startswith("alert:"):
+        if (not alert and body.request_id.startswith("alert:")) or (
+                not investigation_id and body.request_id.startswith("investigation:")):
             raise HTTPException(422, "Reserved request id")
         case = {**body.model_dump(), "id": uuid4().hex, "revision": 0, "versions": self.validate(body),
-                "state": "draft", "scope_team": unit.get(), "alert": alert, "created_at": now(), "source": "exercise",
+                "state": "draft", "investigation_id":investigation_id, "scope_team": unit.get(), "alert": alert, "created_at": now(), "source": "exercise",
                 "verified_at": now() if body.type == "leak" else None}
+        if investigation_id:
+            parent = json.loads(db.execute("SELECT payload FROM investigations WHERE id=?",(investigation_id,)).fetchone()[0])
+            case["signals"]=[s["alert_id"] for s in parent["sources"] if s.get("alert_id")]
         db.execute("INSERT INTO operation_cases VALUES(?,?,?,?,0,'{}')",
                    (case["id"], body.request_id, fingerprint, alert["id"] if alert else None))
         return self.save(db, case)
@@ -118,11 +150,31 @@ class Operations:
     def edit(self, case_id, body):
         with self.transaction(True) as db:
             case = self.get(db, case_id)
-            self.check(case, body.revision)
+            correcting = body.type=="leak" and case["pipe_id"]!=body.pipe_id
+            self.check(case, body.revision, workflow=correcting and case["state"]=="pending" and not case.get("work"))
             if case["type"] != body.type or case["request_id"] != body.request_id:
                 raise HTTPException(409, "Case identity changed")
-            if case["alert"] and body.pipe_id != case["pipe_id"]:
-                raise HTTPException(409, "Verified pipe changed")
+            self.check_proof(db,body,case.get("investigation_id"))
+            if correcting:
+                if (case.get("work") or sum(c.isalnum() for c in body.correction_reason)<3
+                    or body.proof.reference==(case.get("proof") or {}).get("reference")):
+                    raise HTTPException(422,"Đổi ống cần nguồn đối chiếu mới và lý do")
+                case.setdefault("corrections",[]).append({"from":case["pipe_id"],"to":body.pipe_id,
+                    "reason":body.correction_reason,"by":person.get() or body.verified_by,"at":now(),
+                    "previous_plan":case.get("plan_id"),"withdrawn":case["state"]=="pending"})
+                case["verified_at"]=now()
+                if case.get("investigation_id"):
+                    from . import investigations
+                    item=investigations.read(db,case["investigation_id"])
+                    item["pipe_id"]=body.pipe_id
+                    event=investigations.Command(request_id=uuid4().hex,note=body.correction_reason)
+                    investigations.save(db,item,event,uuid4().hex,"correct")
+                for source in case.get("signals",[]) or ([case["alert"]["id"]] if case.get("alert") else []):
+                    alert=self.get(db,source,replay=True)
+                    alert["verification"]={"pipe_id":body.pipe_id,"operator":body.verified_by,
+                        "decision":"confirmed","note":body.notes,"proof":body.proof.model_dump(mode="json")}
+                    alert.setdefault("log",[]).append({**alert["verification"],"time":now()})
+                    db.execute("UPDATE operation_replays SET payload=? WHERE id=?",(encode(alert),source))
             if case["alert"] and body.origin:
                 raise HTTPException(422, "Giữ nguyên giờ của chuỗi phát lại")
             if case["alert"] and body.planned_start < case["alert"]["detected_at"]:
@@ -168,7 +220,7 @@ class Operations:
                 if not body.pipe_id:
                     raise HTTPException(422, "Select the verified pipe")
                 case_data = CaseInput(**{**LEAK, "pipe_id": body.pipe_id},
-                                      request_id="alert:" + key, verified_by=body.operator, notes=body.note)
+                                      request_id="alert:" + key, verified_by=body.operator, notes=body.note, proof=body.proof)
                 event = {k: alert[k] for k in ("id", "detected_at", "score", "threshold", "model_version")}
                 case = self.create(db, case_data, event)
                 alert["case_id"] = case["id"]

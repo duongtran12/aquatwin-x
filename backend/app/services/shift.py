@@ -248,6 +248,7 @@ def queue(store, bucket, query, kind, day, cursor, limit):
                 add(item,"investigation","surveying","field",visit["due"],person=visit["recipient"])
                 continue
             if item["state"] == "verified":
+                add(item, "investigation", "verified", None, person=item["owner"])
                 continue
             add(item, "investigation", item["state"], "engineer", item["due"], person=item["owner"])
             if (role == "lead" and item["due"] and datetime.fromisoformat(item["due"]) <= stamp):

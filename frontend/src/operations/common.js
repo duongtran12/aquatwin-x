@@ -67,7 +67,7 @@ export function formData(c) {
     unavailable,
     standby: c.standby || [],
     priority: c.priority || [],
-    ...(type === "leak" ? { start_time, area, position_percent } : {}),
+    ...(type === "leak" ? { start_time, area, position_percent, ...(c.proof?{proof:c.proof}:{}) } : {}),
   };
 }
 export function draft(type) {

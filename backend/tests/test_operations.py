@@ -74,7 +74,8 @@ def test_maintenance_and_revision(api):
         results = list(pool.map(lambda _: client.patch(url, json=change).status_code, range(2)))
     assert sorted(results) == [200, 409]
     assert client.get(url).json()["revision"] == 2
-    leak = dict(LEAK, request_id="manual", verified_by="Lan", notes="Diễn tập")
+    from backend.tests.test_leak_proof import verified
+    leak = verified()
     assert client.post("/api/cases", json=leak).json()["pipe_id"] == "p257"
 
 
@@ -90,7 +91,8 @@ def test_verification_is_atomic(api):
     assert client.post(url, json=decision).status_code == 422
     decision["due"] = "2099-12-01T10:00:00+07:00"
     assert client.post(url, json=decision).json()["status"] == "monitoring"
-    confirmed = dict(decision, decision="confirmed", pipe_id="p257")
+    from backend.tests.test_leak_proof import verified
+    confirmed = dict(decision, decision="confirmed", pipe_id="p257", proof=verified()["proof"])
     assert client.post(url, json=dict(confirmed, pipe_id="missing")).status_code == 422
     with ThreadPoolExecutor(2) as pool:
         ids = list(pool.map(lambda _: client.post(url, json=confirmed).json()["id"], range(2)))

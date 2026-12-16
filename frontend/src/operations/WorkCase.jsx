@@ -90,6 +90,16 @@ export default function WorkCase(props) {
   return (
     <>
       <Documents {...{c,t,task}}/>
+      {c.type==="leak"&&<section className="note wrap">
+        <b>{c.proof ? c.proof.endpoints.join(" ↔ ") : t("Thiếu căn cứ xác minh","Verification required")}</b>
+        {c.proof && <> · {c.proof.reporter} · {c.proof.reference.slice(0,12)}</>}
+        <p>{c.proof?.parameters==="engineer"?t("Giả định của kỹ sư","Engineer assumptions"):t("Giả định diễn tập","Exercise assumptions")}
+          {" · "}{c.area} m² · {c.position_percent}% · {stamp(c,c.start_time)}</p>
+        {c.investigation_id&&engineer&&<a href={"?investigation="+c.investigation_id}>{t("Tra tin gốc","Source report")}</a>}
+        {engineer && c.state==="pending" && !locked && <button disabled={!geo} onClick={()=>edit(true)}>
+          {t("Đính chính ống và thu hồi trình duyệt","Correct pipe and withdraw submission")}
+        </button>}
+      </section>}
       {task==="close"&&isLead&&!locked&&<details className="at-docs"><summary>{t("Trả phiếu để đo lại","Return for another reading")}</summary>
       <form className="at-line" onSubmit={e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));props.run(async()=>props.open(await request("/api/cases/"+c.id+"/field",{method:"POST",body:JSON.stringify({...data,operator:user||data.operator,revision:c.revision,minute:c.progress.last,event_id:crypto.randomUUID(),checksum:work.checksum,action:"recheck"})})))}}>
       <select name="asset">{work.points.map(n=><option key={n}>{n}</option>)}</select>

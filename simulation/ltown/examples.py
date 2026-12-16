@@ -126,7 +126,8 @@ def build(store):
     case = api.verify(
         alarm["id"],
         Verification(
-            decision="confirmed",
+            decision="confirmed", proof={"kind":"receipt","reference":"DEMO-02","reporter":"L-Town",
+            "observed_at":"2020-01-01T01:45:00+07:00","endpoints":["n350","n351"],"reviewed":True},
             operator="Kỹ sư",
             pipe_id="p257",
             note="Đã xác minh tại điểm rò mẫu",

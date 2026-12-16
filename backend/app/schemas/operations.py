@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from pydantic import AwareDatetime
 
@@ -11,7 +11,27 @@ class Payload(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
 
 
+class LeakProof(Payload):
+    kind: Literal["survey", "receipt"]
+    reference: str = Field(min_length=3, max_length=100)
+    reporter: str = Field(min_length=2, max_length=100)
+    observed_at: str = Field(max_length=40)
+    endpoints: tuple[str, str]
+    reviewed: Literal[True]
+    parameters: Literal["exercise", "engineer"] = "exercise"
+
+    @model_validator(mode="after")
+    def check(self):
+        stamp = datetime.fromisoformat(self.observed_at)
+        if stamp.utcoffset() is None or stamp > datetime.now(tz=UTC):
+            raise ValueError("Kiểm tra thời điểm xác minh và múi giờ")
+        if not all(any(c.isalnum() for c in s) for s in (self.reference,self.reporter)):
+            raise ValueError("Cần người cung cấp và mã đối chiếu")
+        return self
+
+
 class CaseInput(Payload):
+    proof: LeakProof | None = None
     network_id: Literal["l-town-24h"] = NETWORK
     request_id: str = Field(min_length=1, max_length=128)
     type: Literal["maintenance", "leak"]
@@ -57,7 +77,13 @@ class CaseInput(Payload):
         return self
 
 
+class Confirmation(CaseInput):
+    request_id: str = Field(min_length=1,max_length=100)
+    investigation_revision: int = Field(ge=1)
+
+
 class CaseEdit(CaseInput):
+    correction_reason: str = Field("",max_length=500)
     revision: int = Field(ge=1)
 
 
@@ -84,6 +110,7 @@ class Tick(Payload):
 
 
 class Verification(Payload):
+    proof: LeakProof | None = None
     due: AwareDatetime | None = None
     decision: Literal["confirmed", "monitoring", "false_alarm"]
     operator: str = Field(min_length=1, max_length=100)
