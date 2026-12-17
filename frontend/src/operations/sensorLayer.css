@@ -1,0 +1,24 @@
+.sensor-tools {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  padding:8px 12px;
+  border-bottom:1px solid var(--line);
+  font-size:13px;
+}
+.sensor-tools button {gap:5px;padding:5px 8px}
+.sensor-tools button[aria-pressed="false"] svg {filter:grayscale(100%);opacity:.6}
+.sensor-tools select {margin-left:auto;padding:5px 8px}
+.sensor-pin {cursor:pointer}
+.sensor-pin:focus {outline:none}
+.sensor-pin:is(:hover,:focus-visible,[aria-pressed="true"]) .sensor-hit {
+  stroke:#152c4a;stroke-width:2;fill:white;
+}
+.sensor-result {flex-basis:100%;background:#f0f6fa;display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:5px}
+.sensor-result small {display:block;color:#415567}
+.sensor-result button {font-size:18px;width:36px}
+@media(max-width:767px){
+  .sensor-tools button,.sensor-tools select {flex:1 1 auto;min-height:42px}
+  .sensor-tools select {width:100%;font-size:16px}
+}

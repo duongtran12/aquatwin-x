@@ -1,3 +1,4 @@
+import { useSensors } from "./SensorLayer";
 import { legs } from "./hydraulicView";
 import React, { useState, useRef, useMemo, useEffect, useCallback, lazy, Suspense } from "react";
 import { Plus, Minus, Maximize, LocateFixed, Pause, Play } from "lucide-react";
@@ -207,15 +208,26 @@ export default function NetworkDiagram({
     }
     return rows.sort((a, b) => Number(a.chosen || a.highlight) - Number(b.chosen || b.highlight));
   }, [links, v.x, v.y, v.k, w, h, pipe, detail, frame, position, remaining, survey, surveyed]);
+  const obstacles = Object.values(nodes).filter(n =>
+    n.type !== "junction" || n.id === node || priority.includes(n.id) ||
+    (frame?.nodes[n.id]?.status && !["ok","monitor"].includes(frame.nodes[n.id].status))
+  ).map(project);
+  for (const s of segments) {
+    if (s.chosen || s.to < 1) obstacles.push(s.a, s.b, mix(s.a,s.b,0.5));
+    for (const a of actions) {
+      if (a.link_id === s.link.id) obstacles.push(mix(s.a,s.b,a.endpoint === "start" ? .14 : .86));
+    }
+  }
   const tags = [],
     taken = [];
-  function tag(id, [x, y], color) {
+  function tag(id, [x, y], color, marks = []) {
     if (x < 0 || y < 0 || x > w || y > h) return;
-    const left = clamp(x - 25, 3, w - 54);
+    const left = clamp(x - 25, 3, y < 185 ? w - 105 : w - 54);
     for (const top of [y - 37, y + 12, y - 63, y + 38]) {
       if (
         top < 0 ||
         top > h - 23 ||
+        marks.some(m => Math.abs(m.x-left-25)<37 && Math.abs(m.y-top-10)<22) ||
         taken.some(([a, b]) => Math.abs(left - a) < 55 && Math.abs(top - b) < 24)
       )
         continue;
@@ -236,6 +248,14 @@ export default function NetworkDiagram({
     if (l) tag(id, mix(project(l.a), project(l.b), 0.5), surveyed.includes(id) ? "#5a429c" : id === pipe ? "#a53c00" : "#07586a");
   }
   if (nodes[node]) tag(node, project(nodes[node]), "#163849");
+  // Keep critical labels visible even on compact maps.
+  for (const n of Object.values(nodes)) {
+    if (n.type !== "junction" && n.id !== node) tag(n.id, project(n), "#006553");
+  }
+  const sensors = useSensors({
+    nodes, links, frame, t, project, w, h, obstacles, reserved: taken, drag,
+    focus: ({x,y}) => move({x,y,k:Math.max(v.k,full.k*5)}),
+  });
   function keyboard(e) {
     const deltas = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     if (deltas[e.key]) {
@@ -295,6 +315,7 @@ export default function NetworkDiagram({
           </button>
         )}
       </div>
+      {sensors.toolbar}
       {!supported && (
         <small role="status">
           {t("Đang dùng 2D do trình duyệt thiếu WebGL 2.", "Using 2D because WebGL 2 is unavailable.")}
@@ -472,10 +493,10 @@ export default function NetworkDiagram({
               picked = node === n.id;
             const fill = source ? "#006553" : colors[state] || "#07537b";
             if (
-              !picked &&
-              (affected || source || (v.k > full.k * 3 && [info?.source, info?.target].includes(n.id)))
+              !picked && !source &&
+              (affected || (v.k > full.k * 3 && [info?.source, info?.target].includes(n.id)))
             )
-              tag(n.id, point, source ? "#006553" : affected ? fill : "#15485d");
+              tag(n.id, point, affected ? fill : "#15485d", sensors.marks);
             if (!affected && !source && !picked && v.k < full.k * 2.5) return null;
             return (
               <g
@@ -502,6 +523,7 @@ export default function NetworkDiagram({
               </g>
             );
           })}
+          {sensors.markers}
           <g pointerEvents="none">{tags}</g>
         </svg>
         <div className="zoom">
