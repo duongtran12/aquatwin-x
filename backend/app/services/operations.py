@@ -35,6 +35,12 @@ class Operations:
             db.execute("""CREATE TABLE IF NOT EXISTS operation_events (
                 case_id TEXT, revision INTEGER, snapshot TEXT NOT NULL,
                 PRIMARY KEY(case_id,revision))""")
+            db.execute("""CREATE TABLE IF NOT EXISTS leak_exercises (
+                id TEXT PRIMARY KEY, team TEXT NOT NULL, owner TEXT NOT NULL,
+                name_key TEXT NOT NULL, metadata TEXT NOT NULL, observations BLOB NOT NULL,
+                archived INTEGER NOT NULL DEFAULT 0)""")
+            db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS active_exercise_name
+                ON leak_exercises(team, owner, name_key) WHERE archived=0""")
             db.execute("""CREATE TABLE IF NOT EXISTS operation_replays (
                 id TEXT PRIMARY KEY, payload TEXT NOT NULL)""")
             db.execute("""CREATE TABLE IF NOT EXISTS operation_frames (
@@ -245,7 +251,7 @@ class Operations:
             if body.decision == "confirmed":
                 if not body.pipe_id:
                     raise HTTPException(422, "Select the verified pipe")
-                case_data = CaseInput(**{**LEAK, "pipe_id": body.pipe_id},
+                case_data = CaseInput(**{**LEAK, **alert.get("assumptions", {}), "pipe_id": body.pipe_id},
                                       request_id="alert:" + key, verified_by=body.operator, notes=body.note, proof=body.proof)
                 event = {k: alert[k] for k in ("id", "detected_at", "score", "threshold", "model_version")}
                 case = self.create(db, case_data, event)

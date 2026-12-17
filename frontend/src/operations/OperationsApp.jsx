@@ -502,7 +502,7 @@ export default function OperationsApp() {
           {page==="survey" && <Survey key={requested.get("survey")} id={requested.get("survey")} {...{t,geo}}/>}
           {page==="investigation" && <Investigation key={requested.get("investigation")} id={requested.get("investigation")} {...{go,t,role,geo,open,run,busy}}/>}
           {engineer && page === "alerts" && (
-            <Replay {...{ go, t, open, manual }} resume={location.search.includes("alert=")} />
+            <Replay {...{ go, t, open, manual, geo }} resume={location.search.includes("alert=")} />
           )}
           {current &&
             (record && !editing ? (

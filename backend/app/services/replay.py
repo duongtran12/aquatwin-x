@@ -10,6 +10,7 @@ from simulation.ltown.detector import WINDOW, alert_starts, features, load_model
 from simulation.ltown.validate_dataset import FOLDER
 from backend.app.access import unit, person
 from .operations import encode, now
+from . import exercises
 
 
 def source(mode):
@@ -34,23 +35,41 @@ def source(mode):
     raise ValueError("No replay available")
 
 
-def inputs(mode):
+def checked_model():
     try:
         model = load_model()
         if model["dataset_hash"] != digest(load(FOLDER / "manifest.json")):
             raise ValueError("Detector dataset mismatch")
-        return model, *source(mode)
+        return model
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        raise HTTPException(503, "Kiểm tra model L-Town / Check L-Town model") from exc
+
+
+def inputs(mode):
+    try:
+        return checked_model(), *source(mode)
     except (ValueError, OSError, KeyError, BadZipFile, TypeError) as exc:
         raise HTTPException(503, "Kiểm tra model và dữ liệu L-Town / Check model and replay files") from exc
 
 
-def create(store, mode):
-    model, rows, checksum = inputs(mode)
+def create(store, mode, scenario_id=None):
+    if scenario_id:
+        model = checked_model()
+        with store.transaction() as db:
+            meta, rows = exercises.read(db, scenario_id)
+        if store.current_versions() != meta["versions"]:
+            raise HTTPException(409, "Mạng đã thay đổi. Hãy tạo lại kịch bản / Network changed")
+        checksum = meta["checksum"]
+    else:
+        model, rows, checksum = inputs(mode)
     replay = dict(id=uuid4().hex, mode=mode, scope_team=unit.get(), created_by=person.get(), versions=store.current_versions(), status="new",
                   detected_at=None, score=None, threshold=model["threshold"], window=WINDOW,
                   consecutive=model["consecutive"], model_version=model["model_version"],
                   checksum=checksum, channels=SENSORS, samples=[], step=STEP, created_at=now(),
                   count=min(len(rows), LEAK["planned_start"] // STEP))
+    if scenario_id:
+        replay["scenario_id"] = scenario_id
+        replay["assumptions"] = exercises.assumptions(meta)
     with store.transaction(True) as db:
         db.execute("INSERT INTO operation_replays VALUES(?,?)", (replay["id"], encode(replay)))
     return replay
@@ -64,7 +83,12 @@ def advance(store, key, index):
             return replay
         if index != len(samples) or index >= replay["count"] or replay["status"] in ("confirmed","false_alarm"):
             raise HTTPException(409, "Inactive replay or out-of-order sample")
-        model, rows, checksum = inputs(replay["mode"])
+        if replay.get("scenario_id"):
+            model = checked_model()
+            meta, rows = exercises.read(db, replay["scenario_id"], replay)
+            checksum = meta["checksum"]
+        else:
+            model, rows, checksum = inputs(replay["mode"])
         if (store.current_versions() != replay["versions"] or checksum != replay["checksum"]
                 or model["model_version"] != replay["model_version"]):
             raise HTTPException(409, "Replay changed. Restart / Dữ liệu đã đổi, hãy phát lại")
@@ -85,12 +109,20 @@ def advance(store, key, index):
         return replay
 
 
-def compare_replay(replay, case, observations):
-    if replay["mode"] != "exercise" or any(case[k] != LEAK[k] for k in
-            ("pipe_id", "area", "position_percent", "start_time")):
-        return {"matched": False, "reason": "variant"}
-    rows, checksum = source(replay["mode"])
+def compare_replay(replay, case, observations, store=None):
     stop = case["planned_start"] // STEP
+    if replay.get("scenario_id"):
+        with store.transaction() as db:
+            meta, rows = exercises.read(db, replay["scenario_id"], replay)
+        expected = dict(pipe_id=meta["pipe_id"], **exercises.assumptions(meta))
+        checksum = meta["checksum"]
+        if stop > len(rows) or case.get("origin") or any(case[k] != v for k,v in expected.items()):
+            return {"matched": False, "reason": "variant"}
+    else:
+        if replay["mode"] != "exercise" or any(case[k] != LEAK[k] for k in
+                ("pipe_id", "area", "position_percent", "start_time")):
+            return {"matched": False, "reason": "variant"}
+        rows, checksum = source(replay["mode"])
     if (replay["checksum"] != checksum or stop > len(rows)
             or not np.allclose(rows[:stop], observations[:stop], rtol=1e-7, atol=1e-9)):
         raise ValueError("Pre-isolation replay mismatch / Sai lệch tín hiệu trước cô lập")

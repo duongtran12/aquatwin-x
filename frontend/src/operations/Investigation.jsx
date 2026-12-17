@@ -94,6 +94,8 @@ export function Investigation({id,t,role,go,geo,open,run,busy:working}){
   if(!item)return error?<p role="alert">{error}</p>:<p role="status">{t("Đang mở tin…","Loading…")}</p>;
   function verify(v){
     const form=draft("leak");
+    const signals=item.sources.filter(s=>s.alert_id);
+    if(signals.length===1 && signals[0].assumptions) Object.assign(form,signals[0].assumptions);
     if(v){
       form.pipe_id=v.candidate;
       form.notes=v.note;

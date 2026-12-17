@@ -182,6 +182,8 @@ def create(store, body):
                 or alert.get("investigation_id")
             ):
                 raise HTTPException(409, "Tín hiệu đã xử lý hoặc chưa cảnh báo")
+            if alert.get("scenario_id"):
+                source["assumptions"] = alert["assumptions"]
             alert["investigation_id"] = item["id"]
             db.execute(
                 "UPDATE operation_replays SET payload=? WHERE id=?",

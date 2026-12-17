@@ -1,3 +1,4 @@
+import { LeakLibrary } from "./LeakLibrary";
 import { Intake } from "./Investigation";
 import { dateText } from "./time";
 import React, { useState, useEffect } from "react";
@@ -53,7 +54,28 @@ function Trace({ samples, channel, count, threshold, title, unit, scale = 1 }) {
   );
 }
 
-export default function Replay({ go, t, open, manual, resume }) {
+export default function Replay({ go, t, open, manual, resume, geo }) {
+  const [scenarios,library]=useState([]);
+  const [scenario,select]=useState("");
+  const [editing,edit]=useState(false);
+  const [loading,load]=useState("pending");
+  const [reload,retry]=useState(0);
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    load("pending");
+    request("/api/replays/scenarios",{signal:ctrl.signal}).then(items=>{
+      if(!ctrl.signal.aborted){library(items);load("");}
+    }).catch(()=>{if(!ctrl.signal.aborted)load("error")});
+    return ()=>ctrl.abort();
+  },[reload]);
+  function change(id,items){
+    library(items);
+    select(id);
+    set(null);
+    play(false);
+    fail("");
+    window.history.replaceState(null, "", "?page=alerts");
+  }
   const [mode, modeChange] = useState("exercise"),
     [speed, rate] = useState(2);
   const [r, set] = useState(null),
@@ -91,6 +113,7 @@ export default function Replay({ go, t, open, manual, resume }) {
       if (live && saved.case_id) open(await request("/api/cases/" + saved.case_id));
       else if (live) {
         set(saved);
+        select(saved.scenario_id||"");
         modeChange(saved.mode);
       }
     });
@@ -101,8 +124,8 @@ export default function Replay({ go, t, open, manual, resume }) {
   function restart() {
     act(async () => {
       play(false);
-      set(null);
-      const next = await send("replays", { mode });
+      const next = await send("replays", mode==="exercise" && scenario ?
+        {mode,scenario_id:scenario} : {mode});
       window.history.replaceState(null, "", "?alert=" + next.id);
       set(next);
       play(true);
@@ -124,14 +147,14 @@ export default function Replay({ go, t, open, manual, resume }) {
   return (
     <div className="stack">
       {error && <div role="alert">{error}</div>}
-      <div className="panel row controls">
+      {!editing && <div className="panel row controls">
         <b>{t("Diễn tập", "Exercise")}</b>
         <label>
           {t("Kịch bản", "Scenario")}
           <select
             aria-label={t("Nguồn phát", "Replay source")}
             value={mode}
-            disabled={busy || playing}
+            disabled={busy || playing || editing}
             onChange={(e) => {
               modeChange(e.target.value);
               set(null);
@@ -172,7 +195,7 @@ export default function Replay({ go, t, open, manual, resume }) {
                 {playing ? t("Tạm dừng", "Pause") : t("Tiếp tục", "Resume")}
               </button>
             )}
-            <button disabled={busy} onClick={restart}>
+            <button disabled={busy || (scenario && mode==="exercise" && !scenarios.some(s=>s.id===scenario))} onClick={restart}>
               <RotateCcw />
               {t("Phát lại", "Restart")}
             </button>
@@ -180,8 +203,10 @@ export default function Replay({ go, t, open, manual, resume }) {
         )}
         <b data-testid="replay-time">{last ? clock(last.time) : "00:00"}</b>
         <small>{t("Mỗi mẫu 5 phút", "5 min per sample")}</small>
-      </div>
-      <div className="cols results">
+      </div>}
+      {mode==="exercise" && <LeakLibrary {...{t,geo,busy,playing,act,editing,edit,loading,change}}
+        retry={()=>retry(x=>x+1)} items={scenarios} selected={scenario}/>}
+      {!editing && <div className="cols results">
         <section className="panel">
           <h2>
             <RadioTower />
@@ -303,7 +328,7 @@ export default function Replay({ go, t, open, manual, resume }) {
           </section>
           {!alerted && manual}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

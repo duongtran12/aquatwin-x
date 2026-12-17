@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from backend.app.dependencies import get_aquatwin_service, get_history_store
 from backend.app.schemas.operations import Confirmation, CaseEdit, CaseInput, Revision, Verification, ReplayInput, Tick, Compare, Choice
-from backend.app.services import replay, explanation, insights, evidence
+from backend.app.schemas.operations import LeakExercise
+from backend.app.services import exercises, replay, explanation, insights, evidence
 from backend.app.services import workflow
 from backend.app.services import field, shift, investigations, surveys, point_work, referrals, amend, zones, offline
 from backend.app.services import reports, documents, assistant
@@ -146,9 +147,25 @@ def create_case(body: CaseInput, store=Depends(operations)):
         return store.create(db, body)
 
 
+@router.get("/replays/scenarios")
+def list_exercises(store=Depends(operations)):
+    require_role("engineer")
+    return exercises.listing(store)
+
+
+@router.post("/replays/scenarios")
+def save_exercise(body: LeakExercise, store=Depends(operations)):
+    return exercises.create(store, body, slots)
+
+
+@router.delete("/replays/scenarios/{key}")
+def archive_exercise(key: str, store=Depends(operations)):
+    return exercises.archive(store, key)
+
+
 @router.post("/replays")
 def start_replay(body: ReplayInput, store=Depends(operations)):
-    return replay.create(store, body.mode)
+    return replay.create(store, body.mode, body.scenario_id)
 
 
 @router.get("/replays/{key}")
@@ -276,7 +293,7 @@ def compute_once(store, case):
     if case["alert"]:
         with store.transaction() as db:
             original = store.get(db, case["alert"]["id"], replay=True)
-        summary["replay"] = replay.compare_replay(original, case, observations)
+        summary["replay"] = replay.compare_replay(original, case, observations, store)
     run_id = uuid4().hex
     summary.update(runtime=runtime, run_id=run_id, versions=case["versions"], case_id=key,
                    case_revision=case["revision"], actions=case["isolation"]["actions"])

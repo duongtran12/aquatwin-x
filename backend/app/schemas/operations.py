@@ -101,8 +101,23 @@ class Choice(Revision):
     plan_id: str
 
 
+class LeakExercise(Payload):
+    name: str = Field(min_length=1, max_length=72, pattern=r"^[^\x00-\x1f]+$")
+    pipe_id: str = Field(min_length=1, max_length=64)
+    start_time: int = Field(ge=1800, le=6300, multiple_of=STEP)
+    position_percent: int = Field(ge=5, le=95)
+    area_mm2: int = Field(ge=1, le=1000)
+
+
 class ReplayInput(Payload):
     mode: Literal["exercise", "normal", "surge"]
+    scenario_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+
+    @model_validator(mode="after")
+    def check_scenario(self):
+        if self.scenario_id and self.mode != "exercise":
+            raise ValueError("Chỉ ca diễn tập mới dùng kịch bản rò")
+        return self
 
 
 class Tick(Payload):
